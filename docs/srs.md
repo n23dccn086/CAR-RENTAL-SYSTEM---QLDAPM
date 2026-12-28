@@ -40,7 +40,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 ### 1.4 Tài liệu liên quan
 - `docs/database-schema.sql`, `docs/erd.puml` — lược đồ CSDL 25 bảng.
 - `docs/use-case-diagram.puml` — sơ đồ use case.
-- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 184 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
+- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 179 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
 - `docs/frontend-verification/*.md` — 10 bộ kịch bản kiểm thử giao diện.
 - `ai-service/data/documents/*.md` — 13 tài liệu tri thức của AI.
 
@@ -153,7 +153,6 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-DRV-03 | Phân công: tạo lượt `driver_assignments` có token, hạn phản hồi **3 giờ**, gửi Magic Link qua SMS giả lập; quá hạn → `EXPIRED` và tự gán tài xế rảnh kế tiếp; tối đa **5 lượt**/đơn | O10 |
 | FR-DRV-04 | Tài xế mở Magic Link xem thông tin chuyến, nhận hoặc từ chối (kèm lý do) | D01, D02, D03 |
 | FR-DRV-05 | Từ Magic Link, tài xế xem lịch chạy các chuyến đang chờ và sắp tới, xem thu nhập từng chuyến đã hoàn tất (`driver_fee_per_day` × số ngày) | D02, D05 |
-| FR-INC-01 | Khách và tài xế báo sự cố (tai nạn, xe hỏng, trễ giờ, khác) cho chuyến; chủ xe và Admin nhận thông báo, ghi cách xử lý và đóng sự cố; người báo nhận lại thông báo | D04, AI04 |
 
 ### 3.7 Đánh giá (`ReviewController`)
 
@@ -208,7 +207,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-AI-02 | Truy xuất RAG từ ChromaDB (13 tài liệu, tự đánh chỉ mục khi khởi động; `POST /ai/rag/reindex`, `GET /ai/rag/stats`) | AI02 |
 | FR-AI-03 | Tra cứu dữ liệu thật bằng JWT của người dùng: đơn của khách (`/bookings/my`), đơn của chủ xe (`/bookings/owner`), số liệu Admin (`/admin/dashboard/stats`) | AI03 |
 | FR-AI-04 | Gợi ý xe: tách giá, số chỗ, loại xe, hãng, địa điểm, hộp số, nhiên liệu từ câu hỏi, lọc qua `/cars/search`, trả về thẻ xe bấm được | AI01 |
-| FR-AI-05 | Câu hỏi khẩn cấp: trả lời bằng quy trình cố định (113, 114, 115, hotline trong cấu hình), không phụ thuộc Gemini, kèm liên kết báo sự cố cho chuyến đang thuê | AI04 |
+| FR-AI-05 | Câu hỏi khẩn cấp: trả lời bằng quy trình cố định (113, 114, 115, hotline trong cấu hình), không phụ thuộc Gemini | AI04 |
 
 ---
 
@@ -271,7 +270,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-D01 | Truy cập bằng Magic Link | Tài xế | Hoàn thiện (SMS giả lập) | `GET /driver/assignments/{id}?token=`; route `/driver/assignment/:id`; `DriverAssignmentPage.jsx` |
 | UC-D02 | Xem lịch chạy | Tài xế | Hoàn thiện | `GET /driver/assignments/{id}/schedule?token=`; `DriverPortal.jsx`; `DriverPortalServiceTest` |
 | UC-D03 | Nhận / từ chối chuyến | Tài xế | Hoàn thiện | `POST /driver/assignments/{id}/accept|reject?token=`; hạn 3h, tối đa 5 lượt; biên bản bị chặn khi tài xế chưa nhận (`HandoverDriverAcceptedTest`) |
-| UC-D04 | Báo sự cố | Tài xế | Hoàn thiện | `POST/GET /driver/assignments/{id}/incidents?token=`, `PUT /incidents/{id}/resolve`; bảng `incidents` (V39); `IncidentPanel.jsx`; `IncidentServiceTest` |
+| UC-D04 | Báo sự cố | Tài xế | Chỉ đặc tả | Chưa hiện thực; tài xế liên hệ chủ xe qua điện thoại |
 | UC-D05 | Xem thu nhập | Tài xế | Hoàn thiện | `GET /driver/assignments/{id}/earnings?token=`; `DriverPortal.jsx`; `DriverPortalServiceTest` |
 
 ### 4.4 Trợ lý AI
@@ -281,7 +280,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-AI01 | Gợi ý xe | Khách vãng lai, Khách hàng, AI | Hoàn thiện | `car_query.py` tách điều kiện → `GET /cars/search`; thẻ xe trong `Concierge.jsx`; `tests/test_car_query.py` |
 | UC-AI02 | Tư vấn thủ tục (RAG) | Mọi vai trò, AI | Hoàn thiện | `rag_service.py` (ChromaDB, 13 tài liệu), `SOURCE_FILTER_MAP` trong `chat.py` |
 | UC-AI03 | Tra cứu đơn / số liệu realtime qua JWT | Khách hàng, Chủ xe, Admin, AI | Hoàn thiện | `get_my_bookings`, `get_owner_bookings`, `get_admin_stats` trong `backend_client.py` |
-| UC-AI04 | Hướng dẫn xử lý sự cố khẩn cấp | Khách hàng, AI | Hoàn thiện | `emergency.py` trả lời quy trình cố định, dẫn tới `POST /incidents` ở trang chi tiết đơn; không có tổng đài trực tuyến |
+| UC-AI04 | Hướng dẫn xử lý sự cố khẩn cấp | Khách hàng, AI | Hoàn thiện | `emergency.py` trả lời quy trình cố định; không có tổng đài trực tuyến |
 
 ### 4.5 Quản trị viên
 
@@ -302,15 +301,15 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 
 | Nhóm | Hoàn thiện | MVP | Chỉ đặc tả | Tổng |
 |---|---|---|---|---|
-| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 37 | 2 | 0 | 39 |
+| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 36 | 2 | 1 | 39 |
 | 13 UC bổ sung (C14–C19, O13–O14, AD06–AD10) | 13 | 0 | 0 | 13 |
-| **Tổng** | **50** | **2** | **0** | **52** |
+| **Tổng** | **49** | **2** | **1** | **52** |
 
 So với báo cáo cũ: UC-D03 chuyển từ MVP lên Hoàn thiện (luồng nhận/từ chối, hạn 3h, tự gán lại đã chạy đầy đủ); UC-AI01 chuyển từ Hoàn thiện xuống MVP (chưa lọc xe theo nhu cầu); UC-O04 chuyển từ MVP lên Hoàn thiện sau khi bổ sung giao diện giá cuối tuần và lịch chặn (28/11).
 
 Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lên Hoàn thiện; UC-D04, D05 chuyển từ Chỉ đặc tả lên Hoàn thiện. Thanh toán chưa chạy với tài khoản MoMo thật (cần hợp đồng đối tác), xem mục 7.2.
 
-Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao diện, UC-O03 và UC-O04 trở lại mức MVP (chỉ qua API).
+Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao diện, UC-O03 và UC-O04 trở lại mức MVP (chỉ qua API); gỡ chức năng báo sự cố, UC-D04 trở lại mức Chỉ đặc tả.
 
 ### 4.7 Đặc tả chi tiết một số UC trọng yếu
 

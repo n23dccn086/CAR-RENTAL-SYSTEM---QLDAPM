@@ -157,7 +157,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 
 **13. Trợ lý AI**
 - Hỏi về chính sách (hoàn cọc, phí vượt km, trả trễ, giấy tờ, quy trình đặt xe…), nhờ gợi ý xe, hoặc khi đã đăng nhập hỏi "kiểm tra đơn của tôi" để AI liệt kê đơn thật của bạn.
-- Khi gặp sự cố khẩn cấp, AI đưa ngay các bước cần làm, số 113/114/115, hotline và liên kết **Báo sự cố** ở trang chi tiết chuyến. Bạn cũng có thể vào thẳng trang chi tiết chuyến đang thuê, bấm **Báo sự cố**, chọn loại và mô tả; chủ xe và Admin nhận thông báo.
+- Khi gặp sự cố khẩn cấp, AI đưa ngay các bước cần làm, số 113/114/115 và hotline.
 
 ### B.2 Chủ xe
 
@@ -193,7 +193,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 1. Khi được phân công, tài xế nhận tin nhắn chứa **Magic Link** dạng `http://localhost:5173/driver/assignment/<mã>?token=<token>`. Trong môi trường demo, tin nhắn được in trong console backend (khung "MOCK SMS - TIN NHAN GUI TAI XE"), người demo sao chép link mở trên trình duyệt.
 2. Trang hiển thị thông tin chuyến: mã đơn, xe, thời gian, địa điểm, hạn phản hồi.
 3. Bấm **Nhận chuyến** hoặc **Từ chối** (nhập lý do). Link chỉ có hiệu lực trong **3 giờ**.
-4. Cùng trang này có **Lịch chạy** (các chuyến đang chờ và sắp tới), **Thu nhập** (từng chuyến đã hoàn tất) và nút **Báo sự cố** cho chuyến đã nhận.
+4. Cùng trang này có **Lịch chạy** (các chuyến đang chờ và sắp tới) và **Thu nhập** (từng chuyến đã hoàn tất).
 
 ### B.4 Quản trị viên
 

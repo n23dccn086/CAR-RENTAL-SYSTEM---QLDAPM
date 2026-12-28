@@ -671,7 +671,7 @@ ON CONFLICT (config_key) DO NOTHING;
 -- * V32: 3 tài xế ACTIVE thuộc chủ xe 0900000002.
 -- =============================================================================
 
--- incidents — Sự cố do khách hoặc tài xế báo trong chuyến (V39)
+-- incidents — Sự cố do khách hoặc tài xế báo trong chuyến (V39). Chức năng đã gỡ, bảng giữ lại, code không còn dùng
 CREATE TABLE incidents (
     id BIGSERIAL PRIMARY KEY,
     booking_id BIGINT NOT NULL,

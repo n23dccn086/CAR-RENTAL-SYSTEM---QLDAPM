@@ -1,7 +1,7 @@
 @startuml use-case-diagram
 ' =============================================================================
 ' CAR RENTAL SYSTEM — Sơ đồ Use Case tổng quát (khớp docs/srs.md, mục 4)
-' Trạng thái: 50 Use Case Hoàn thiện, 2 MVP (UC-O03, UC-O04 chỉ qua API)
+' Trạng thái: 49 Use Case Hoàn thiện, 2 MVP (UC-O03, UC-O04 chỉ qua API), 1 Chỉ đặc tả (UC-D04)
 ' Tài xế KHÔNG có tài khoản web: chỉ thao tác qua Magic Link (SMS giả lập).
 ' =============================================================================
 left to right direction
