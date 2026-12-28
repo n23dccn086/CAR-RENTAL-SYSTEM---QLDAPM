@@ -53,6 +53,8 @@ public class HandoverResponse {
 
     Boolean canSign;
     Boolean canCreate;
+    Boolean canEdit;
+    int revision;
 
     String recordHash;
 

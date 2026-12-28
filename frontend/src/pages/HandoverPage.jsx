@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import SignatureCanvas from '../components/SignatureCanvas'
+import HandoverFormModal from '../components/HandoverFormModal'
 import {
   getHandoverById,
   signHandover,
@@ -9,6 +10,8 @@ import {
 import { getBookingById } from '../services/bookingService'
 import { useAuth } from '../hooks/useAuth'
 import api from '../services/api'
+
+const HANDOVER_REVISION_MISMATCH = 5007
 
 export default function HandoverPage() {
   const { id } = useParams()
@@ -25,6 +28,7 @@ export default function HandoverPage() {
   const [signing, setSigning] = useState(false)
   const [signError, setSignError] = useState('')
   const [msg, setMsg] = useState('')
+  const [editing, setEditing] = useState(false)
 
   // ===== ĐIỀU HƯỚNG NÚT "VỀ" THEO ROLE =====
   const getBackInfo = () => {
@@ -100,7 +104,7 @@ export default function HandoverPage() {
       const uploadRes = await uploadSignature(file)
       const signatureUrl = uploadRes.data
 
-      await signHandover(id, role, signatureUrl)
+      await signHandover(id, role, signatureUrl, handover.revision)
 
       setMsg('✅ Ký biên bản thành công! Đang chuyển hướng...')
       setSignatureData(null)
@@ -113,7 +117,12 @@ export default function HandoverPage() {
         navigate(targetPath)
       }, 1200)
     } catch (err) {
-      setSignError(err.response?.data?.message || 'Ký thất bại')
+      const message = err.response?.data?.message || 'Ký thất bại'
+      if (err.response?.data?.code === HANDOVER_REVISION_MISMATCH) {
+        setSignatureData(null)
+        await loadHandover()
+      }
+      setSignError(message)
       setSigning(false)
     }
   }
@@ -181,6 +190,7 @@ export default function HandoverPage() {
   const isOwner = handover.isOwner ?? (handover.ownerId != null && user?.id === handover.ownerId)
   const isCustomer = handover.isCustomer ?? (handover.customerId != null && user?.id === handover.customerId)
   const canUserSign = !isCancelled && ((isOwner && !hasOwnerSigned) || (isCustomer && !hasCustomerSigned))
+  const canEdit = handover.canEdit && booking && !signing && !isCancelled
 
   // ===== TÍNH TOÁN BẢNG QUYẾT TOÁN THANH TOÁN (RETURN) =====
   const lateFee = Number(handover.lateFee || handover.late_fee || 0)
@@ -254,11 +264,23 @@ export default function HandoverPage() {
           fontSize: '11px',
           letterSpacing: '2px',
           color: 'var(--muc-mo)',
-          marginBottom: '40px',
+          marginBottom: canEdit ? '16px' : '40px',
         }}
       >
         Đơn #{handover.bookingId} · {isCancelled ? 'ĐÃ HỦY (VÔ HIỆU HÓA)' : handover.status}
       </p>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          style={{
+            background: 'transparent', border: '1px solid var(--muc)', padding: '10px 16px',
+            fontFamily: 'var(--mono)', color: 'var(--muc)', cursor: 'pointer', marginBottom: '24px',
+          }}
+        >
+          Sửa biên bản
+        </button>
+      )}
 
       {isCancelled && (
         <div
@@ -1040,6 +1062,7 @@ export default function HandoverPage() {
           </p>
 
           <SignatureCanvas
+            key={handover.revision}
             onChange={setSignatureData}
             width={700}
             height={200}
@@ -1184,6 +1207,21 @@ export default function HandoverPage() {
             Cả 2 bên đã ký xác nhận. Trạng thái đơn đã được cập nhật.
           </p>
         </div>
+      )}
+      {editing && canEdit && (
+        <HandoverFormModal
+          open
+          booking={booking}
+          handoverType={handover.handoverType}
+          handover={handover}
+          onClose={() => setEditing(false)}
+          onSuccess={updated => {
+            setHandover(updated)
+            setSignatureData(null)
+            setSignError('')
+            setMsg('Đã cập nhật biên bản.')
+          }}
+        />
       )}
     </div>
   )

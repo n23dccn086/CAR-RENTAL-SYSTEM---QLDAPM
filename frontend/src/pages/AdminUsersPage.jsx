@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import api from '../services/api'
+import { getOwnerRequestById } from '../services/ownerRegistrationService'
+import { getUserVerification } from '../services/verificationService'
 import { useAuth } from '../hooks/useAuth'
 import { useDialog } from '../context/DialogContext'
 
@@ -17,10 +19,10 @@ export default function AdminUsersPage() {
   const ITEMS_PER_PAGE = 10
 
   // ===== MODAL XEM HỒ SƠ =====
-  const [profileModal, setProfileModal] = useState(false)
-  const [profileUser, setProfileUser] = useState(null)
-  const [profileDocs, setProfileDocs] = useState([])
-  const [profileLoading, setProfileLoading] = useState(false)
+  const [profile, setProfile] = useState(null)
+  const profileUser = profile?.user
+  const ownerRequest = profile?.isOwnerRequest ? profile.data : null
+  const profileDocs = profile?.data?.documents || []
 
   // ===== MODAL TỪ CHỐI =====
   const [rejectModal, setRejectModal] = useState(false)
@@ -34,7 +36,11 @@ export default function AdminUsersPage() {
     try {
       const params = {}
       if (filter.role) params.role = filter.role
-      if (filter.status) params.status = filter.status
+      if (filter.status === 'VERIFIED') {
+        params.accountVerified = true
+      } else if (filter.status) {
+        params.status = filter.status
+      }
 
       const [usersRes, statsRes] = await Promise.all([
         api.get('/admin/users', { params }),
@@ -82,19 +88,20 @@ export default function AdminUsersPage() {
   }
 
   // ===== XEM HỒ SƠ =====
-  const handleViewProfile = async (user) => {
-    setProfileUser(user)
-    setProfileModal(true)
-    setProfileLoading(true)
-    setProfileDocs([])
+  const handleViewProfile = async (user, isOwnerRequest = Boolean(user.approvedOwnerRequestId)) => {
+    const selectedProfile = { user, isOwnerRequest, loading: true }
+    setProfile(selectedProfile)
     try {
-      const res = await api.get(`/admin/users/${user.id}/verification`)
-      const docs = res.data.data?.documents || []
-      setProfileDocs(docs)
-    } catch (err) {
-      setProfileDocs([])
-    } finally {
-      setProfileLoading(false)
+      const response = isOwnerRequest
+        ? await getOwnerRequestById(user.approvedOwnerRequestId)
+        : await getUserVerification(user.id)
+      setProfile(current => current === selectedProfile
+        ? { ...selectedProfile, loading: false, data: response.data }
+        : current)
+    } catch {
+      setProfile(current => current === selectedProfile
+        ? { ...selectedProfile, loading: false, error: true }
+        : current)
     }
   }
 
@@ -113,7 +120,7 @@ export default function AdminUsersPage() {
       await api.put(`/admin/users/${user.id}/verify`)
       setMsg(`Đã duyệt xác thực cho ${user.name}`)
       fetchData()
-      setProfileModal(false)
+      setProfile(null)
       setTimeout(() => setMsg(''), 3000)
     } catch (err) {
       dialogAlert({
@@ -147,7 +154,7 @@ export default function AdminUsersPage() {
       )
       setMsg(`Đã từ chối xác thực của ${rejectingUser.name}`)
       setRejectModal(false)
-      setProfileModal(false)
+      setProfile(null)
       fetchData()
       setTimeout(() => setMsg(''), 3000)
     } catch (err) {
@@ -183,6 +190,8 @@ export default function AdminUsersPage() {
     GPLX_BACK: 'GPLX — Mặt sau',
     CCCD_FRONT: 'CCCD — Mặt trước',
     CCCD_BACK: 'CCCD — Mặt sau',
+    GPKD_FRONT: 'Giấy phép kinh doanh — Mặt trước',
+    GPKD_BACK: 'Giấy phép kinh doanh — Mặt sau',
     SELFIE: 'Ảnh chân dung (selfie)',
   }
 
@@ -281,7 +290,10 @@ export default function AdminUsersPage() {
             {currentUsers.map(u => {
               const isAdmin = u.role === 'ADMIN'
               const isSelf = currentUser && String(currentUser.id) === String(u.id)
-              const hasDocs = !isAdmin && u.verificationStatus !== 'UNVERIFIED'
+              const isOwner = u.role === 'OWNER'
+              const hasOwnerProfile = Boolean(u.approvedOwnerRequestId)
+              const hasVerification = !isAdmin && u.verificationStatus && u.verificationStatus !== 'UNVERIFIED'
+              const displayStatus = u.accountVerified ? 'VERIFIED' : u.verificationStatus
               const isPending = u.verificationStatus === 'PENDING'
               const isLocked = (u.isActive ?? u.active) === false
 
@@ -333,12 +345,12 @@ export default function AdminUsersPage() {
                     {!isAdmin ? (
                       <div style={{
                         padding: '4px 10px',
-                        border: `1px solid ${statusColors[u.verificationStatus] || 'var(--muc-mo)'}`,
-                        color: statusColors[u.verificationStatus] || 'var(--muc-mo)',
+                        border: `1px solid ${statusColors[displayStatus] || 'var(--muc-mo)'}`,
+                        color: statusColors[displayStatus] || 'var(--muc-mo)',
                         fontFamily: 'var(--mono)', fontSize: '9px', letterSpacing: '1px',
                         whiteSpace: 'nowrap'
                       }}>
-                        {statusLabels[u.verificationStatus] || u.verificationStatus}
+                        {statusLabels[displayStatus] || displayStatus}
                       </div>
                     ) : (
                       <div style={{
@@ -348,6 +360,11 @@ export default function AdminUsersPage() {
                       }}>
                         —
                       </div>
+                    )}
+                    {hasOwnerProfile && (isPending || u.verificationStatus === 'REJECTED') && (
+                      <span style={{ color: statusColors[u.verificationStatus], fontFamily: 'var(--mono)', fontSize: '9px' }}>
+                        Thuê tự lái · {statusLabels[u.verificationStatus]}
+                      </span>
                     )}
                     {isLocked && (
                       <div style={{
@@ -365,9 +382,14 @@ export default function AdminUsersPage() {
 
                   {/* ACTIONS */}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    {hasDocs && (
+                    {(isOwner || hasVerification) && (
                       <button onClick={() => handleViewProfile(u)} style={btnStyle('var(--muc)')}>
                         👁 Hồ sơ
+                      </button>
+                    )}
+                    {hasOwnerProfile && hasVerification && (
+                      <button onClick={() => handleViewProfile(u, false)} style={btnStyle('var(--muc)')}>
+                        Hồ sơ KYC
                       </button>
                     )}
 
@@ -424,18 +446,18 @@ export default function AdminUsersPage() {
       )}
 
       {/* ===== MODAL XEM HỒ SƠ ===== */}
-      {profileModal && profileUser && (
+      {profile && (
         <div style={{
           position: 'fixed', inset: 0, background: 'rgba(15,14,12,0.7)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 99999, padding: '20px', overflowY: 'auto'
-        }} onClick={() => setProfileModal(false)}>
+        }} onClick={() => setProfile(null)}>
           <div style={{
             background: 'var(--kem)', border: '1px solid var(--muc)',
             maxWidth: '900px', width: '100%', maxHeight: '90vh',
             overflowY: 'auto', padding: '48px', position: 'relative'
           }} onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setProfileModal(false)} style={{
+            <button type="button" aria-label="Đóng hồ sơ" onClick={() => setProfile(null)} style={{
               position: 'absolute', top: '16px', right: '16px',
               width: '40px', height: '40px', background: 'transparent',
               border: '1px solid var(--muc)', color: 'var(--muc)',
@@ -447,13 +469,13 @@ export default function AdminUsersPage() {
               fontFamily: 'var(--serif)', fontSize: '32px', fontWeight: 900,
               marginBottom: '8px', paddingRight: '48px'
             }}>
-              Hồ sơ xác thực.
+              {profile.isOwnerRequest ? 'Hồ sơ đăng ký chủ xe' : 'Hồ sơ xác thực'}
             </h2>
             <p style={{
               fontFamily: 'var(--mono)', fontSize: '11px', letterSpacing: '2px',
               color: 'var(--muc-mo)', marginBottom: '24px'
             }}>
-              {profileUser.name} · {profileUser.phone}
+              {ownerRequest?.fullName || profileUser.name} · {profileUser.phone}
             </p>
 
             {/* THÔNG TIN CÁ NHÂN */}
@@ -465,10 +487,17 @@ export default function AdminUsersPage() {
             }}>
               <InfoRow label="Email" value={profileUser.email || '—'} />
               <InfoRow label="Vai trò" value={profileUser.role} />
-              <InfoRow label="Địa chỉ" value={profileUser.address || '—'} />
-              <InfoRow label="Ngày sinh" value={profileUser.dateOfBirth || '—'} />
-              <InfoRow label="Trạng thái" value={statusLabels[profileUser.verificationStatus] || profileUser.verificationStatus} />
-              <InfoRow label="Ngày tạo" value={formatDateTime(profileUser.createdAt)} />
+              <InfoRow label="Địa chỉ" value={ownerRequest?.address || profileUser.address} />
+              <InfoRow label="Ngày sinh" value={ownerRequest?.dateOfBirth || profileUser.dateOfBirth} />
+              {profile.isOwnerRequest && (
+                <InfoRow label="Trạng thái tài khoản" value={statusLabels.VERIFIED} />
+              )}
+              <InfoRow label="Xác thực thuê tự lái" value={statusLabels[profileUser.verificationStatus] || profileUser.verificationStatus} />
+              {profile.isOwnerRequest ? (
+                <InfoRow label="Ngày duyệt" value={formatDateTime(ownerRequest?.processedAt)} />
+              ) : (
+                <InfoRow label="Ngày tạo" value={formatDateTime(profileUser.createdAt)} />
+              )}
             </div>
 
             {/* 5 ẢNH */}
@@ -476,16 +505,20 @@ export default function AdminUsersPage() {
               fontFamily: 'var(--serif)', fontSize: '20px', fontWeight: 700,
               marginBottom: '16px'
             }}>
-              Ảnh giấy tờ ({profileDocs.length}/5)
+              Ảnh giấy tờ{!profile.loading && !profile.error && ` (${profileDocs.length})`}
             </h3>
 
-            {profileLoading ? (
+            {profile.loading ? (
               <p style={{ fontFamily: 'var(--serif-2)', fontStyle: 'italic', color: 'var(--muc-mo)' }}>
                 Đang tải hồ sơ...
               </p>
+            ) : profile.error ? (
+              <p role="alert" style={{ fontFamily: 'var(--serif-2)', color: 'var(--do)' }}>
+                Không tải được hồ sơ. Vui lòng đóng và mở lại.
+              </p>
             ) : profileDocs.length === 0 ? (
               <p style={{ fontFamily: 'var(--serif-2)', fontStyle: 'italic', color: 'var(--muc-mo)' }}>
-                Chưa có ảnh nào được upload.
+                Chưa có ảnh giấy tờ.
               </p>
             ) : (
               <div style={{
@@ -513,7 +546,7 @@ export default function AdminUsersPage() {
             )}
 
             {/* ACTIONS */}
-            {profileUser.verificationStatus === 'PENDING' && (
+            {!profile.isOwnerRequest && profileUser.verificationStatus === 'PENDING' && (
               <div style={{
                 display: 'flex', gap: '12px',
                 paddingTop: '24px', borderTop: '1px solid rgba(15,14,12,0.15)'

@@ -1,0 +1,130 @@
+package com.carrental.handover.service;
+
+import com.carrental.admin.service.ConfigHelper;
+import com.carrental.booking.entity.Booking;
+import com.carrental.booking.entity.BookingStatus;
+import com.carrental.booking.repository.BookingRepository;
+import com.carrental.common.constant.ErrorCode;
+import com.carrental.common.exception.BadRequestException;
+import com.carrental.common.exception.UnauthorizedException;
+import com.carrental.handover.dto.HandoverMapper;
+import com.carrental.handover.dto.HandoverRequest;
+import com.carrental.handover.dto.HandoverResponse;
+import com.carrental.handover.entity.HandoverRecord;
+import com.carrental.handover.repository.HandoverImageRepository;
+import com.carrental.handover.repository.HandoverRecordRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class HandoverEditingTest {
+
+    @Mock HandoverRecordRepository records;
+    @Mock HandoverImageRepository images;
+    @Mock BookingRepository bookings;
+    @Mock ConfigHelper config;
+
+    HandoverServiceImpl service;
+    HandoverRecord handover;
+    Booking booking;
+    HandoverRequest update;
+
+    @BeforeEach
+    void setUp() {
+        service = new HandoverServiceImpl(records, images, bookings, null, null,
+                Mappers.getMapper(HandoverMapper.class), null, config, null, null);
+        booking = Booking.builder().id(10L).ownerId(2L).customerId(3L).status(BookingStatus.APPROVED).build();
+        handover = HandoverRecord.builder().id(20L).bookingId(10L).handoverType("PICKUP").kmReading(100).build();
+        update = HandoverRequest.builder().bookingId(10L).handoverType("PICKUP").revision(0)
+                .kmReading(120).fuelLevel((short) 75).exteriorNote("Đã kiểm tra xe").build();
+        when(records.findById(20L)).thenReturn(Optional.of(handover));
+        when(bookings.findById(10L)).thenReturn(Optional.of(booking));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PICKUP, APPROVED", "RETURN, RENTED"})
+    void ownerCanEditEitherUnsignedHandover(String type, BookingStatus status) {
+        handover.setHandoverType(type);
+        booking.setStatus(status);
+        update.setHandoverType(type);
+        when(records.saveAndFlush(handover)).thenReturn(handover);
+
+        HandoverResponse result = service.updateHandover(20L, 2L, update);
+
+        assertEquals(120, result.getKmReading());
+        assertEquals("Đã kiểm tra xe", result.getExteriorNote());
+        assertEquals(1, result.getRevision());
+        assertTrue(result.getCanEdit());
+        assertNull(result.getOwnerSignature());
+        assertNull(result.getCustomerSignature());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "CUSTOMER", "BOTH"})
+    void anySignatureLocksTheContent(String signedBy) {
+        if (!"CUSTOMER".equals(signedBy)) {
+            handover.setOwnerSignature("/files/signatures/owner.png");
+        }
+        if (!"OWNER".equals(signedBy)) {
+            handover.setCustomerSignature("/files/signatures/customer.png");
+        }
+
+        assertThrows(BadRequestException.class, () -> service.updateHandover(20L, 2L, update));
+        assertEquals(100, handover.getKmReading());
+        verify(records, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void customerCannotEditAnUnsignedHandover() {
+        assertThrows(UnauthorizedException.class, () -> service.updateHandover(20L, 3L, update));
+        verify(records, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void signingRequiresTheCurrentRevisionAfterAnEdit() {
+        handover.setRevision(1);
+
+        BadRequestException error = assertThrows(BadRequestException.class,
+                () -> service.signHandover(20L, 3L, "CUSTOMER", "/files/signatures/customer.png", 0));
+
+        assertEquals(ErrorCode.HANDOVER_REVISION_MISMATCH, error.getErrorCode());
+        assertNull(handover.getCustomerSignature());
+    }
+
+    @Test
+    void editingReturnRecalculatesFees() {
+        LocalDateTime scheduledReturn = LocalDateTime.of(2026, 12, 20, 10, 0);
+        booking.setStatus(BookingStatus.RENTED);
+        booking.setStartDate(scheduledReturn.minusDays(1));
+        booking.setEndDate(scheduledReturn);
+        handover.setHandoverType("RETURN");
+        handover.setLateFee(BigDecimal.valueOf(100_000));
+        handover.setKmOverageFee(BigDecimal.valueOf(50_000));
+        update.setHandoverType("RETURN");
+        update.setActualReturnTime(scheduledReturn);
+        HandoverRecord pickup = HandoverRecord.builder().kmReading(100).build();
+        when(records.findByBookingIdAndHandoverType(10L, "PICKUP")).thenReturn(Optional.of(pickup));
+        when(config.getDefaultKmPerDay()).thenReturn(300);
+        when(records.saveAndFlush(handover)).thenReturn(handover);
+
+        HandoverResponse result = service.updateHandover(20L, 2L, update);
+
+        assertEquals(BigDecimal.ZERO, result.getLateFee());
+        assertEquals(BigDecimal.ZERO, result.getKmOverageFee());
+        assertEquals(20, result.getKmDriven());
+    }
+}

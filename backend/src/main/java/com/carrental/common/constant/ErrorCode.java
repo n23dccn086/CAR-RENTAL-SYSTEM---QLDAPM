@@ -47,6 +47,7 @@ public enum ErrorCode {
     INVALID_BOOKING_DATES(5004, "Ngày trả phải sau ngày nhận"),
     BOOKING_STATUS_INVALID(5005, "Trạng thái đơn không hợp lệ"),
     BOOKING_NOT_OWNED(5006, "Bạn không sở hữu đơn này"),
+    HANDOVER_REVISION_MISMATCH(5007, "Biên bản đã thay đổi. Vui lòng mở lại để kiểm tra nội dung mới."),
 
     // ===== PAYMENT (6xxx) =====
     PAYMENT_NOT_FOUND(6001, "Không tìm thấy giao dịch"),

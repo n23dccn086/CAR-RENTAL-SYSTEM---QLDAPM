@@ -1,7 +1,7 @@
 package com.carrental.admin.controller;
 
 import com.carrental.admin.dto.OwnerRequestResponse;
-import com.carrental.admin.service.OwnerRegistrationService;
+import com.carrental.car.service.OwnerRegistrationService;
 import com.carrental.common.dto.ApiResponse;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;

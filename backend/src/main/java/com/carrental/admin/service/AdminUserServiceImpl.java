@@ -2,6 +2,7 @@ package com.carrental.admin.service;
 
 import com.carrental.admin.dto.AdminUserResponse;
 import com.carrental.admin.dto.UserStatsResponse;
+import com.carrental.admin.repository.OwnerRequestRepository;
 import com.carrental.common.constant.ErrorCode;
 import com.carrental.common.exception.ResourceNotFoundException;
 import com.carrental.user.entity.Role;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,31 +30,29 @@ public class AdminUserServiceImpl implements AdminUserService {
     UserRepository userRepository;
     com.carrental.user.repository.UserDocumentRepository documentRepository;
     com.carrental.driver.repository.DriverRepository driverRepository;
+    OwnerRequestRepository ownerRequestRepository;
 
     // ===== READ — CHỈ LẤY USER CHƯA XÓA MỀM =====
 
     @Override
     public List<AdminUserResponse> getAllUsers() {
-        return userRepository.findAll().stream()
-                .filter(this::filterAndFixUser)
-                .map(this::toResponse)
-                .toList();
+        return toResponses(userRepository.findAll(), false);
     }
 
     @Override
     public List<AdminUserResponse> getUsersByRole(Role role) {
-        return userRepository.findByRole(role).stream()
-                .filter(this::filterAndFixUser)
-                .map(this::toResponse)
-                .toList();
+        return toResponses(userRepository.findByRole(role), false);
     }
 
     @Override
     public List<AdminUserResponse> getUsersByStatus(VerificationStatus status) {
-        return userRepository.findByVerificationStatus(status).stream()
-                .filter(this::filterAndFixUser)
-                .map(this::toResponse)
-                .toList();
+        return toResponses(userRepository.findByVerificationStatus(status), false);
+    }
+
+    @Override
+    public List<AdminUserResponse> getVerifiedAccounts(Role role) {
+        List<User> users = role == null ? userRepository.findAll() : userRepository.findByRole(role);
+        return toResponses(users, true);
     }
 
     private boolean filterAndFixUser(User u) {
@@ -175,7 +176,34 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     // ===== HELPER =====
 
+    private List<AdminUserResponse> toResponses(List<User> users, boolean onlyVerifiedAccounts) {
+        List<User> visibleUsers = users.stream().filter(this::filterAndFixUser).toList();
+        Map<Long, Long> approvedRequestIds = getApprovedOwnerRequestIds(visibleUsers);
+        return visibleUsers.stream()
+                .filter(user -> !onlyVerifiedAccounts || user.getVerificationStatus() == VerificationStatus.VERIFIED
+                        || approvedRequestIds.containsKey(user.getId()))
+                .map(user -> toResponse(user, approvedRequestIds.get(user.getId())))
+                .toList();
+    }
+
+    private Map<Long, Long> getApprovedOwnerRequestIds(List<User> users) {
+        List<Long> ownerIds = users.stream()
+                .filter(user -> user.getRole() == Role.OWNER)
+                .map(User::getId)
+                .toList();
+        if (ownerIds.isEmpty()) {
+            return Map.of();
+        }
+        return ownerRequestRepository.findApprovedRequestIds(ownerIds).stream()
+                .collect(Collectors.toMap(OwnerRequestRepository.ApprovedRequestId::getUserId,
+                        OwnerRequestRepository.ApprovedRequestId::getRequestId));
+    }
+
     private AdminUserResponse toResponse(User user) {
+        return toResponse(user, getApprovedOwnerRequestIds(List.of(user)).get(user.getId()));
+    }
+
+    private AdminUserResponse toResponse(User user, Long approvedOwnerRequestId) {
         List<AdminUserResponse.DocumentInfo> docInfos = null;
         if (documentRepository != null && user.getId() != null
                 && user.getVerificationStatus() != com.carrental.user.entity.VerificationStatus.UNVERIFIED) {
@@ -201,6 +229,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .avatarUrl(user.getAvatarUrl())
                 .role(user.getRole())
                 .verificationStatus(user.getVerificationStatus())
+                .approvedOwnerRequestId(approvedOwnerRequestId)
                 .rejectionReason(user.getRejectionReason())
                 .address(user.getAddress())
                 .dateOfBirth(user.getDateOfBirth())

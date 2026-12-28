@@ -1,26 +1,28 @@
 import { useState, useEffect } from 'react'
-import SignatureCanvas from './SignatureCanvas'
 import {
   createHandover,
+  updateHandover,
   uploadImage,
 } from '../services/handoverService'
 import api from '../services/api'
 
 /**
- * Modal tạo biên bản giao/nhận xe.
+ * Modal tạo hoặc sửa biên bản giao/nhận xe.
  *
  * Props:
  *  - open: bool
  *  - onClose: function
  *  - booking: booking object (cần id, carName, carPlate, startDate, endDate, status)
  *  - handoverType: 'PICKUP' | 'RETURN'
- *  - onSuccess: function (gọi sau khi tạo thành công)
+ *  - handover: biên bản hiện có khi sửa
+ *  - onSuccess: function (gọi với biên bản sau khi lưu)
  */
 export default function HandoverFormModal({
   open,
   onClose,
   booking,
   handoverType,
+  handover,
   onSuccess,
 }) {
   const [form, setForm] = useState({
@@ -42,24 +44,29 @@ export default function HandoverFormModal({
   const [pickupKm, setPickupKm] = useState(null)
 
   const isPickup = handoverType === 'PICKUP'
+  const isEditing = Boolean(handover)
 
   useEffect(() => {
     if (open) {
       const nowStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
       setForm({
-        kmReading: '',
-        fuelLevel: 80,
-        exteriorNote: '',
-        interiorNote: '',
-        extraFees: 0,
-        extraFeesNote: '',
-        damages: '',
-        actualReturnTime: !isPickup ? nowStr : '',
+        kmReading: handover?.kmReading ?? '',
+        fuelLevel: handover ? (handover.fuelLevel ?? null) : 80,
+        exteriorNote: handover?.exteriorNote ?? '',
+        interiorNote: handover?.interiorNote ?? '',
+        extraFees: handover?.extraFees ?? 0,
+        extraFeesNote: handover?.extraFeesNote ?? '',
+        damages: handover?.damages ?? '',
+        actualReturnTime: isPickup ? '' : (handover?.actualReturnTime?.slice(0, 16) || nowStr),
       })
-      setImages([])
+      setImages(handover?.images?.map(({ imageUrl, imageType, note }) => ({
+        url: imageUrl,
+        imageType: imageType ?? 'OTHER',
+        note: note ?? '',
+      })) ?? [])
       setError('')
     }
-  }, [open, isPickup])
+  }, [open, isPickup, handover])
 
   // Load config & pickup km khi tạo biên bản trả xe
   useEffect(() => {
@@ -83,7 +90,7 @@ export default function HandoverFormModal({
 
   if (!open || !booking) return null
 
-  const title = isPickup ? 'Tạo biên bản giao xe' : 'Tạo biên bản nhận xe'
+  const title = `${isEditing ? 'Sửa' : 'Tạo'} biên bản ${isPickup ? 'giao' : 'nhận'} xe`
   const subtitle = `Đơn #${booking.id} · ${booking.carName || 'Xe'} ${booking.carPlate ? `(${booking.carPlate})` : ''}`
 
   // ===== TÍNH TOÁN DỰ KIẾN CHI PHÍ CHO BIÊN BẢN NHẬN XE =====
@@ -179,8 +186,8 @@ export default function HandoverFormModal({
     setUploading(true)
     try {
       const res = await uploadImage(file)
-      setImages([
-        ...images,
+      setImages(current => [
+        ...current,
         {
           url: res.data,
           imageType: 'OTHER',
@@ -199,9 +206,7 @@ export default function HandoverFormModal({
   }
 
   const handleUpdateImage = (index, field, value) => {
-    const updated = [...images]
-    updated[index][field] = value
-    setImages(updated)
+    setImages(images.map((image, i) => i === index ? { ...image, [field]: value } : image))
   }
 
   // ===== SUBMIT =====
@@ -231,13 +236,15 @@ export default function HandoverFormModal({
         bookingId: booking.id,
         handoverType,
         kmReading: km,
-        fuelLevel: parseInt(form.fuelLevel),
+        fuelLevel: form.fuelLevel == null ? null : parseInt(form.fuelLevel),
         exteriorNote: form.exteriorNote?.trim() || null,
         interiorNote: form.interiorNote?.trim() || null,
         damages: form.damages?.trim() || null,
         extraFees: form.extraFees ? parseInt(form.extraFees) : 0,
         extraFeesNote: form.extraFeesNote?.trim() || null,
-        actualReturnTime: form.actualReturnTime || null,
+        actualReturnTime: handover?.actualReturnTime?.slice(0, 16) === form.actualReturnTime
+          ? handover.actualReturnTime
+          : form.actualReturnTime || null,
         images: images.map(img => ({
           imageUrl: img.url,
           imageType: img.imageType,
@@ -245,12 +252,14 @@ export default function HandoverFormModal({
         })),
       }
 
-      await createHandover(payload)
+      const response = isEditing
+        ? await updateHandover(handover.id, { ...payload, revision: handover.revision })
+        : await createHandover(payload)
 
-      if (onSuccess) onSuccess()
+      onSuccess?.(response.data)
       onClose()
     } catch (err) {
-      setError(err.response?.data?.message || 'Tạo biên bản thất bại')
+      setError(err.response?.data?.message || 'Không lưu được biên bản')
     } finally {
       setSubmitting(false)
     }
@@ -382,10 +391,10 @@ export default function HandoverFormModal({
               )}
             </div>
             <div>
-              <label style={labelStyle}>Mức xăng ({form.fuelLevel}%)</label>
+              <label style={labelStyle}>Mức xăng ({form.fuelLevel == null ? 'chưa ghi' : `${form.fuelLevel}%`})</label>
               <input
                 type="range"
-                value={form.fuelLevel}
+                value={form.fuelLevel ?? 80}
                 onChange={(e) => setForm({ ...form, fuelLevel: e.target.value })}
                 min="0"
                 max="100"
@@ -401,7 +410,7 @@ export default function HandoverFormModal({
                   textAlign: 'center',
                 }}
               >
-                {form.fuelLevel}%
+                {form.fuelLevel == null ? '—' : `${form.fuelLevel}%`}
               </div>
             </div>
           </div>
@@ -724,7 +733,7 @@ export default function HandoverFormModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || isOverageExceeded || isReturnKmInvalid}
+              disabled={submitting || uploading || isOverageExceeded || isReturnKmInvalid}
               style={{
                 flex: 2,
                 padding: '16px',
@@ -739,7 +748,7 @@ export default function HandoverFormModal({
                 opacity: (isOverageExceeded || isReturnKmInvalid) ? 0.6 : 1,
               }}
             >
-              {submitting ? 'Đang tạo...' : (isOverageExceeded ? 'Chặn tạo (Vượt trần km)' : (isReturnKmInvalid ? 'Chặn tạo (ODO không hợp lệ)' : 'Tạo biên bản'))}
+              {submitting ? 'Đang lưu...' : (isEditing ? 'Lưu thay đổi' : 'Tạo biên bản')}
             </button>
           </div>
         </form>

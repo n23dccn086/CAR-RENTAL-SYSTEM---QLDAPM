@@ -12,13 +12,21 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.HandlerMapping;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.net.URLConnection;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/files")
 @Slf4j
 public class FileController {
+
+    private static final Set<String> PREVIEWABLE_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/gif"
+    );
 
     private final Path uploadDir = Paths.get("uploads").toAbsolutePath().normalize();
 
@@ -52,7 +60,7 @@ public class FileController {
                 return ResponseEntity.notFound().build();
             }
 
-            String contentType = determineContentType(filePath);
+            String contentType = determineContentType(filePath, resource);
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
@@ -66,7 +74,7 @@ public class FileController {
         }
     }
 
-    private String determineContentType(String filename) {
+    private String determineContentType(String filename, Resource resource) throws IOException {
         String lower = filename.toLowerCase();
         if (lower.endsWith(".pdf")) return "application/pdf";
         if (lower.endsWith(".doc")) return "application/msword";
@@ -75,6 +83,15 @@ public class FileController {
         if (lower.endsWith(".png")) return "image/png";
         if (lower.endsWith(".gif")) return "image/gif";
         if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".bin")) {
+            // Ảnh đã lưu có thể mang đuôi .bin nếu tên tệp gốc không có đuôi được hỗ trợ.
+            try (var input = new BufferedInputStream(resource.getInputStream())) {
+                String detectedType = URLConnection.guessContentTypeFromStream(input);
+                if (detectedType != null && PREVIEWABLE_IMAGE_TYPES.contains(detectedType)) {
+                    return detectedType;
+                }
+            }
+        }
         return "application/octet-stream";
     }
 }

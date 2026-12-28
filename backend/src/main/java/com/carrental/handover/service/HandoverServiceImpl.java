@@ -138,67 +138,12 @@ public class HandoverServiceImpl implements HandoverService {
                     "Biên bản loại này đã tồn tại cho đơn này");
         }
 
-        if (request.getKmReading() == null || request.getKmReading() < 0) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Số km không hợp lệ");
-        }
-
-        if (request.getFuelLevel() != null
-                && (request.getFuelLevel() < 0 || request.getFuelLevel() > 100)) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Mức xăng phải từ 0 đến 100");
-        }
-
-        LocalDateTime actualReturnTime = null;
-        BigDecimal lateFee = BigDecimal.ZERO;
-        int lateMinutes = 0;
-
-        Integer kmDriven = null;
-        Integer kmAllowed = null;
-        int kmOverage = 0;
-        BigDecimal kmOverageFee = BigDecimal.ZERO;
-
-        if ("RETURN".equalsIgnoreCase(type)) {
-            actualReturnTime = request.getActualReturnTime() != null
-                    ? request.getActualReturnTime()
-                    : LocalDateTime.now(VN_ZONE);
-            LateFeeResult result = calculateLateFee(booking, actualReturnTime);
-            lateFee = result.fee;
-            lateMinutes = result.minutesLate;
-
-            log.info("Late fee calculated for booking {}: {} minutes → {}đ",
-                    booking.getId(), lateMinutes, lateFee);
-
-            KmOverageResult kmResult = calculateReturnKmOverage(booking, request.getKmReading());
-            if (kmResult != null) {
-                kmDriven = kmResult.kmDriven;
-                kmAllowed = kmResult.kmAllowed;
-                kmOverage = kmResult.kmOverage;
-                kmOverageFee = kmResult.fee;
-            }
-        }
-
-        BigDecimal extraFees = request.getExtraFees() != null ? request.getExtraFees() : BigDecimal.ZERO;
-
         HandoverRecord record = HandoverRecord.builder()
                 .bookingId(request.getBookingId())
                 .handoverType(type.toUpperCase())
-                .kmReading(request.getKmReading())
-                .fuelLevel(request.getFuelLevel())
-                .exteriorNote(request.getExteriorNote())
-                .interiorNote(request.getInteriorNote())
-                .damages(request.getDamages())
-                .extraFees(extraFees)
-                .extraFeesNote(request.getExtraFeesNote())
-                .actualReturnTime(actualReturnTime)
-                .lateFee(lateFee)
-                .lateMinutes(lateMinutes)
-                .kmDriven(kmDriven)
-                .kmAllowed(kmAllowed)
-                .kmOverage(kmOverage)
-                .kmOverageFee(kmOverageFee)
                 .status(HandoverStatus.PENDING)
                 .build();
+        applyHandoverDetails(record, booking, request);
 
         if (request.getSignature() != null && !request.getSignature().isBlank()) {
             if (booking.getOwnerId().equals(userId)) {
@@ -218,18 +163,7 @@ public class HandoverServiceImpl implements HandoverService {
         log.info("Handover created: id={}, lateFee={}, kmOverageFee={}",
                 saved.getId(), saved.getLateFee(), saved.getKmOverageFee());
 
-        final Long savedId = saved.getId();
-        if (request.getImages() != null && !request.getImages().isEmpty()) {
-            List<HandoverImage> images = request.getImages().stream()
-                    .map(img -> HandoverImage.builder()
-                            .handoverId(savedId)
-                            .imageUrl(img.getImageUrl())
-                            .imageType(img.getImageType() != null ? img.getImageType() : "OTHER")
-                            .note(img.getNote())
-                            .build())
-                    .toList();
-            imageRepository.saveAll(images);
-        }
+        saveImages(saved.getId(), request.getImages());
 
         // ★ Thông báo cho Customer
         try {
@@ -239,12 +173,12 @@ public class HandoverServiceImpl implements HandoverService {
                     : NotificationType.HANDOVER_RETURN_CREATED;
 
             StringBuilder feeMsg = new StringBuilder();
-            if (lateFee.compareTo(BigDecimal.ZERO) > 0) {
-                feeMsg.append(String.format(" (phí trả muộn %sđ)", formatMoney(lateFee)));
+            if (saved.getLateFee().compareTo(BigDecimal.ZERO) > 0) {
+                feeMsg.append(String.format(" (phí trả muộn %sđ)", formatMoney(saved.getLateFee())));
             }
-            if (kmOverageFee.compareTo(BigDecimal.ZERO) > 0) {
+            if (saved.getKmOverageFee().compareTo(BigDecimal.ZERO) > 0) {
                 feeMsg.append(String.format(" (phí vượt %d km: %sđ)",
-                        kmOverage, formatMoney(kmOverageFee)));
+                        saved.getKmOverage(), formatMoney(saved.getKmOverageFee())));
             }
 
             notificationService.createNotification(
@@ -260,6 +194,95 @@ public class HandoverServiceImpl implements HandoverService {
         }
 
         return buildResponse(saved, userId);
+    }
+
+    @Override
+    @Transactional
+    public HandoverResponse updateHandover(Long id, Long userId, HandoverRequest request) {
+        HandoverRecord record = getEntityById(id);
+        Booking booking = bookingRepository.findById(record.getBookingId())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
+        if (!booking.getOwnerId().equals(userId)) {
+            throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Chỉ chủ xe của đơn mới có thể sửa biên bản");
+        }
+        if (!canEdit(record, booking)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Chỉ có thể sửa biên bản còn hiệu lực khi cả hai bên chưa ký.");
+        }
+        if (!record.getBookingId().equals(request.getBookingId())
+                || !record.getHandoverType().equalsIgnoreCase(request.getHandoverType())) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hoặc loại biên bản không khớp.");
+        }
+        if (request.getRevision() == null || request.getRevision() != record.getRevision()) {
+            throw new BadRequestException(ErrorCode.HANDOVER_REVISION_MISMATCH);
+        }
+        if (request.getExtraFees() != null && request.getExtraFees().signum() < 0) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Phí phát sinh phải từ 0 đồng.");
+        }
+
+        applyHandoverDetails(record, booking, request);
+        record.setRevision(record.getRevision() + 1);
+        HandoverRecord updated = handoverRepository.saveAndFlush(record);
+
+        if (request.getImages() != null) {
+            imageRepository.deleteAll(imageRepository.findByHandoverId(id));
+            saveImages(id, request.getImages());
+        }
+        return buildResponse(updated, userId);
+    }
+
+    private boolean canEdit(HandoverRecord record, Booking booking) {
+        return record.getStatus() == HandoverStatus.PENDING && record.getDeletedAt() == null
+                && record.getOwnerSignature() == null && record.getOwnerSignedAt() == null
+                && record.getCustomerSignature() == null && record.getCustomerSignedAt() == null
+                && (("PICKUP".equals(record.getHandoverType()) && booking.getStatus() == BookingStatus.APPROVED)
+                    || ("RETURN".equals(record.getHandoverType()) && booking.getStatus() == BookingStatus.RENTED));
+    }
+
+    private void applyHandoverDetails(HandoverRecord record, Booking booking, HandoverRequest request) {
+        if (request.getKmReading() == null || request.getKmReading() < 0) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Số km không hợp lệ");
+        }
+        if (request.getFuelLevel() != null && (request.getFuelLevel() < 0 || request.getFuelLevel() > 100)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Mức xăng phải từ 0 đến 100");
+        }
+
+        record.setKmReading(request.getKmReading());
+        record.setFuelLevel(request.getFuelLevel());
+        record.setExteriorNote(request.getExteriorNote());
+        record.setInteriorNote(request.getInteriorNote());
+        record.setDamages(request.getDamages());
+        record.setExtraFees(request.getExtraFees() == null ? BigDecimal.ZERO : request.getExtraFees());
+        record.setExtraFeesNote(request.getExtraFeesNote());
+
+        if ("RETURN".equals(record.getHandoverType())) {
+            LocalDateTime returnTime = request.getActualReturnTime();
+            if (returnTime == null) {
+                returnTime = record.getActualReturnTime() != null ? record.getActualReturnTime() : LocalDateTime.now(VN_ZONE);
+            }
+            LateFeeResult late = calculateLateFee(booking, returnTime);
+            KmOverageResult km = calculateReturnKmOverage(booking, request.getKmReading());
+            record.setActualReturnTime(returnTime);
+            record.setLateFee(late.fee);
+            record.setLateMinutes(late.minutesLate);
+            record.setKmDriven(km == null ? null : km.kmDriven);
+            record.setKmAllowed(km == null ? null : km.kmAllowed);
+            record.setKmOverage(km == null ? 0 : km.kmOverage);
+            record.setKmOverageFee(km == null ? BigDecimal.ZERO : km.fee);
+        }
+    }
+
+    private void saveImages(Long id, List<HandoverRequest.HandoverImageRequest> images) {
+        if (images != null && !images.isEmpty()) {
+            imageRepository.saveAll(images.stream()
+                    .map(img -> HandoverImage.builder()
+                            .handoverId(id)
+                            .imageUrl(img.getImageUrl())
+                            .imageType(img.getImageType() != null ? img.getImageType() : "OTHER")
+                            .note(img.getNote())
+                            .build())
+                    .toList());
+        }
     }
 
     // ===== READ =====
@@ -282,7 +305,7 @@ public class HandoverServiceImpl implements HandoverService {
 
     @Override
     @Transactional
-    public HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl) {
+    public HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl, Integer revision) {
         log.info("User {} signing handover {} as {}", userId, id, role);
 
         if (signatureUrl == null || signatureUrl.isBlank()) {
@@ -305,6 +328,10 @@ public class HandoverServiceImpl implements HandoverService {
 
         if (record.getStatus() == HandoverStatus.CANCELLED) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Biên bản bàn giao này đã bị hủy");
+        }
+
+        if ((revision == null ? 0 : revision) != record.getRevision()) {
+            throw new BadRequestException(ErrorCode.HANDOVER_REVISION_MISMATCH);
         }
 
         if ("OWNER".equalsIgnoreCase(role)) {
@@ -657,6 +684,7 @@ public class HandoverServiceImpl implements HandoverService {
                     && ((isOwner && record.getOwnerSignature() == null)
                         || (isCustomer && record.getCustomerSignature() == null));
             response.setCanSign(canSign);
+            response.setCanEdit(isOwner && canEdit(record, booking));
 
             boolean canCreate = !isCancelled
                     && isOwner
@@ -1069,7 +1097,7 @@ public class HandoverServiceImpl implements HandoverService {
 
     @Override
     @Transactional
-    public void confirmHandover(Long id, Long userId, String signature) {
+    public void confirmHandover(Long id, Long userId, String signature, Integer revision) {
         log.info("confirmHandover: id={}, user={}", id, userId);
 
         HandoverRecord record = getEntityById(id);
@@ -1085,6 +1113,6 @@ public class HandoverServiceImpl implements HandoverService {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Bạn không thuộc đơn này");
         }
 
-        signHandover(id, userId, role, signature);
+        signHandover(id, userId, role, signature, revision);
     }
 }

@@ -103,6 +103,13 @@ public class HandoverRecord {
     @Column(name = "record_hash", length = 64)
     String recordHash;
 
+    @Column(name = "content_revision", nullable = false)
+    int revision;
+
+    @Version
+    @Column(name = "row_version", nullable = false)
+    long rowVersion;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     LocalDateTime createdAt;
