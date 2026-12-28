@@ -81,10 +81,6 @@ export default function WheelNav() {
     ...(isLoggedIn && user?.role === "OWNER"
       ? [{ path: "/owner/bookings", label: "Đơn hàng", icon: "▤" }]
       : []),
-    // Chủ xe vẫn có thể có đơn thuê từ hồi còn là khách
-    ...(isLoggedIn && user?.role === "OWNER"
-      ? [{ path: "/my-bookings", label: "Xe tôi thuê", icon: "➤" }]
-      : []),
     ...(isLoggedIn && user?.role === "OWNER"
       ? [{ path: "/owner/reviews", label: "Đánh giá", icon: "✿" }]
       : []),

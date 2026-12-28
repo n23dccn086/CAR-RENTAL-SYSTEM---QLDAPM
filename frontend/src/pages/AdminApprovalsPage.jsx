@@ -1,4 +1,3 @@
-import CarDocuments from "../components/CarDocuments";
 import { clickable } from "../utils/clickable";
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -678,9 +677,6 @@ function CarDetailModal({ car, onClose, onApprove, onReject }) {
             </div>
           </div>
         </div>
-
-        <h3 style={sectionTitleStyle}>Giấy tờ xe</h3>
-        <CarDocuments carId={car.id} admin />
 
         {car.status === "PENDING" && (
           <div style={{ display: "flex", gap: "12px", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid rgba(15,14,12,0.15)" }}>

@@ -3,7 +3,6 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import FormInput from '../components/FormInput'
 import { getCarById } from '../services/carService'
 import api from '../services/api'
-import CarDocuments from '../components/CarDocuments'
 
 export default function CarEditPage() {
   const { id } = useParams()
@@ -37,44 +36,6 @@ export default function CarEditPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  // ★ Lịch chặn (bảo dưỡng / dùng riêng) — server từ chối đặt xe trùng các khoảng này
-  const [blocks, setBlocks] = useState([])
-  const [blockForm, setBlockForm] = useState({ startDate: '', endDate: '', reason: 'maintenance', note: '' })
-  const [blockError, setBlockError] = useState('')
-  const [blockSaving, setBlockSaving] = useState(false)
-
-  const addBlock = async () => {
-    setBlockError('')
-    if (!blockForm.startDate || !blockForm.endDate) return setBlockError('Chọn ngày bắt đầu và ngày kết thúc')
-    if (blockForm.endDate < blockForm.startDate) return setBlockError('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu')
-    setBlockSaving(true)
-    try {
-      const res = await api.post(`/cars/${id}/blocked-dates`, {
-        start_date: blockForm.startDate,
-        end_date: blockForm.endDate,
-        reason: blockForm.reason,
-        note: blockForm.note?.trim() || null,
-      })
-      const b = res.data.data
-      setBlocks(prev => [...prev, { id: b.id, start_date: b.startDate, end_date: b.endDate, reason: b.reason, note: b.note }])
-      setBlockForm({ startDate: '', endDate: '', reason: 'maintenance', note: '' })
-    } catch (err) {
-      setBlockError(err.response?.data?.message || 'Không chặn được lịch')
-    } finally {
-      setBlockSaving(false)
-    }
-  }
-
-  const removeBlock = async (blockId) => {
-    setBlockError('')
-    try {
-      await api.delete(`/cars/${id}/blocked-dates/${blockId}`)
-      setBlocks(prev => prev.filter(b => b.id !== blockId))
-    } catch (err) {
-      setBlockError(err.response?.data?.message || 'Không gỡ được lịch chặn')
-    }
-  }
-
   useEffect(() => {
     getCarById(id)
       .then(res => {
@@ -97,7 +58,6 @@ export default function CarEditPage() {
           address: c.address || '',
           description: c.description || ''
         })
-        setBlocks((c.blockedDates || c.blockedDatesList || []).filter(b => b.id != null))
         // Lấy ảnh đầu tiên nếu có
         if (c.imageUrls && c.imageUrls.length > 0) {
           setExistingImage(c.imageUrls[0])
@@ -401,51 +361,6 @@ export default function CarEditPage() {
           </button>
         </div>
       </form>
-
-      {/* ★ GIẤY TỜ XE (UC-O03) */}
-      <div style={{ marginTop: '48px', paddingTop: '32px', borderTop: '1px solid rgba(15,14,12,0.15)' }}>
-        <span style={labelStyle}>Giấy tờ xe (ảnh hoặc PDF)</span>
-        <CarDocuments carId={id} />
-      </div>
-
-      {/* ★ LỊCH CHẶN */}
-      <div style={{ marginTop: '48px', paddingTop: '32px', borderTop: '1px solid rgba(15,14,12,0.15)' }}>
-        <label style={labelStyle}>Chặn lịch xe (bảo dưỡng / dùng riêng)</label>
-        <p style={{ fontFamily: 'var(--serif-2)', fontStyle: 'italic', color: 'var(--muc-mo)', marginBottom: '16px' }}>
-          Khách sẽ không đặt được xe trong các ngày này (tính cả ngày đầu và ngày cuối).
-        </p>
-        {blocks.length === 0 ? (
-          <p style={{ fontFamily: 'var(--serif-2)', color: 'var(--muc-mo)', marginBottom: '16px' }}>Chưa có lịch chặn.</p>
-        ) : (
-          <ul style={{ listStyle: 'none', padding: 0, marginBottom: '16px' }}>
-            {blocks.map(b => (
-              <li key={b.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 14px', background: 'var(--kem-dam)', border: '1px solid rgba(15,14,12,0.15)', marginBottom: '8px', fontFamily: 'var(--serif-2)' }}>
-                <span>
-                  <strong>{b.start_date}</strong> → <strong>{b.end_date}</strong>
-                  {' · '}{b.reason === 'personal' ? 'Dùng riêng' : 'Bảo dưỡng'}
-                  {b.note ? ` · ${b.note}` : ''}
-                </span>
-                <button type="button" onClick={() => removeBlock(b.id)} style={{ background: 'transparent', border: '1px solid var(--do)', color: 'var(--do)', padding: '6px 12px', fontFamily: 'var(--mono)', fontSize: '10px', letterSpacing: '1px', textTransform: 'uppercase', cursor: 'pointer' }}>
-                  Gỡ chặn
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-          <input type="date" value={blockForm.startDate} onChange={e => setBlockForm({ ...blockForm, startDate: e.target.value })} style={inputStyle} aria-label="Ngày bắt đầu" />
-          <input type="date" value={blockForm.endDate} onChange={e => setBlockForm({ ...blockForm, endDate: e.target.value })} style={inputStyle} aria-label="Ngày kết thúc" />
-          <select value={blockForm.reason} onChange={e => setBlockForm({ ...blockForm, reason: e.target.value })} style={inputStyle}>
-            <option value="maintenance">Bảo dưỡng</option>
-            <option value="personal">Dùng riêng</option>
-          </select>
-        </div>
-        <input type="text" placeholder="Ghi chú (tùy chọn)" value={blockForm.note} onChange={e => setBlockForm({ ...blockForm, note: e.target.value })} style={{ ...inputStyle, marginTop: '12px' }} />
-        {blockError && <p style={{ color: 'var(--do)', fontFamily: 'var(--serif-2)', fontStyle: 'italic', marginTop: '8px' }}>{blockError}</p>}
-        <button type="button" onClick={addBlock} disabled={blockSaving} className="btn-login" style={{ marginTop: '12px', justifyContent: 'center', padding: '12px 24px' }}>
-          <span>{blockSaving ? 'Đang lưu...' : '+ Thêm lịch chặn'}</span>
-        </button>
-      </div>
     </div>
   )
 }
