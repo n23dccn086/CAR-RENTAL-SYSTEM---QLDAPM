@@ -41,7 +41,6 @@ public class DriverAssignmentController {
     CarRepository carRepository;
     UserRepository userRepository;
     com.carrental.driver.service.DriverPortalService driverPortalService;
-    com.carrental.incident.service.IncidentService incidentService;
 
     // ===== MAGIC LINK (không cần login) =====
 
@@ -107,26 +106,6 @@ public class DriverAssignmentController {
             @PathVariable Long id,
             @RequestParam String token) {
         return ApiResponse.success(driverPortalService.getEarnings(id, token));
-    }
-
-    /**
-     * Tài xế báo sự cố (UC-D04).
-     * POST /api/v1/driver/assignments/{id}/incidents?token=xxx
-     */
-    @PostMapping("/{id}/incidents")
-    public ApiResponse<com.carrental.incident.dto.IncidentResponse> reportIncident(
-            @PathVariable Long id,
-            @RequestParam String token,
-            @jakarta.validation.Valid @RequestBody com.carrental.incident.dto.IncidentRequest request) {
-        return ApiResponse.success("Đã gửi báo sự cố", incidentService.reportByDriver(id, token, request));
-    }
-
-    /** GET /api/v1/driver/assignments/{id}/incidents?token=xxx */
-    @GetMapping("/{id}/incidents")
-    public ApiResponse<List<com.carrental.incident.dto.IncidentResponse>> getIncidents(
-            @PathVariable Long id,
-            @RequestParam String token) {
-        return ApiResponse.success(incidentService.getByAssignment(id, token));
     }
 
     // ===== OWNER APIs =====

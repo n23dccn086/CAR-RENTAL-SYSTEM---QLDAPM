@@ -68,9 +68,6 @@ public enum ErrorCode {
     DRIVER_NOT_FOUND(9001, "Không tìm thấy tài xế"),
     DRIVER_NOT_AVAILABLE(9002, "Tài xế không khả dụng"),
 
-    // ===== INCIDENT (92xx) =====
-    INCIDENT_NOT_FOUND(9201, "Không tìm thấy sự cố"),
-
     // ===== AI (10xxx) =====
     AI_SERVICE_UNAVAILABLE(10001, "AI service tạm thời không khả dụng"),
     AI_SERVICE_TIMEOUT(10002, "AI service phản hồi quá lâu"),

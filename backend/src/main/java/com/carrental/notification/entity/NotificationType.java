@@ -58,7 +58,7 @@ public enum NotificationType {
     DISPUTE_DEADLINE_WARNING("Sắp hết hạn tranh chấp"),
     DISPUTE_RESOLVED("Tranh chấp đã giải quyết"),
 
-    // ===== INCIDENT FLOW =====
+    // Không còn phát sinh; giữ lại để đọc được thông báo cũ trong CSDL
     INCIDENT_REPORTED("Báo sự cố chuyến đi"),
     INCIDENT_RESOLVED("Sự cố đã xử lý"),
 
