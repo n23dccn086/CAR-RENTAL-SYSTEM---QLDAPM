@@ -17,7 +17,7 @@
 Nếu bạn là khách hàng và có xe muốn liên kết kinh doanh trên sàn:
 1. Nhấp vào mục "Đăng ký làm chủ xe" trên thanh điều hướng
 2. Điền thông tin cá nhân và thông tin pháp lý của chủ xe
-3. Tải lên ảnh CCCD 2 mặt và giấy phép kinh doanh (GPKD) hoặc GPLX 2 mặt. Giấy tờ của từng xe (đăng ký, đăng kiểm, bảo hiểm) nộp sau ở trang sửa xe
+3. Tải lên ảnh CCCD 2 mặt và giấy phép kinh doanh (GPKD) hoặc GPLX 2 mặt.
 4. Bấm "Gửi hồ sơ đăng ký"
 5. Khi Quản trị viên chấp thuận, vai trò của bạn sẽ được nâng cấp lên `OWNER`. Bạn chỉ cần đăng xuất và đăng nhập lại để sử dụng giao diện quản lý xe và doanh thu
 

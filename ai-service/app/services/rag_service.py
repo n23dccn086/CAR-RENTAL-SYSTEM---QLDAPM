@@ -83,18 +83,6 @@ def index_documents(force_reindex: bool = False):
 
     collection = _get_collection()
 
-    if collection.count() > 0 and not force_reindex:
-        print(f"[RAG] Collection already has {collection.count()} documents. Skip indexing.")
-        return collection.count()
-
-    if force_reindex and collection.count() > 0:
-        print(f"[RAG] Force reindex: deleting {collection.count()} old documents...")
-        all_ids = collection.get()["ids"]
-        if all_ids:
-            collection.delete(ids=all_ids)
-
-    model = _get_model()
-
     documents = []
     metadatas = []
     ids = []
@@ -121,8 +109,18 @@ def index_documents(force_reindex: bool = False):
         print("[RAG] No chunks to index.")
         return 0
 
+    # Bỏ qua khi index đã khớp nội dung file; file .md thay đổi thì phải index lại
+    stored = collection.get(include=["documents"])
+    if not force_reindex and dict(zip(stored["ids"], stored["documents"])) == dict(zip(ids, documents)):
+        print(f"[RAG] Collection already up to date ({len(ids)} chunks). Skip indexing.")
+        return len(ids)
+
     print(f"[RAG] Encoding {len(documents)} chunks...")
-    embeddings = model.encode(documents, show_progress_bar=False).tolist()
+    embeddings = _get_model().encode(documents, show_progress_bar=False).tolist()
+
+    if stored["ids"]:
+        print(f"[RAG] Replacing {len(stored['ids'])} old chunks...")
+        collection.delete(ids=stored["ids"])
 
     collection.add(
         documents=documents,
