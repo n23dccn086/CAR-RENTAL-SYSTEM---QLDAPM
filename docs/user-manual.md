@@ -162,8 +162,8 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 ### B.2 Chủ xe
 
 **1. Quản lý xe** — `/owner/cars`
-- Thêm xe: `/cars/create` — biển số, hãng, dòng xe, năm sản xuất (1990–2100), số chỗ (4/5/7), loại xe, hộp số, nhiên liệu, màu, ODO, **giá ngày thường**, **giá cuối tuần T7/CN** (tùy chọn, để trống = giá thường), hình thức cho thuê, địa chỉ, mô tả, ảnh. Xe mới ở trạng thái **Chờ duyệt** cho tới khi Admin duyệt.
-- Giá có tài xế, phí giao xe, phí vệ sinh: form chưa có ô nhập; cấu hình qua API `PUT /api/v1/cars/{id}/pricing` (Swagger UI).
+- Thêm xe: `/cars/create` — biển số, hãng, dòng xe, năm sản xuất (1990–2100), số chỗ (4/5/7), loại xe, hộp số, nhiên liệu, màu, ODO, **giá ngày thường**, địa chỉ, mô tả, ảnh. Xe mới ở trạng thái **Chờ duyệt** cho tới khi Admin duyệt.
+- Giá cuối tuần, giá có tài xế, phí giao xe, phí vệ sinh: form chưa có ô nhập; cấu hình qua API `PUT /api/v1/cars/{id}/pricing` (Swagger UI).
 - Sửa xe: `/cars/edit/:id`; đổi trạng thái (ví dụ tạm ngưng) hoặc xóa xe từ danh sách.
 - **Nhập từ Excel**: tải file `.xlsx` với 11 cột theo thứ tự: Biển số | Hãng | Model | Năm | Số chỗ | Loại xe (SEDAN, SUV, MPV, HATCHBACK, PICKUP, VAN, LUXURY) | Hộp số (AUTOMATIC, MANUAL) | Nhiên liệu (GASOLINE, DIESEL, ELECTRIC, HYBRID) | Giá/ngày | Địa chỉ | Mô tả. Hệ thống báo số dòng thành công và lỗi từng dòng.
 
@@ -193,7 +193,6 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 1. Khi được phân công, tài xế nhận tin nhắn chứa **Magic Link** dạng `http://localhost:5173/driver/assignment/<mã>?token=<token>`. Trong môi trường demo, tin nhắn được in trong console backend (khung "MOCK SMS - TIN NHAN GUI TAI XE"), người demo sao chép link mở trên trình duyệt.
 2. Trang hiển thị thông tin chuyến: mã đơn, xe, thời gian, địa điểm, hạn phản hồi.
 3. Bấm **Nhận chuyến** hoặc **Từ chối** (nhập lý do). Link chỉ có hiệu lực trong **3 giờ**.
-4. Cùng trang này có **Lịch chạy** (các chuyến đang chờ và sắp tới) và **Thu nhập** (từng chuyến đã hoàn tất).
 
 ### B.4 Quản trị viên
 

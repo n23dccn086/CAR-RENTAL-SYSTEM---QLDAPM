@@ -1,7 +1,7 @@
 # Danh mục REST API (sinh tự động từ mã nguồn)
 
 > Sinh bằng `node scripts/gen-api-endpoints.js` (đọc annotation `@Get/Post/Put/Patch/DeleteMapping` trong `backend/src/main/java/**/*Controller.java`). Context path: `/api/v1`. Chạy lại script sau khi thêm/sửa endpoint.
-> Tổng: **179** phương thức xử lý trong **28** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
+> Tổng: **175** phương thức xử lý trong **28** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
 > `openapi.yaml` là hợp đồng API chi tiết (request/response mẫu) cho các luồng chính; Swagger UI khi chạy backend (`/api/v1/swagger-ui.html`) sinh đặc tả đầy đủ theo code.
 > Cột "Quyền": `@PreAuthorize` ở controller/method; để trống = theo SecurityConfig (đa số yêu cầu JWT; nhóm `/auth`, `/public`, `/health`, `/files`, `/payments/callback`, `/driver/assignments` là public; `GET /cars/**` và `GET /reviews/cars|owner/**` công khai).
 
@@ -94,7 +94,7 @@
 | PUT | `/api/v1/bookings/{id}/start` | BookingController.startRental |  |
 | PUT | `/api/v1/bookings/{id}/complete` | BookingController.completeRental |  |
 
-## car (21)
+## car (20)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -113,7 +113,6 @@
 | POST | `/api/v1/cars/{id}/documents` | CarController.uploadDocuments | OWNER, ADMIN |
 | PUT | `/api/v1/cars/{id}/pricing` | CarController.configurePricing | OWNER, ADMIN |
 | POST | `/api/v1/cars/{id}/blocked-dates` | CarController.blockDates | OWNER, ADMIN |
-| DELETE | `/api/v1/cars/{id}/blocked-dates/{blockId}` | CarController.unblockDates | OWNER, ADMIN |
 | PUT | `/api/v1/cars/{id}/approve` | CarController.approveCar | ADMIN |
 | PUT | `/api/v1/cars/{id}/reject` | CarController.rejectCar | ADMIN |
 | GET | `/api/v1/owner/cars` | OwnerCarController.getMyCars | OWNER, ADMIN |
@@ -144,15 +143,13 @@
 | PUT | `/api/v1/disputes/{id}/counter-evidence` | DisputeController.fileCounterEvidence |  |
 | PUT | `/api/v1/disputes/{id}/submit-review` | DisputeController.submitReview |  |
 
-## driver (21)
+## driver (19)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
 | GET | `/api/v1/driver/assignments/{id}` | DriverAssignmentController.getAssignment |  |
 | POST | `/api/v1/driver/assignments/{id}/accept` | DriverAssignmentController.accept |  |
 | POST | `/api/v1/driver/assignments/{id}/reject` | DriverAssignmentController.reject |  |
-| GET | `/api/v1/driver/assignments/{id}/schedule` | DriverAssignmentController.getSchedule |  |
-| GET | `/api/v1/driver/assignments/{id}/earnings` | DriverAssignmentController.getEarnings |  |
 | POST | `/api/v1/driver/assignments/booking/{bookingId}/auto-assign` | DriverAssignmentController.autoAssign |  |
 | GET | `/api/v1/driver/assignments/booking/{bookingId}` | DriverAssignmentController.getByBooking |  |
 | POST | `/api/v1/drivers` | DriverController.createDriver |  |
@@ -170,7 +167,7 @@
 | POST | `/api/v1/owner/drivers/import` | OwnerDriverController.importDrivers | OWNER, ADMIN |
 | POST | `/api/v1/owner/drivers/upload-avatar` | OwnerDriverController.uploadAvatar | OWNER, ADMIN |
 
-## handover (13)
+## handover (12)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -181,7 +178,6 @@
 | POST | `/api/v1/handovers/return` (json) | HandoverController.createReturnJson |  |
 | POST | `/api/v1/handovers/{id}/confirm` | HandoverController.confirmHandover |  |
 | POST | `/api/v1/handovers` | HandoverController.createHandover | OWNER, ADMIN |
-| PUT | `/api/v1/handovers/{id}` | HandoverController.updateHandover | OWNER |
 | GET | `/api/v1/handovers/{id}` | HandoverController.getHandoverById |  |
 | GET | `/api/v1/handovers/booking/{bookingId}` | HandoverController.getHandoversByBooking |  |
 | POST | `/api/v1/handovers/{id}/sign` | HandoverController.signHandover |  |

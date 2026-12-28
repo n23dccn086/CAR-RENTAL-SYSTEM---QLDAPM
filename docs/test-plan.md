@@ -161,7 +161,7 @@ Sau đợt hoàn thiện (28/11): thêm `TokenBlacklistServiceTest` (4 test) →
 | `review/service/ReviewThreadReplyTest` | 6 | Hội thoại phản hồi nhiều lượt, chặn người ngoài, gộp phản hồi cũ và mới |
 | **Tổng** | **86** (82 ở mốc review + 4) | |
 
-Bổ sung ngày 28/12/2026 (22 lượt, tổng **108**): `MomoCallbackTest` (8), `MomoGatewayCreateTest` (5), `IncidentServiceTest` (6), `DriverPortalServiceTest` (2), `PricingServiceTest` thêm 1. Kết quả `mvnw package` ngày 28/12/2026 với PostgreSQL và Redis: **108/108 đạt**. `IncidentServiceTest` đã bỏ ngày 29/12/2026 cùng chức năng báo sự cố.
+Bổ sung ngày 28/12/2026 (22 lượt, tổng **108**): `MomoCallbackTest` (8), `MomoGatewayCreateTest` (5), `IncidentServiceTest` (6), `DriverPortalServiceTest` (2), `PricingServiceTest` thêm 1. Kết quả `mvnw package` ngày 28/12/2026 với PostgreSQL và Redis: **108/108 đạt**. `IncidentServiceTest` và `DriverPortalServiceTest` đã bỏ ngày 29/12/2026 cùng chức năng báo sự cố và cổng tài xế.
 
 Kết quả gần nhất có ghi nhận: theo `docs/bao-cao-review.md` mục 8, `mvnw test` cho **81/81 pass** (không tính `contextLoads` vì máy không chạy PostgreSQL) — con số này chưa gồm `TokenBlacklistServiceTest`. Cần chạy lại toàn bộ sau khi các thay đổi đang ở working tree được commit.
 
