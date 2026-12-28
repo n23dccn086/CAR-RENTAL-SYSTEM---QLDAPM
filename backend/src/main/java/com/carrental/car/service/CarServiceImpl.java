@@ -156,8 +156,7 @@ public class CarServiceImpl implements CarService {
                 map.put("id", cbd.getId());
                 map.put("start_date", cbd.getStartDate().toString());
                 map.put("end_date", cbd.getEndDate().toString());
-                map.put("reason", cbd.getReason());
-                if (cbd.getNote() != null) map.put("note", cbd.getNote());
+                // API này công khai: không trả lý do và ghi chú riêng của chủ xe
                 blockedList.add(map);
             }
         } catch (Exception e) {
@@ -837,25 +836,6 @@ public class CarServiceImpl implements CarService {
 
     private static final java.util.Set<String> CAR_DOCUMENT_TYPES = java.util.Set.of(
             "registration", "inspection", "insurance_liability", "insurance_physical");
-
-    @Override
-    public List<Map<String, Object>> getDocuments(Long carId, Long userId, boolean isAdmin) {
-        Car car = getCarEntityById(carId);
-        if (!isAdmin && !car.getOwnerId().equals(userId)) {
-            throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
-        }
-        return carDocumentRepository.findByCarId(carId).stream().map(this::documentToMap).toList();
-    }
-
-    @Override
-    @Transactional
-    public Map<String, Object> verifyDocument(Long carId, Long documentId, boolean verified) {
-        CarDocument doc = carDocumentRepository.findById(documentId)
-                .filter(d -> d.getCar().getId().equals(carId))
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.CAR_NOT_FOUND, "Không tìm thấy giấy tờ"));
-        doc.setVerified(verified);
-        return documentToMap(carDocumentRepository.save(doc));
-    }
 
     private Map<String, Object> documentToMap(CarDocument doc) {
         Map<String, Object> map = new LinkedHashMap<>();

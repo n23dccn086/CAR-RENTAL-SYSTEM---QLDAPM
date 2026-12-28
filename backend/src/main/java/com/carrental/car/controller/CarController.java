@@ -323,25 +323,6 @@ public class CarController {
         return ApiResponse.success("Upload giấy tờ xe thành công", responseData);
     }
 
-    /** Chủ xe hoặc Admin xem giấy tờ xe. GET /cars/{id}/documents */
-    @GetMapping("/{id}/documents")
-    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
-    public ApiResponse<List<Map<String, Object>>> getDocuments(@PathVariable Long id, HttpServletRequest httpRequest) {
-        return ApiResponse.success(carService.getDocuments(
-                id, extractUserId(httpRequest), "ADMIN".equals(httpRequest.getAttribute("role"))));
-    }
-
-    /** Admin xác nhận giấy tờ xe. PUT /cars/{id}/documents/{documentId}/verify?verified=true */
-    @PutMapping("/{id}/documents/{documentId}/verify")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<Map<String, Object>> verifyDocument(
-            @PathVariable Long id,
-            @PathVariable Long documentId,
-            @RequestParam(defaultValue = "true") boolean verified) {
-        return ApiResponse.success(verified ? "Đã xác nhận giấy tờ" : "Đã bỏ xác nhận",
-                carService.verifyDocument(id, documentId, verified));
-    }
-
     // ===== 3.8 CẤU HÌNH GIÁ XE =====
 
     @PutMapping("/{id}/pricing")
