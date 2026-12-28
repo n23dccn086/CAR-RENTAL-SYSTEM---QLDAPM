@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
 import DriverPortal from '../components/DriverPortal'
-import IncidentPanel from '../components/IncidentPanel'
 
 export default function DriverAssignmentPage() {
   const { id } = useParams()
@@ -289,16 +288,6 @@ export default function DriverAssignmentPage() {
           {isExpired && assignment?.status === 'PENDING'
             ? '⏰ Chuyến xe đã quá hạn xác nhận (3 giờ) và đã tự động hết hạn.'
             : 'Chuyến này đã được xử lý.'}
-        </div>
-      )}
-
-      {assignment?.status === 'ACCEPTED' && (
-        <div style={{ marginTop: '32px' }}>
-          <IncidentPanel
-            listUrl={`/driver/assignments/${id}/incidents?token=${encodeURIComponent(token)}`}
-            reportUrl={`/driver/assignments/${id}/incidents?token=${encodeURIComponent(token)}`}
-            canReport
-          />
         </div>
       )}
 

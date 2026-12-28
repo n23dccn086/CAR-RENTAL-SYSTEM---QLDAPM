@@ -4,7 +4,6 @@ import { getBookingById } from "../services/bookingService";
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useDialog } from "../context/dialogCore";
-import IncidentPanel from "../components/IncidentPanel";
 import { canCancelBooking, isNoDriverBooking } from "../utils/constants";
 
 export default function BookingDetailPage() {
@@ -761,14 +760,6 @@ export default function BookingDetailPage() {
           </div>
         )}
       </div>
-
-      <IncidentPanel
-        listUrl={`/incidents/booking/${booking.id}`}
-        reportUrl="/incidents"
-        bookingId={booking.id}
-        canReport={isCustomer && ["APPROVED", "RENTED"].includes(booking.status)}
-        canResolve={isOwner || isAdmin}
-      />
 
       {/* Tiền */}
       <div

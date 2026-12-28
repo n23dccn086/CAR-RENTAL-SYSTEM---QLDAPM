@@ -6,10 +6,10 @@ import { sendChatMessage } from '../services/aiService'
 // Đổi tài khoản thì mở phiên chat mới, không để người sau thấy hội thoại của người trước
 export default function Concierge() {
   const { user } = useAuth()
-  return <ChatWidget key={user?.id ?? 'guest'} role={user?.role} />
+  return <ChatWidget key={user?.id ?? 'guest'} />
 }
 
-function ChatWidget({ role }) {
+function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([
     { role: 'bot', content: 'Xin chào! Tôi là trợ lý AI của MAISON. Bạn cần gì ạ?' }
@@ -33,7 +33,6 @@ function ChatWidget({ role }) {
         role: 'bot',
         content: response.reply || 'Xin lỗi, tôi không hiểu.',
         cars: response.cars || [],
-        emergency: response.intent === 'emergency',
       }])
     } catch {
       setMessages(prev => [...prev, { role: 'bot', content: 'Xin lỗi, AI đang bận. Thử lại sau ạ.' }])
@@ -107,11 +106,6 @@ function ChatWidget({ role }) {
                     </span>
                   </Link>
                 ))}
-                {msg.emergency && role === 'CUSTOMER' && (
-                  <Link to="/my-bookings" style={{ ...cardStyle, borderColor: 'var(--do)', color: 'var(--do)' }}>
-                    Báo sự cố cho chuyến đi
-                  </Link>
-                )}
               </div>
             ))}
             {loading && <div style={{ fontStyle: 'italic', color: 'var(--muc-mo)' }}>Đang trả lời...</div>}
