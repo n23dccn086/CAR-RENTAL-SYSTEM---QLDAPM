@@ -19,7 +19,6 @@ export default function CarEditPage() {
     fuelType: 'GASOLINE',
     currentKm: 0,
     pricePerDay: 1000000,
-    priceWeekend: '',
     carType: 'SEDAN',
     rentalMode: 'BOTH',
     address: '',
@@ -51,8 +50,6 @@ export default function CarEditPage() {
           fuelType: c.fuelType || 'GASOLINE',
           currentKm: c.currentKm || 0,
           pricePerDay: c.pricePerDay || 1000000,
-          // API trả price_weekend = giá thường khi chưa cấu hình → chỉ hiện khi khác giá thường
-          priceWeekend: c.priceWeekend && c.priceWeekend !== c.pricePerDay ? c.priceWeekend : '',
           carType: c.carType || 'SEDAN',
           rentalMode: c.rentalMode || 'BOTH',
           address: c.address || '',
@@ -71,7 +68,7 @@ export default function CarEditPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    const numberFields = ['year', 'seats', 'currentKm', 'pricePerDay', 'priceWeekend']
+    const numberFields = ['year', 'seats', 'currentKm', 'pricePerDay']
     setForm({ ...form, [name]: numberFields.includes(name) ? (value === '' ? '' : Number(value)) : value })
   }
 
@@ -123,8 +120,6 @@ export default function CarEditPage() {
         color: form.color?.trim() || null,
         currentKm: form.currentKm ? Number(form.currentKm) : 0,
         pricePerDay: Number(form.pricePerDay),
-        // 0 = bỏ giá cuối tuần (PricingService chỉ dùng giá cuối tuần khi > 0)
-        priceWeekend: form.priceWeekend ? Number(form.priceWeekend) : 0,
         carType: form.carType,
         rentalMode: form.rentalMode,
         address: form.address?.trim() || null,
@@ -302,17 +297,7 @@ export default function CarEditPage() {
           </div>
           <FormInput label="Số km hiện tại" name="currentKm" type="number" value={form.currentKm} onChange={handleChange} />
           <FormInput label="Giá thuê / ngày (VNĐ)" name="pricePerDay" type="number" value={form.pricePerDay} onChange={handleChange} required />
-          <FormInput label="Giá cuối tuần T7/CN (VNĐ, tùy chọn)" name="priceWeekend" type="number" value={form.priceWeekend} onChange={handleChange} placeholder="Để trống = giá ngày thường" />
           <FormInput label="Địa chỉ" name="address" value={form.address} onChange={handleChange} />
-
-          <div>
-            <label style={labelStyle}>Hình thức cho thuê *</label>
-            <select name="rentalMode" value={form.rentalMode} onChange={handleChange} style={inputStyle}>
-              <option value="BOTH">Tự lái và có tài xế</option>
-              <option value="SELF_DRIVE">Chỉ tự lái</option>
-              <option value="WITH_DRIVER">Chỉ có tài xế</option>
-            </select>
-          </div>
 
           <div>
             <label style={labelStyle}>Hộp số *</label>

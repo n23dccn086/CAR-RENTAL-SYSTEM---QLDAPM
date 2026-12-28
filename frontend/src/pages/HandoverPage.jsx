@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import SignatureCanvas from '../components/SignatureCanvas'
-import HandoverFormModal from '../components/HandoverFormModal'
 import {
   getHandoverById,
   signHandover,
@@ -28,7 +27,6 @@ export default function HandoverPage() {
   const [signing, setSigning] = useState(false)
   const [signError, setSignError] = useState('')
   const [msg, setMsg] = useState('')
-  const [editing, setEditing] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
 
   // ===== ĐIỀU HƯỚNG NÚT "VỀ" THEO ROLE =====
@@ -195,7 +193,6 @@ export default function HandoverPage() {
   const isOwner = handover.isOwner ?? (handover.ownerId != null && user?.id === handover.ownerId)
   const isCustomer = handover.isCustomer ?? (handover.customerId != null && user?.id === handover.customerId)
   const canUserSign = !isCancelled && ((isOwner && !hasOwnerSigned) || (isCustomer && !hasCustomerSigned))
-  const canEdit = handover.canEdit && booking && !signing && !isCancelled
 
   // ===== TÍNH TOÁN BẢNG QUYẾT TOÁN THANH TOÁN (RETURN) =====
   const lateFee = Number(handover.lateFee || handover.late_fee || 0)
@@ -269,23 +266,11 @@ export default function HandoverPage() {
           fontSize: '11px',
           letterSpacing: '2px',
           color: 'var(--muc-mo)',
-          marginBottom: canEdit ? '16px' : '40px',
+          marginBottom: '40px',
         }}
       >
         Đơn #{handover.bookingId} · {isCancelled ? 'ĐÃ HỦY (VÔ HIỆU HÓA)' : handover.status}
       </p>
-      {canEdit && (
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          style={{
-            background: 'transparent', border: '1px solid var(--muc)', padding: '10px 16px',
-            fontFamily: 'var(--mono)', color: 'var(--muc)', cursor: 'pointer', marginBottom: '24px',
-          }}
-        >
-          Sửa biên bản
-        </button>
-      )}
 
       {isCancelled && (
         <div
@@ -1212,21 +1197,6 @@ export default function HandoverPage() {
             Cả 2 bên đã ký xác nhận. Trạng thái đơn đã được cập nhật.
           </p>
         </div>
-      )}
-      {editing && canEdit && (
-        <HandoverFormModal
-          open
-          booking={booking}
-          handoverType={handover.handoverType}
-          handover={handover}
-          onClose={() => setEditing(false)}
-          onSuccess={updated => {
-            setHandover(updated)
-            setSignatureData(null)
-            setSignError('')
-            setMsg('Đã cập nhật biên bản.')
-          }}
-        />
       )}
     </div>
   )

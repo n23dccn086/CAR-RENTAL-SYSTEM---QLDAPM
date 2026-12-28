@@ -4,7 +4,7 @@ import api from '../services/api'
 import { useDialog } from '../context/dialogCore'
 
 export default function AdminRefundsPage() {
-  const { prompt, alert: dialogAlert } = useDialog()
+  const { confirm, prompt, alert: dialogAlert } = useDialog()
   const [refunds, setRefunds] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
@@ -85,20 +85,16 @@ export default function AdminRefundsPage() {
   }
 
   const handleApprove = async (id) => {
-    const reference = await prompt({
+    const ok = await confirm({
       title: `Duyệt hoàn tiền #${id}`,
       subtitle: "Phê duyệt tài chính",
-      message: `Hệ thống không tự chuyển tiền. Hãy chuyển tiền cho khách trước, rồi nhập mã giao dịch để đối soát yêu cầu #${id}.`,
-      inputLabel: "Mã giao dịch hoàn tiền",
-      placeholder: "Bắt buộc khi đã kết nối cổng thanh toán thật",
-      defaultValue: "",
-      required: false,
+      message: `Xác nhận duyệt hoàn tiền cho yêu cầu refund #${id}? Số tiền cọc sẽ được chuyển hoàn lại cho khách hàng.`,
       confirmText: "Xác nhận duyệt",
       variant: "success",
     })
-    if (reference === null) return
+    if (!ok) return
     try {
-      await api.put(`/admin/refunds/${id}/approve`, null, { params: { transactionId: reference.trim() || undefined } })
+      await api.put(`/admin/refunds/${id}/approve`)
       showMessage(`Đã duyệt hoàn tiền #${id}`)
       if (selectedRefund?.id === id) {
         setSelectedRefund(prev => ({ ...prev, status: 'SUCCESS' }))

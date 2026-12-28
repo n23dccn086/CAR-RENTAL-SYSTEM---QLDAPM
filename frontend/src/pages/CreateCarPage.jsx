@@ -17,7 +17,6 @@ export default function CreateCarPage() {
     fuelType: 'GASOLINE',
     currentKm: 0,
     pricePerDay: 1000000,
-    priceWeekend: '',
     carType: 'SEDAN',
     rentalMode: 'BOTH',
     address: '',
@@ -33,7 +32,7 @@ export default function CreateCarPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    const numberFields = ['year', 'seats', 'currentKm', 'pricePerDay', 'priceWeekend']
+    const numberFields = ['year', 'seats', 'currentKm', 'pricePerDay']
     setForm({ ...form, [name]: numberFields.includes(name) ? (value === '' ? '' : Number(value)) : value })
   }
 
@@ -104,8 +103,6 @@ export default function CreateCarPage() {
         color: form.color?.trim() || null,
         currentKm: form.currentKm ? Number(form.currentKm) : 0,
         pricePerDay: Number(form.pricePerDay),
-        // Giá T7/CN; để trống = dùng giá ngày thường
-        priceWeekend: form.priceWeekend ? Number(form.priceWeekend) : null,
         carType: form.carType,
         rentalMode: form.rentalMode,
         address: form.address?.trim() || null,
@@ -247,17 +244,7 @@ export default function CreateCarPage() {
           </div>
           <FormInput label="Số km hiện tại" name="currentKm" type="number" value={form.currentKm} onChange={handleChange} />
           <FormInput label="Giá thuê / ngày (VNĐ)" name="pricePerDay" type="number" value={form.pricePerDay} onChange={handleChange} required />
-          <FormInput label="Giá cuối tuần T7/CN (VNĐ, tùy chọn)" name="priceWeekend" type="number" value={form.priceWeekend} onChange={handleChange} placeholder="Để trống = giá ngày thường" />
           <FormInput label="Địa chỉ" name="address" value={form.address} onChange={handleChange} placeholder="123 Nguyễn Huệ, Q1, TP.HCM" />
-
-          <div>
-            <label style={labelStyle}>Hình thức cho thuê *</label>
-            <select name="rentalMode" value={form.rentalMode} onChange={handleChange} style={inputStyle}>
-              <option value="BOTH">Tự lái và có tài xế</option>
-              <option value="SELF_DRIVE">Chỉ tự lái</option>
-              <option value="WITH_DRIVER">Chỉ có tài xế</option>
-            </select>
-          </div>
 
           <div>
             <label style={labelStyle}>Hộp số *</label>

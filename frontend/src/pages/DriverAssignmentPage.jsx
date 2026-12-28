@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
-import DriverPortal from '../components/DriverPortal'
 
 export default function DriverAssignmentPage() {
   const { id } = useParams()
@@ -290,8 +289,6 @@ export default function DriverAssignmentPage() {
             : 'Chuyến này đã được xử lý.'}
         </div>
       )}
-
-      <DriverPortal assignmentId={id} token={token} formatDateTime={formatTripTime} refreshKey={assignment?.status} />
 
       {/* ===== REJECT MODAL ===== */}
       {rejectModal && (
