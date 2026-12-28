@@ -164,7 +164,7 @@ Toàn bộ thay đổi đang ở working tree (**chưa commit**). Unit test back
 | 8 | ESLint 100 lỗi | ✅ | 0 lỗi, 0 cảnh báo; `vite build` thành công |
 | 9 | `openapi.yaml` lệch code | ✅ (một phần) | Danh mục đầy đủ 174 endpoint: `docs/api-endpoints.md` (`node scripts/gen-api-endpoints.js`); `openapi.yaml` giữ vai trò hợp đồng chi tiết cho luồng chính |
 | 10 | Test | ✅ (một phần) | Backend 85/85 unit test pass (+1 `contextLoads` cần PostgreSQL). AI service: chưa chạy được vì cần cài chromadb + sentence-transformers (PyTorch). Frontend chưa có test tự động |
-| 11 | *(phát hiện thêm)* UI chủ xe không có giá cuối tuần, không có chặn lịch | ✅ | Ô giá cuối tuần ở CreateCar/CarEdit; mục thêm/gỡ lịch chặn (API `DELETE /cars/{id}/blocked-dates/{blockId}` mới); CarDetailPage hiển thị "Lịch đã kín" |
+| 11 | *(phát hiện thêm)* UI chủ xe không có giá cuối tuần, không có chặn lịch | ✅ | Ô giá cuối tuần ở CreateCar/CarEdit; mục thêm/gỡ lịch chặn (API `DELETE /cars/{id}/blocked-dates/{blockId}` mới); CarDetailPage hiển thị "Lịch đã kín". Mục lịch chặn trên giao diện đã được bỏ ngày 29/12/2026, API vẫn giữ |
 | 12 | *(phát hiện thêm)* Bỏ 2 dependency không dùng (websocket, mail) | ✅ | `pom.xml` |
 
 **Còn tồn đọng (giới hạn đã ghi trong báo cáo, không phải lỗi):** trạng thái tranh chấp `CLOSED` chưa có luồng gán; giấy tờ xe, giá có tài xế/phí giao xe chỉ qua API; các cột giá theo từng xe (`deposit_percent`, `price_holiday`, `insurance_fee_per_day`…) chưa dùng khi tính tiền; AI service đọc role từ JWT mà không kiểm chữ ký (dữ liệu vẫn do backend kiểm quyền); 480 kịch bản UAT trong `docs/frontend-verification` chưa ghi kết quả thực thi; CORS hard-code `localhost:5173`.

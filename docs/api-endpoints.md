@@ -1,7 +1,7 @@
 # Danh mục REST API (sinh tự động từ mã nguồn)
 
 > Sinh bằng `node scripts/gen-api-endpoints.js` (đọc annotation `@Get/Post/Put/Patch/DeleteMapping` trong `backend/src/main/java/**/*Controller.java`). Context path: `/api/v1`. Chạy lại script sau khi thêm/sửa endpoint.
-> Tổng: **186** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
+> Tổng: **184** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
 > `openapi.yaml` là hợp đồng API chi tiết (request/response mẫu) cho các luồng chính; Swagger UI khi chạy backend (`/api/v1/swagger-ui.html`) sinh đặc tả đầy đủ theo code.
 > Cột "Quyền": `@PreAuthorize` ở controller/method; để trống = theo SecurityConfig (đa số yêu cầu JWT; nhóm `/auth`, `/public`, `/health`, `/files`, `/payments/callback`, `/driver/assignments` là public; `GET /cars/**` và `GET /reviews/cars|owner/**` công khai).
 
@@ -94,7 +94,7 @@
 | PUT | `/api/v1/bookings/{id}/start` | BookingController.startRental |  |
 | PUT | `/api/v1/bookings/{id}/complete` | BookingController.completeRental |  |
 
-## car (23)
+## car (21)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -111,8 +111,6 @@
 | POST | `/api/v1/cars/{id}/images` | CarController.uploadImages | OWNER, ADMIN |
 | DELETE | `/api/v1/cars/{id}/images` | CarController.deleteImage | OWNER, ADMIN |
 | POST | `/api/v1/cars/{id}/documents` | CarController.uploadDocuments | OWNER, ADMIN |
-| GET | `/api/v1/cars/{id}/documents` | CarController.getDocuments | OWNER, ADMIN |
-| PUT | `/api/v1/cars/{id}/documents/{documentId}/verify` | CarController.verifyDocument | ADMIN |
 | PUT | `/api/v1/cars/{id}/pricing` | CarController.configurePricing | OWNER, ADMIN |
 | POST | `/api/v1/cars/{id}/blocked-dates` | CarController.blockDates | OWNER, ADMIN |
 | DELETE | `/api/v1/cars/{id}/blocked-dates/{blockId}` | CarController.unblockDates | OWNER, ADMIN |

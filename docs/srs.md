@@ -40,7 +40,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 ### 1.4 Tài liệu liên quan
 - `docs/database-schema.sql`, `docs/erd.puml` — lược đồ CSDL 25 bảng.
 - `docs/use-case-diagram.puml` — sơ đồ use case.
-- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 174 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
+- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 184 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
 - `docs/frontend-verification/*.md` — 10 bộ kịch bản kiểm thử giao diện.
 - `ai-service/data/documents/*.md` — 13 tài liệu tri thức của AI.
 
@@ -108,8 +108,8 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-CAR-01 | Danh sách/tìm kiếm xe công khai (`/cars`, `/cars/search`, `/cars/available`), xem chi tiết, ảnh, đánh giá của xe | C04, C05 |
 | FR-CAR-02 | Chủ xe thêm/sửa/xóa xe; xe mới ở trạng thái `PENDING` chờ Admin duyệt; số chỗ chỉ nhận **4, 5, 7**; năm sản xuất 1990–2100; giá không âm | O02 |
 | FR-CAR-03 | Chủ xe tải ảnh xe, đổi trạng thái xe (`PATCH /owner/cars/{id}/status`) | O02 |
-| FR-CAR-04 | Chủ xe tải giấy tờ xe (đăng ký, đăng kiểm, bảo hiểm) ở trang sửa xe, nhận ảnh hoặc PDF; Admin xem và xác nhận từng giấy tờ ở trang duyệt xe | O03 |
-| FR-CAR-05 | Chủ xe cấu hình giá (ngày thường, cuối tuần, lễ, có tài xế, phí giao xe, phí vệ sinh…) và chặn lịch xe (`POST /cars/{id}/blocked-dates`). Giao diện tạo/sửa xe có ô giá ngày thường và giá cuối tuần; trang sửa xe có mục thêm/gỡ lịch chặn (`POST`/`DELETE /cars/{id}/blocked-dates`); các trường giá khác (lễ, có tài xế, phí giao xe…) chỉ qua API `PUT /cars/{id}/pricing` | O04 |
+| FR-CAR-04 | Tải giấy tờ xe (đăng ký, đăng kiểm, bảo hiểm), nhận ảnh hoặc PDF, qua API `POST /cars/{id}/documents`; giao diện không có mục này | O03 |
+| FR-CAR-05 | Chủ xe cấu hình giá (ngày thường, cuối tuần, lễ, có tài xế, phí giao xe, phí vệ sinh…) và chặn lịch xe (`POST /cars/{id}/blocked-dates`). Giao diện tạo/sửa xe có ô giá ngày thường và giá cuối tuần; chặn lịch và các trường giá khác (lễ, có tài xế, phí giao xe…) chỉ qua API (`POST`/`DELETE /cars/{id}/blocked-dates`, `PUT /cars/{id}/pricing`) | O04 |
 | FR-CAR-06 | Nhập xe hàng loạt từ Excel **11 cột**: Biển số, Hãng, Model, Năm, Số chỗ, Loại xe, Hộp số, Nhiên liệu, Giá/ngày, Địa chỉ, Mô tả; dòng lỗi được báo riêng, xe nhập ở trạng thái `PENDING` | O11 |
 | FR-CAR-07 | Admin duyệt / từ chối xe (`PUT /cars/{id}/approve|reject`) | AD01 |
 
@@ -251,8 +251,8 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 |---|---|---|---|---|
 | UC-O01 | Đăng ký làm chủ xe | Khách hàng | Hoàn thiện | `POST /owner-register/submit`, `/owner-register/{id}/upload`, `GET /owner-register/my`; `OwnerRegisterPage.jsx` |
 | UC-O02 | Quản lý xe (CRUD) | Chủ xe | Hoàn thiện | `POST/PUT/DELETE /cars`, `GET /cars/my`, `GET /owner/cars`, `PATCH /owner/cars/{id}/status`, `/cars/{id}/images`; `CreateCarPage.jsx`, `CarEditPage.jsx`, `OwnerCarsPage.jsx` |
-| UC-O03 | Upload giấy tờ xe | Chủ xe, Admin | Hoàn thiện | `POST/GET /cars/{id}/documents`, `PUT /cars/{id}/documents/{docId}/verify`; `CarDocuments.jsx` ở trang sửa xe và trang duyệt xe |
-| UC-O04 | Cấu hình giá & chặn lịch | Chủ xe | Hoàn thiện | CreateCarPage/CarEditPage có ô **giá ngày thường** và **giá cuối tuần** (gửi qua `POST/PUT /cars`); CarEditPage có mục thêm/gỡ lịch chặn (`POST`/`DELETE /cars/{id}/blocked-dates`), CarDetailPage hiển thị “Lịch đã kín” cho khách; server chặn đặt trùng lịch. Giá có tài xế, phí giao xe… vẫn chỉ qua API `PUT /cars/{id}/pricing`. `price_holiday`, `deposit_percent`, `base_km_per_day` theo xe chưa được dùng khi tính giá |
+| UC-O03 | Upload giấy tờ xe | Chủ xe, Admin | MVP | Chỉ có API `POST /cars/{id}/documents`, chưa có giao diện |
+| UC-O04 | Cấu hình giá & chặn lịch | Chủ xe | MVP | CreateCarPage/CarEditPage có ô **giá ngày thường** và **giá cuối tuần** (gửi qua `POST/PUT /cars`); chặn/gỡ lịch chỉ qua API `POST`/`DELETE /cars/{id}/blocked-dates`, CarDetailPage hiển thị “Lịch đã kín” cho khách; server chặn đặt trùng lịch. Giá có tài xế, phí giao xe… vẫn chỉ qua API `PUT /cars/{id}/pricing`. `price_holiday`, `deposit_percent`, `base_km_per_day` theo xe chưa được dùng khi tính giá |
 | UC-O05 | Duyệt / từ chối đơn | Chủ xe | Hoàn thiện | `PUT /bookings/{id}/status` (APPROVED / CANCELLED); `OwnerBookingsPage.jsx` |
 | UC-O06 | Lập & cập nhật biên bản bàn giao | Chủ xe | Hoàn thiện | `POST /handovers/pickup`, `/handovers/return`, `/handovers/{id}/sign`, `/handovers/upload-image`; `HandoverFormModal.jsx` |
 | UC-O07 | Bảng điều khiển doanh thu | Chủ xe | Hoàn thiện | `GET /owner/withdrawals/balance`, `GET /bookings/owner`; `OwnerDashboard.jsx` |
@@ -302,13 +302,15 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 
 | Nhóm | Hoàn thiện | MVP | Chỉ đặc tả | Tổng |
 |---|---|---|---|---|
-| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 39 | 0 | 0 | 39 |
+| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 37 | 2 | 0 | 39 |
 | 13 UC bổ sung (C14–C19, O13–O14, AD06–AD10) | 13 | 0 | 0 | 13 |
-| **Tổng** | **52** | **0** | **0** | **52** |
+| **Tổng** | **50** | **2** | **0** | **52** |
 
 So với báo cáo cũ: UC-D03 chuyển từ MVP lên Hoàn thiện (luồng nhận/từ chối, hạn 3h, tự gán lại đã chạy đầy đủ); UC-AI01 chuyển từ Hoàn thiện xuống MVP (chưa lọc xe theo nhu cầu); UC-O04 chuyển từ MVP lên Hoàn thiện sau khi bổ sung giao diện giá cuối tuần và lịch chặn (28/11).
 
 Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lên Hoàn thiện; UC-D04, D05 chuyển từ Chỉ đặc tả lên Hoàn thiện. Thanh toán chưa chạy với tài khoản MoMo thật (cần hợp đồng đối tác), xem mục 7.2.
+
+Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao diện, UC-O03 và UC-O04 trở lại mức MVP (chỉ qua API).
 
 ### 4.7 Đặc tả chi tiết một số UC trọng yếu
 

@@ -165,9 +165,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 - Thêm xe: `/cars/create` — biển số, hãng, dòng xe, năm sản xuất (1990–2100), số chỗ (4/5/7), loại xe, hộp số, nhiên liệu, màu, ODO, **giá ngày thường**, **giá cuối tuần T7/CN** (tùy chọn, để trống = giá thường), hình thức cho thuê, địa chỉ, mô tả, ảnh. Xe mới ở trạng thái **Chờ duyệt** cho tới khi Admin duyệt.
 - Giá có tài xế, phí giao xe, phí vệ sinh: form chưa có ô nhập; cấu hình qua API `PUT /api/v1/cars/{id}/pricing` (Swagger UI).
 - Sửa xe: `/cars/edit/:id`; đổi trạng thái (ví dụ tạm ngưng) hoặc xóa xe từ danh sách.
-- **Chặn lịch**: cuối trang sửa xe, chọn ngày bắt đầu – kết thúc, lý do (Bảo dưỡng / Dùng riêng), ghi chú → **+ Thêm lịch chặn**; bấm **Gỡ chặn** để xóa. Khách không đặt được xe trong các ngày này và thấy chúng ở mục “Lịch đã kín” trên trang chi tiết xe.
 - **Nhập từ Excel**: tải file `.xlsx` với 11 cột theo thứ tự: Biển số | Hãng | Model | Năm | Số chỗ | Loại xe (SEDAN, SUV, MPV, HATCHBACK, PICKUP, VAN, LUXURY) | Hộp số (AUTOMATIC, MANUAL) | Nhiên liệu (GASOLINE, DIESEL, ELECTRIC, HYBRID) | Giá/ngày | Địa chỉ | Mô tả. Hệ thống báo số dòng thành công và lỗi từng dòng.
-- Giấy tờ xe: ở trang sửa xe, tải lên đăng ký, đăng kiểm, bảo hiểm (ảnh hoặc PDF). Trạng thái là "Chờ Admin xác nhận" cho tới khi Admin xác nhận.
 
 **2. Duyệt đơn** — `/owner/bookings`
 - Đơn **Đã cọc** cần được duyệt trong **4 giờ** kể từ lúc khách cọc, nếu không sẽ tự hủy.
