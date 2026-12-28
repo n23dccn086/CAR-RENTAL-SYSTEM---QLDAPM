@@ -1,7 +1,9 @@
 package com.carrental.handover.controller;
 
+import com.carrental.common.constant.ErrorCode;
 import com.carrental.common.dto.ApiResponse;
 import com.carrental.common.service.FileStorageService;
+import com.carrental.handover.dto.HandoverConfirmRequest;
 import com.carrental.handover.dto.HandoverRequest;
 import com.carrental.handover.dto.HandoverResponse;
 import com.carrental.handover.service.HandoverService;
@@ -10,6 +12,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -145,13 +149,9 @@ public class HandoverController {
     public ApiResponse<Object> confirmHandover(
             @PathVariable Long id,
             @RequestAttribute("userId") Long userId,
-            @RequestBody(required = false) Map<String, String> body) {
-        String signature = null;
-        if (body != null) {
-            signature = body.get("signature") != null ? body.get("signature") : body.get("signatureUrl");
-        }
+            @Valid @RequestBody HandoverConfirmRequest request) {
         log.info("REST: User {} confirming handover {}", userId, id);
-        handoverService.confirmHandover(id, userId, signature);
+        handoverService.confirmHandover(id, userId, request.getSignature(), request.getRevision());
         return ApiResponse.success("Đã xác nhận biên bản");
     }
 
@@ -168,6 +168,16 @@ public class HandoverController {
         log.info("REST: User {} creating handover for booking {}", userId, request.getBookingId());
         return ApiResponse.success("Tạo biên bản thành công",
                 handoverService.createHandover(userId, request));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('OWNER')")
+    public ApiResponse<HandoverResponse> updateHandover(
+            @PathVariable Long id,
+            @RequestAttribute("userId") Long userId,
+            @Valid @RequestBody HandoverRequest request) {
+        return ApiResponse.success("Đã cập nhật biên bản",
+                handoverService.updateHandover(id, userId, request));
     }
 
     /**
@@ -195,18 +205,24 @@ public class HandoverController {
     /**
      * Ký biên bản.
      * POST /api/v1/handovers/{id}/sign?role=OWNER
-     * Body: { "signatureUrl": "/files/signatures/xxx.png" }
+     * Body chứa chữ ký và phiên bản nội dung đã xem.
      */
     @PostMapping("/{id}/sign")
     public ApiResponse<HandoverResponse> signHandover(
             @PathVariable Long id,
             @RequestAttribute("userId") Long userId,
             @RequestParam String role,
-            @RequestBody Map<String, String> body) {
-        String signatureUrl = body.get("signatureUrl");
+            @Valid @RequestBody HandoverConfirmRequest request) {
         log.info("REST: User {} signing handover {} as {}", userId, id, role);
         return ApiResponse.success("Ký biên bản thành công",
-                handoverService.signHandover(id, userId, role, signatureUrl));
+                handoverService.signHandover(id, userId, role, request.getSignature(), request.getRevision()));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiResponse<Void> handleConcurrentUpdate() {
+        ErrorCode error = ErrorCode.HANDOVER_REVISION_MISMATCH;
+        return ApiResponse.error(error.getCode(), error.getMessage());
     }
 
     /**

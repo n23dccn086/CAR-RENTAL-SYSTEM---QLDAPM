@@ -35,8 +35,12 @@ public class AdminUserController {
     @GetMapping
     public ApiResponse<List<AdminUserResponse>> getAllUsers(
             @RequestParam(required = false) Role role,
-            @RequestParam(required = false) VerificationStatus status) {
+            @RequestParam(required = false) VerificationStatus status,
+            @RequestParam(defaultValue = "false") boolean accountVerified) {
 
+        if (accountVerified) {
+            return ApiResponse.success(adminUserService.getVerifiedAccounts(role));
+        }
         if (role != null) {
             return ApiResponse.success(adminUserService.getUsersByRole(role));
         }

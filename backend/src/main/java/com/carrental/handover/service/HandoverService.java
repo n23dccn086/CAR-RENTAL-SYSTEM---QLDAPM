@@ -9,11 +9,13 @@ public interface HandoverService {
 
     HandoverResponse createHandover(Long userId, HandoverRequest request);
 
+    HandoverResponse updateHandover(Long id, Long userId, HandoverRequest request);
+
     HandoverResponse getHandoverById(Long id, Long userId);
 
     List<HandoverResponse> getHandoversByBooking(Long bookingId, Long userId);
 
-    HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl);
+    HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl, Integer revision);
 
     // ===== CONTRACT MODULE 6: HANDOVER =====
     java.util.Map<String, Object> createPickupHandover(
@@ -26,5 +28,5 @@ public interface HandoverService {
             com.carrental.handover.dto.HandoverReturnRequest request,
             List<org.springframework.web.multipart.MultipartFile> imageFiles);
 
-    void confirmHandover(Long id, Long userId, String signature);
+    void confirmHandover(Long id, Long userId, String signature, Integer revision);
 }

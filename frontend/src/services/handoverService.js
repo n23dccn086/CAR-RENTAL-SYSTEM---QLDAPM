@@ -31,6 +31,11 @@ export async function createHandover(data) {
   return response.data
 }
 
+export async function updateHandover(id, data) {
+  const response = await api.put(`/handovers/${id}`, data)
+  return response.data
+}
+
 /** Lấy chi tiết 1 biên bản */
 export async function getHandoverById(id) {
   const response = await api.get(`/handovers/${id}`)
@@ -44,9 +49,10 @@ export async function getHandoversByBooking(bookingId) {
 }
 
 /** Ký biên bản — role: 'OWNER' hoặc 'CUSTOMER' */
-export async function signHandover(id, role, signatureUrl) {
+export async function signHandover(id, role, signatureUrl, revision) {
   const response = await api.post(`/handovers/${id}/sign?role=${role}`, {
     signatureUrl,
+    revision,
   })
   return response.data
 }

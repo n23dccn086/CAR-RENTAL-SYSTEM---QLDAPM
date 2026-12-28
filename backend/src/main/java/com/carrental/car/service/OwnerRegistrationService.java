@@ -1,4 +1,4 @@
-package com.carrental.admin.service;
+package com.carrental.car.service;
 
 import com.carrental.admin.dto.OwnerRequestDto;
 import com.carrental.admin.dto.OwnerRequestResponse;

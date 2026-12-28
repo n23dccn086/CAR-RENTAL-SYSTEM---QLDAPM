@@ -2,6 +2,8 @@ package com.carrental.admin.repository;
 
 import com.carrental.admin.entity.OwnerRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -32,4 +34,18 @@ public interface OwnerRequestRepository extends JpaRepository<OwnerRequest, Long
 
     // ★ MỚI: Tìm tất cả request của user theo status
     List<OwnerRequest> findByUserIdAndStatusAndDeletedAtIsNull(Long userId, String status);
+
+    @Query("""
+            select r.userId as userId, max(r.id) as requestId
+            from OwnerRequest r
+            where r.userId in :userIds and r.status = 'APPROVED' and r.deletedAt is null
+            group by r.userId
+            """)
+    List<ApprovedRequestId> findApprovedRequestIds(@Param("userIds") List<Long> userIds);
+
+    interface ApprovedRequestId {
+        Long getUserId();
+
+        Long getRequestId();
+    }
 }

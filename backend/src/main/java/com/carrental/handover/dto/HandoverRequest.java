@@ -53,6 +53,8 @@ public class HandoverRequest {
     @com.fasterxml.jackson.annotation.JsonAlias({"signature", "signatureUrl", "signature_url"})
     String signature;
 
+    Integer revision;
+
     List<HandoverImageRequest> images;
 
     @Data

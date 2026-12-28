@@ -18,4 +18,6 @@ public class HandoverConfirmRequest {
     @NotBlank(message = "Chữ ký không được để trống")
     @JsonAlias({"signature", "signatureUrl", "signature_url"})
     String signature;
+
+    Integer revision;
 }

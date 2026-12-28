@@ -26,6 +26,7 @@ public class AdminUserResponse {
 
     Role role;
     VerificationStatus verificationStatus;
+    Long approvedOwnerRequestId;
     String rejectionReason;
 
     String address;
@@ -40,6 +41,10 @@ public class AdminUserResponse {
 
     // ===== MỚI: Danh sách giấy tờ xác thực =====
     List<DocumentInfo> documents;
+
+    public boolean isAccountVerified() {
+        return verificationStatus == VerificationStatus.VERIFIED || approvedOwnerRequestId != null;
+    }
 
     @Data
     @Builder

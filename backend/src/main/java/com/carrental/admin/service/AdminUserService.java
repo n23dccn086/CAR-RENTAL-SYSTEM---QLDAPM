@@ -15,6 +15,8 @@ public interface AdminUserService {
 
     List<AdminUserResponse> getUsersByStatus(VerificationStatus status);
 
+    List<AdminUserResponse> getVerifiedAccounts(Role role);
+
     AdminUserResponse getUserById(Long id);
 
     AdminUserResponse lockUser(Long id);
