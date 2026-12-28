@@ -23,41 +23,28 @@ public interface HandoverRecordRepository extends JpaRepository<HandoverRecord, 
 
     List<HandoverRecord> findByBookingId(Long bookingId);
 
-    /** Biên bản đã hủy không tính: một đơn có thể có nhiều bản hủy nhưng chỉ một bản còn hiệu lực mỗi loại. */
-    @Query("SELECT h FROM HandoverRecord h " +
-           "WHERE h.bookingId = :bookingId AND h.handoverType = :handoverType " +
-           "AND h.status <> com.carrental.handover.entity.HandoverStatus.CANCELLED")
-    Optional<HandoverRecord> findByBookingIdAndHandoverType(
-            @Param("bookingId") Long bookingId, @Param("handoverType") String handoverType);
+    Optional<HandoverRecord> findByBookingIdAndHandoverType(Long bookingId, String handoverType);
 
-    /** Bỏ qua biên bản đã hủy để lập lại được biên bản mới. */
-    @Query("SELECT COUNT(h) > 0 FROM HandoverRecord h " +
-           "WHERE h.bookingId = :bookingId AND h.handoverType = :handoverType " +
-           "AND h.status <> com.carrental.handover.entity.HandoverStatus.CANCELLED")
-    boolean existsByBookingIdAndHandoverType(
-            @Param("bookingId") Long bookingId, @Param("handoverType") String handoverType);
+    boolean existsByBookingIdAndHandoverType(Long bookingId, String handoverType);
 
     /**
-     * Lấy handover RETURN còn hiệu lực của booking (dùng để hiển thị phí ở MyBookings/OwnerBookings).
+     * Lấy handover RETURN của booking (dùng để hiển thị phí ở MyBookings/OwnerBookings).
      */
     @Query("SELECT h FROM HandoverRecord h " +
-           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN' " +
-           "AND h.status <> com.carrental.handover.entity.HandoverStatus.CANCELLED")
+           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN'")
     Optional<HandoverRecord> findReturnHandoverByBookingId(@Param("bookingId") Long bookingId);
 
     /**
      * Tính tổng phí trả muộn cho 1 booking.
      */
     @Query("SELECT COALESCE(h.lateFee, 0) FROM HandoverRecord h " +
-           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN' " +
-           "AND h.status <> com.carrental.handover.entity.HandoverStatus.CANCELLED")
+           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN'")
     BigDecimal findLateFeeByBookingId(@Param("bookingId") Long bookingId);
 
     /**
      * Tính tổng phí phát sinh cho 1 booking.
      */
     @Query("SELECT COALESCE(h.extraFees, 0) FROM HandoverRecord h " +
-           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN' " +
-           "AND h.status <> com.carrental.handover.entity.HandoverStatus.CANCELLED")
+           "WHERE h.bookingId = :bookingId AND h.handoverType = 'RETURN'")
     BigDecimal findExtraFeesByBookingId(@Param("bookingId") Long bookingId);
 }

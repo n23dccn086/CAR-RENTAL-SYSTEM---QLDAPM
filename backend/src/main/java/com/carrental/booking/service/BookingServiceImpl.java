@@ -628,14 +628,10 @@ public class BookingServiceImpl implements BookingService {
 
         Booking booking = getBookingEntityById(id);
 
-        if (booking.getStatus() == BookingStatus.RETURNED) {
-            return recordRemainingPaid(booking);
-        }
         if (booking.getStatus() != BookingStatus.PENDING) {
-            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
-                    "Chỉ ghi nhận thanh toán cho đơn chờ cọc hoặc đơn đã trả xe còn tiền phải thu.");
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID);
         }
-        // Đơn đã cọc mà qua giờ nhận xe sẽ bị tự hủy ngay, chủ xe không duyệt được nữa
+        // Qua giờ nhận xe thì chủ xe không duyệt được nữa
         if (pickupPassed(booking)) {
             throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
                     "Đơn đã qua giờ nhận xe nên không thể ghi nhận tiền cọc. Khách cần tạo đơn mới.");
@@ -658,43 +654,6 @@ public class BookingServiceImpl implements BookingService {
         }
 
         log.info("Booking paid: id={}", id);
-        return buildResponse(updated, null);
-    }
-
-    /** Khách trả phần còn lại bằng tiền mặt / chuyển khoản ngoài hệ thống. Người gọi đã khóa đơn. */
-    private BookingResponse recordRemainingPaid(Booking booking) {
-        Long id = booking.getId();
-        long amount = booking.getRemainingAmount() != null ? booking.getRemainingAmount() : 0L;
-        boolean alreadyPaid = paymentRepository.findByBookingId(id).stream().anyMatch(p ->
-                p.getPaymentType() == PaymentType.REMAINING && p.getStatus() == PaymentStatus.SUCCESS);
-        if (amount <= 0 || alreadyPaid) {
-            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
-                    "Đơn không còn khoản phải thu, hãy chuyển đơn sang Hoàn tất.");
-        }
-
-        saveManualPayment(booking, PaymentType.REMAINING, amount);
-        bookingCompletionService.complete(booking);
-        if (booking.getActualReturnDate() == null) {
-            booking.setActualReturnDate(nowVn());
-        }
-        Booking updated = bookingRepository.save(booking);
-        releaseCarIfNoActiveBookings(booking.getCarId());
-
-        try {
-            notificationService.createNotification(booking.getCustomerId(), NotificationType.BOOKING_COMPLETED,
-                    "Thanh toán nốt thành công",
-                    String.format(VN_LOCALE, "Đơn #%d đã được ghi nhận thanh toán nốt %,dđ. Đơn hoàn tất.", id, amount),
-                    id);
-            notificationService.createNotification(booking.getOwnerId(), NotificationType.BOOKING_COMPLETED,
-                    "Khách đã thanh toán nốt",
-                    String.format(VN_LOCALE, "Đơn #%d: quản trị viên đã ghi nhận khách thanh toán nốt %,dđ. Đơn hoàn tất.",
-                            id, amount),
-                    id);
-        } catch (Exception e) {
-            log.warn("Failed to notify remaining payment of booking {}: {}", id, e.getMessage());
-        }
-
-        log.info("Remaining amount recorded manually, booking completed: id={}", id);
         return buildResponse(updated, null);
     }
 
@@ -731,11 +690,10 @@ public class BookingServiceImpl implements BookingService {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Tài xế chưa nhận chuyến nên chưa thể giao xe.");
         }
 
-        // Đơn đã sang Đang thuê thì biên bản giao xe không ký cũng không hủy được nữa
+        // Đơn đã sang Đang thuê thì biên bản giao xe không ký được nữa
         if (hasOpenHandover(id, "PICKUP")) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Đơn có biên bản giao xe chưa ký đủ. Hai bên cần ký, "
-                            + "hoặc quản trị viên hủy biên bản trước nếu một bên từ chối ký.");
+                    "Đơn có biên bản giao xe chưa ký đủ. Hai bên cần ký trước.");
         }
 
         booking.setStatus(BookingStatus.RENTED);
@@ -852,8 +810,7 @@ public class BookingServiceImpl implements BookingService {
                 }
                 if (hasOpenHandover(id, "RETURN")) {
                     throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                            "Đơn có biên bản trả xe chưa ký. Hai bên cần ký để phí phát sinh được tính vào đơn, "
-                                    + "hoặc quản trị viên hủy biên bản trước nếu một bên từ chối ký.");
+                            "Đơn có biên bản trả xe chưa ký. Hai bên cần ký để phí phát sinh được tính vào đơn.");
                 }
                 booking.setStatus(BookingStatus.RETURNED);
                 booking.setActualReturnDate(nowVn());
@@ -876,11 +833,6 @@ public class BookingServiceImpl implements BookingService {
             case PAID -> {
                 if (!isAdmin) {
                     throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
-                }
-                // "PAID" là đã cọc; không để lệnh này vô tình thu nốt và hoàn tất đơn đã trả xe
-                if (booking.getStatus() != BookingStatus.PENDING) {
-                    throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
-                            "Chỉ có thể chuyển sang Đã cọc khi đơn đang chờ thanh toán cọc.");
                 }
                 yield markAsPaid(id);
             }
@@ -1187,15 +1139,14 @@ public class BookingServiceImpl implements BookingService {
             return;
         }
 
-        String deadline = pickupPassed(booking) ? "trước giờ nhận xe" : "trong vòng 4 tiếng";
         DepositRefundService.Result refund = depositRefundService.requestDepositRefund(id,
                 booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L,
-                "Hệ thống tự động hủy: Chủ xe không phản hồi / duyệt đơn " + deadline + ". Hoàn 100% tiền cọc.");
+                "Hệ thống tự động hủy: Chủ xe không phản hồi / duyệt đơn trong vòng 4 tiếng. Hoàn 100% tiền cọc.");
         long refundAmount = refund.amount();
         boolean refundCreated = refund.created();
 
         booking.setStatus(BookingStatus.CANCELLED);
-        booking.setCancelReason("Tự động hủy: Chủ xe không phản hồi / duyệt đơn " + deadline + ". Hệ thống hoàn 100% cọc cho khách.");
+        booking.setCancelReason("Tự động hủy: Chủ xe không phản hồi / duyệt đơn trong vòng 4 tiếng. Hệ thống hoàn 100% cọc cho khách.");
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
         delayedQueueService.removeScheduledCancellation(id);
@@ -1226,9 +1177,8 @@ public class BookingServiceImpl implements BookingService {
                     NotificationType.BOOKING_REJECTED,
                     "Đơn đặt xe đã tự động hủy và hoàn cọc",
                     String.format(
-                            "Do chủ xe không duyệt đơn #%d %s, hệ thống đã tự động hủy đơn và tạo yêu cầu HOÀN 100%% TIỀN CỌC (%sđ) cho bạn.",
+                            "Do chủ xe không duyệt đơn #%d trong vòng 4 tiếng, hệ thống đã tự động hủy đơn và tạo yêu cầu HOÀN 100%% TIỀN CỌC (%sđ) cho bạn.",
                             id,
-                            deadline,
                             df.format(refundAmount)
                     ),
                     id
@@ -1244,9 +1194,8 @@ public class BookingServiceImpl implements BookingService {
                     NotificationType.BOOKING_CANCELLED,
                     "Đơn đặt xe đã bị tự động hủy do quá hạn duyệt",
                     String.format(
-                            "Đơn #%d đã tự động hủy và hoàn cọc lại cho khách hàng do bạn không phản hồi / duyệt đơn %s.",
-                            id,
-                            deadline
+                            "Đơn #%d đã tự động hủy và hoàn cọc lại cho khách hàng do bạn không phản hồi / duyệt đơn trong vòng 4 tiếng.",
+                            id
                     ),
                     id
             );
@@ -1257,8 +1206,8 @@ public class BookingServiceImpl implements BookingService {
         // 3. Thông báo cho ADMIN: Cần xử lý hoàn tiền (chỉ khi có khoản cần hoàn)
         notifyAdminsAboutRefund(id, refundAmount, refundCreated,
                 "Yêu cầu hoàn tiền tự động do quá hạn duyệt",
-                String.format("Đơn #%d đã tự động hủy do chủ xe không duyệt %s. Cần hoàn %sđ cho khách. Vui lòng duyệt.",
-                        id, deadline, df.format(refundAmount)));
+                String.format("Đơn #%d đã tự động hủy do chủ xe không duyệt trong vòng 4 tiếng. Cần hoàn %sđ cho khách. Vui lòng duyệt.",
+                        id, df.format(refundAmount)));
 
         log.info("[AutoCancel] Successfully auto-cancelled unapproved booking #{}", id);
     }

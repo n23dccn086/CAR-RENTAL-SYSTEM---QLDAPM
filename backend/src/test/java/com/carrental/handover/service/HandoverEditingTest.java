@@ -122,35 +122,6 @@ class HandoverEditingTest {
         assertEquals(status, booking.getStatus());
     }
 
-    @ParameterizedTest
-    @CsvSource({"PICKUP, APPROVED", "RETURN, RENTED"})
-    void adminVoidsAPartlySignedHandoverAndNotifiesBothSides(String type, BookingStatus status) {
-        handover.setHandoverType(type);
-        handover.setOwnerSignature("/files/signatures/owner.png");
-        booking.setStatus(status);
-        when(records.save(handover)).thenReturn(handover);
-
-        HandoverResponse result = service.voidHandover(20L, 9L, "Khách từ chối ký");
-
-        assertEquals("CANCELLED", result.getStatus());
-        assertEquals(HandoverStatus.CANCELLED, handover.getStatus());
-        assertEquals(status, booking.getStatus());
-        verify(notifications).createNotification(eq(2L), any(), any(), contains("Khách từ chối ký"), eq(20L));
-        verify(notifications).createNotification(eq(3L), any(), any(), contains("Khách từ chối ký"), eq(20L));
-    }
-
-    @ParameterizedTest
-    @CsvSource({"PICKUP, SIGNED, APPROVED", "RETURN, CANCELLED, RENTED", "PICKUP, PENDING, RENTED", "RETURN, PENDING, RETURNED"})
-    void voidingRequiresAnOpenHandoverAndMatchingBookingStatus(String type, HandoverStatus state, BookingStatus status) {
-        handover.setHandoverType(type);
-        handover.setStatus(state);
-        booking.setStatus(status);
-
-        assertThrows(BadRequestException.class, () -> service.voidHandover(20L, 9L, "Khách từ chối ký"));
-        assertEquals(state, handover.getStatus());
-        verify(records, never()).save(any());
-    }
-
     @Test
     void editingReturnRecalculatesFees() {
         LocalDateTime scheduledReturn = LocalDateTime.of(2026, 12, 20, 10, 0);

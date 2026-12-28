@@ -304,12 +304,9 @@ public class HandoverServiceImpl implements HandoverService {
 
     @Override
     public List<HandoverResponse> getHandoversByBooking(Long bookingId, Long userId) {
-        Booking booking = checkUserInBooking(bookingId, userId);
+        checkUserInBooking(bookingId, userId);
         List<HandoverRecord> records = handoverRepository.findByBookingId(bookingId);
-        // Đơn còn hiệu lực chỉ trả biên bản còn hiệu lực, nếu không giao diện sẽ tưởng đã có biên bản và ẩn nút lập mới
-        return records.stream()
-                .filter(r -> booking.getStatus() == BookingStatus.CANCELLED || r.getStatus() != HandoverStatus.CANCELLED)
-                .map(r -> buildResponse(r, userId)).toList();
+        return records.stream().map(r -> buildResponse(r, userId)).toList();
     }
 
     // ===== SIGN =====
@@ -503,52 +500,6 @@ public class HandoverServiceImpl implements HandoverService {
         return buildResponse(updated, userId);
     }
 
-    // ===== VOID =====
-
-    @Override
-    @Transactional
-    public HandoverResponse voidHandover(Long id, Long adminId, String reason) {
-        log.info("Admin {} voiding handover {}, reason={}", adminId, id, reason);
-        if (reason == null || reason.isBlank()) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Vui lòng nhập lý do hủy biên bản.");
-        }
-        lockHandover(id);
-
-        HandoverRecord record = getEntityById(id);
-        Booking booking = bookingRepository.findById(record.getBookingId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
-
-        if (record.getStatus() != HandoverStatus.PENDING) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Chỉ có thể hủy biên bản chưa được hai bên ký đủ.");
-        }
-        boolean isPickup = "PICKUP".equals(record.getHandoverType());
-        if (booking.getStatus() != (isPickup ? BookingStatus.APPROVED : BookingStatus.RENTED)) {
-            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
-                    "Đơn đang ở trạng thái " + booking.getStatus() + " nên không thể hủy biên bản này.");
-        }
-
-        record.setStatus(HandoverStatus.CANCELLED);
-        HandoverRecord updated = handoverRepository.save(record);
-
-        try {
-            String typeLabel = isPickup ? "giao xe" : "nhận xe";
-            NotificationType type = isPickup
-                    ? NotificationType.HANDOVER_PICKUP_CREATED
-                    : NotificationType.HANDOVER_RETURN_CREATED;
-            String title = "Biên bản " + typeLabel + " đã bị hủy";
-            String message = String.format("Quản trị viên đã hủy biên bản %s của đơn #%d. Lý do: %s.",
-                    typeLabel, booking.getId(), reason.trim());
-            notificationService.createNotification(booking.getOwnerId(), type, title,
-                    message + " Bạn có thể lập biên bản mới.", id);
-            notificationService.createNotification(booking.getCustomerId(), type, title, message, id);
-        } catch (Exception e) {
-            log.warn("Failed to send notification: {}", e.getMessage());
-        }
-
-        return buildResponse(updated, adminId);
-    }
-
     // ===== CALCULATIONS =====
 
     private LateFeeResult calculateLateFee(Booking booking, LocalDateTime actualReturnTime) {
@@ -702,7 +653,7 @@ public class HandoverServiceImpl implements HandoverService {
                         ErrorCode.VALIDATION_ERROR, "Không tìm thấy biên bản"));
     }
 
-    private Booking checkUserInBooking(Long bookingId, Long userId) {
+    private void checkUserInBooking(Long bookingId, Long userId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -715,7 +666,6 @@ public class HandoverServiceImpl implements HandoverService {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
                     "Bạn không có quyền truy cập biên bản này");
         }
-        return booking;
     }
 
     private HandoverResponse buildResponse(HandoverRecord record, Long userId) {

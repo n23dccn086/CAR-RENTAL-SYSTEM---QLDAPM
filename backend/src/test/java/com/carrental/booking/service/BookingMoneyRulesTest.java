@@ -18,7 +18,6 @@ import com.carrental.driver.entity.DriverAssignment;
 import com.carrental.driver.repository.DriverAssignmentRepository;
 import com.carrental.driver.service.DriverTripService;
 import com.carrental.handover.entity.HandoverRecord;
-import com.carrental.handover.entity.HandoverStatus;
 import com.carrental.handover.repository.HandoverRecordRepository;
 import com.carrental.notification.entity.NotificationType;
 import com.carrental.notification.service.NotificationService;
@@ -286,49 +285,6 @@ class BookingMoneyRulesTest {
     }
 
     @Test
-    @DisplayName("Admin ghi nhận phần còn lại trả tiền mặt: có giao dịch REMAINING, đơn hoàn tất, báo hai bên")
-    void manualRemainingCompletesBooking() {
-        booking.setStatus(BookingStatus.RETURNED);
-        booking.setStartDate(vn().minusDays(2));
-        Car car = new Car();
-        car.setStatus(CarStatus.RENTED);
-        when(carRepository.findById(5L)).thenReturn(Optional.of(car));
-
-        service.markAsPaid(ID);
-
-        ArgumentCaptor<Payment> saved = ArgumentCaptor.forClass(Payment.class);
-        verify(paymentRepository).save(saved.capture());
-        assertEquals(PaymentStatus.SUCCESS, saved.getValue().getStatus());
-        assertEquals(PaymentType.REMAINING, saved.getValue().getPaymentType());
-        assertEquals(7_000_000L, saved.getValue().getAmount());
-        assertEquals(BookingStatus.COMPLETED, booking.getStatus());
-        assertEquals(0L, booking.getRemainingAmount());
-        assertEquals(CarStatus.AVAILABLE, car.getStatus());
-        verify(driverTripService).completeTrip(booking);
-        verify(notificationService).createNotification(eq(CUSTOMER), any(), any(), any(), eq(ID));
-        verify(notificationService).createNotification(eq(OWNER), any(), any(), any(), eq(ID));
-        verify(delayedQueueService, never()).scheduleCancellation(any(), any());
-    }
-
-    @Test
-    @DisplayName("Không ghi nhận thanh toán khi đơn không có khoản phải thu; lệnh PAID không hoàn tất đơn đã trả xe")
-    void manualPaymentRejectedWhenNothingDue() {
-        booking.setStatus(BookingStatus.RENTED);
-        assertThrows(BadRequestException.class, () -> service.markAsPaid(ID));
-        booking.setStatus(BookingStatus.RETURNED);
-        User admin = new User();
-        admin.setId(9L);
-        admin.setRole(Role.ADMIN);
-        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
-        assertThrows(BadRequestException.class, () -> service.updateStatus(ID, 9L, "PAID", null));
-        booking.setRemainingAmount(0L);
-        assertThrows(BadRequestException.class, () -> service.markAsPaid(ID));
-
-        assertEquals(BookingStatus.RETURNED, booking.getStatus());
-        verify(paymentRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Đã qua giờ nhận xe (giờ Việt Nam) thì không duyệt đơn được, trước giờ thì được")
     void approveBlockedAfterPickupTime() {
         booking.setStatus(BookingStatus.PAID);
@@ -342,23 +298,8 @@ class BookingMoneyRulesTest {
     }
 
     @Test
-    @DisplayName("Tới giờ nhận xe mà chủ xe chưa duyệt: tự hủy, hoàn 100% cọc, nêu đúng lý do")
-    void autoCancelUnapprovedAfterPickupTime() {
-        booking.setStatus(BookingStatus.PAID);
-        booking.setStartDate(vn().minusMinutes(1));
-
-        service.autoCancelUnapprovedBooking(ID);
-
-        ArgumentCaptor<Refund> saved = ArgumentCaptor.forClass(Refund.class);
-        verify(refundRepository).save(saved.capture());
-        assertEquals(3_000_000L, saved.getValue().getAmount());
-        assertEquals(BookingStatus.CANCELLED, booking.getStatus());
-        assertTrue(booking.getCancelReason().contains("trước giờ nhận xe"));
-    }
-
-    @Test
-    @DisplayName("Admin chuyển sang Đang thuê: bị chặn khi biên bản giao xe chờ ký, được phép khi biên bản đã hủy")
-    void adminStartsRentalAfterVoidedPickup() {
+    @DisplayName("Admin chuyển sang Đang thuê: bị chặn khi biên bản giao xe chưa ký đủ")
+    void adminCannotStartWithUnsignedPickup() {
         User admin = new User();
         admin.setId(9L);
         admin.setRole(Role.ADMIN);
@@ -367,15 +308,11 @@ class BookingMoneyRulesTest {
         when(handoverRepository.findByBookingId(ID)).thenReturn(List.of(record));
         assertThrows(BadRequestException.class, () -> service.updateStatus(ID, 9L, "RENTED", null));
         assertEquals(BookingStatus.APPROVED, booking.getStatus());
-
-        record.setStatus(HandoverStatus.CANCELLED);
-        service.updateStatus(ID, 9L, "RENTED", null);
-        assertEquals(BookingStatus.RENTED, booking.getStatus());
     }
 
     @Test
-    @DisplayName("Admin chuyển sang Đã trả xe: bị chặn khi biên bản chờ ký, được phép khi biên bản đã hủy")
-    void adminReturnsAfterVoidedRecord() {
+    @DisplayName("Admin chuyển sang Đã trả xe: bị chặn khi biên bản trả xe chưa ký đủ")
+    void adminCannotReturnWithUnsignedRecord() {
         booking.setStatus(BookingStatus.RENTED);
         User admin = new User();
         admin.setId(9L);
@@ -384,10 +321,7 @@ class BookingMoneyRulesTest {
         HandoverRecord record = HandoverRecord.builder().id(20L).bookingId(ID).handoverType("RETURN").build();
         when(handoverRepository.findByBookingId(ID)).thenReturn(List.of(record));
         assertThrows(BadRequestException.class, () -> service.updateStatus(ID, 9L, "RETURNED", null));
-
-        record.setStatus(HandoverStatus.CANCELLED);
-        service.updateStatus(ID, 9L, "RETURNED", null);
-        assertEquals(BookingStatus.RETURNED, booking.getStatus());
+        assertEquals(BookingStatus.RENTED, booking.getStatus());
     }
 
     @Test

@@ -24,8 +24,7 @@ import java.util.Set;
  * Scheduler định kỳ kết hợp Redis Delayed Queue (lưu trên disk):
  * 1. Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ.
  * 2. Quét hàng đợi Redis mỗi phút: xử lý các đơn PAID quá 4 giờ chủ xe không duyệt -> Hủy đơn + Hoàn 100% cọc.
- * 3. Tự động hủy đơn PAID đã tới giờ nhận xe mà chủ xe chưa duyệt -> Hoàn 100% cọc.
- * 4. Khi web sập và khởi động lại: Tự động phục hồi và xử lý toàn bộ các job tồn đọng từ Redis/DB.
+ * 3. Khi web sập và khởi động lại: Tự động phục hồi và xử lý toàn bộ các job tồn đọng từ Redis/DB.
  */
 @Component
 @RequiredArgsConstructor
@@ -149,7 +148,7 @@ public class BookingScheduler {
     }
 
     /**
-     * Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ, hoặc đã tới giờ nhận xe mà chưa cọc.
+     * Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ.
      */
     @Scheduled(fixedDelay = 5 * 60 * 1000)  // Quét mỗi 5 phút
     public void autoCancelExpiredBookings() {
@@ -159,23 +158,6 @@ public class BookingScheduler {
                 .findByStatusAndCreatedAtBefore(BookingStatus.PENDING, cutoff);
 
         cancelUnpaid(expiredBookings, "không thanh toán cọc trong " + PENDING_TIMEOUT_HOURS + " giờ");
-        cancelUnpaid(bookingRepository.findByStatusAndStartDateBefore(
-                        BookingStatus.PENDING, LocalDateTime.now(BookingServiceImpl.VN_ZONE)),
-                "đã tới giờ nhận xe nhưng chưa thanh toán cọc");
-    }
-
-    /** Hủy đơn đã cọc nhưng tới giờ nhận xe chủ xe vẫn chưa duyệt, không chờ hết 4 giờ. */
-    @Scheduled(fixedDelay = 5 * 60 * 1000)  // Quét mỗi 5 phút
-    public void autoCancelUnapprovedAtPickup() {
-        for (Booking booking : bookingRepository.findByStatusAndStartDateBefore(
-                BookingStatus.PAID, LocalDateTime.now(BookingServiceImpl.VN_ZONE))) {
-            try {
-                bookingService.autoCancelUnapprovedBooking(booking.getId());
-            } catch (Exception e) {
-                log.error("[Scheduler] Failed to auto-cancel unapproved booking #{} after pickup time",
-                        booking.getId(), e);
-            }
-        }
     }
 
     private void cancelUnpaid(List<Booking> bookings, String reason) {

@@ -30,8 +30,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStatus(BookingStatus status);
 
-    List<Booking> findByStatusAndStartDateBefore(BookingStatus status, LocalDateTime time);
-
     /**
      * Kiểm tra xe đã có booking trong khoảng thời gian chưa.
      * Trạng thái không tính: CANCELLED, COMPLETED.
