@@ -1,7 +1,7 @@
 # Danh mục REST API (sinh tự động từ mã nguồn)
 
 > Sinh bằng `node scripts/gen-api-endpoints.js` (đọc annotation `@Get/Post/Put/Patch/DeleteMapping` trong `backend/src/main/java/**/*Controller.java`). Context path: `/api/v1`. Chạy lại script sau khi thêm/sửa endpoint.
-> Tổng: **184** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
+> Tổng: **187** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
 > `openapi.yaml` là hợp đồng API chi tiết (request/response mẫu) cho các luồng chính; Swagger UI khi chạy backend (`/api/v1/swagger-ui.html`) sinh đặc tả đầy đủ theo code.
 > Cột "Quyền": `@PreAuthorize` ở controller/method; để trống = theo SecurityConfig (đa số yêu cầu JWT; nhóm `/auth`, `/public`, `/health`, `/files`, `/payments/callback`, `/driver/assignments` là public; `GET /cars/**` và `GET /reviews/cars|owner/**` công khai).
 
@@ -78,7 +78,7 @@
 | POST | `/api/v1/auth/forgot-password` | AuthController.forgotPassword |  |
 | POST | `/api/v1/auth/reset-password` | AuthController.resetPassword |  |
 
-## booking (10)
+## booking (11)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -86,7 +86,8 @@
 | GET | `/api/v1/bookings/{id}` | BookingController.getBookingById |  |
 | GET | `/api/v1/bookings/my` | BookingController.getMyBookings |  |
 | GET | `/api/v1/bookings/owner` | BookingController.getOwnerBookings |  |
-| GET | `/api/v1/bookings/status/{status}` | BookingController.getBookingsByStatus |  |
+| GET | `/api/v1/bookings/status/{status}` | BookingController.getBookingsByStatus | ADMIN |
+| GET | `/api/v1/bookings/{id}/refund-quote` | BookingController.getRefundQuote |  |
 | POST | `/api/v1/bookings/{id}/re-request-refund` | BookingController.reRequestRefund |  |
 | PUT | `/api/v1/bookings/{id}/status` | BookingController.updateBookingStatus |  |
 | PUT | `/api/v1/bookings/{id}/paid` | BookingController.markAsPaid | ADMIN |
@@ -173,7 +174,7 @@
 | POST | `/api/v1/owner/drivers/import` | OwnerDriverController.importDrivers | OWNER, ADMIN |
 | POST | `/api/v1/owner/drivers/upload-avatar` | OwnerDriverController.uploadAvatar | OWNER, ADMIN |
 
-## handover (12)
+## handover (14)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -184,9 +185,11 @@
 | POST | `/api/v1/handovers/return` (json) | HandoverController.createReturnJson |  |
 | POST | `/api/v1/handovers/{id}/confirm` | HandoverController.confirmHandover |  |
 | POST | `/api/v1/handovers` | HandoverController.createHandover | OWNER, ADMIN |
+| PUT | `/api/v1/handovers/{id}` | HandoverController.updateHandover | OWNER |
 | GET | `/api/v1/handovers/{id}` | HandoverController.getHandoverById |  |
 | GET | `/api/v1/handovers/booking/{bookingId}` | HandoverController.getHandoversByBooking |  |
 | POST | `/api/v1/handovers/{id}/sign` | HandoverController.signHandover |  |
+| PUT | `/api/v1/handovers/{id}/void` | HandoverController.voidHandover | ADMIN |
 | POST | `/api/v1/handovers/upload-signature` | HandoverController.uploadSignature |  |
 | POST | `/api/v1/handovers/upload-image` | HandoverController.uploadImage |  |
 

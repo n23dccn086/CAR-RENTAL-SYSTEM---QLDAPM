@@ -4,10 +4,10 @@
 -- BẢN CHỤP THAM KHẢO (REFERENCE SNAPSHOT) — KHÔNG DÙNG ĐỂ KHỞI TẠO CSDL THẬT.
 --
 -- * Nguồn sự thật (source of truth) là các Flyway migration trong
---   backend/src/main/resources/db/migration/ (V1 → V39). Backend tự chạy Flyway
+--   backend/src/main/resources/db/migration/ (V1 → V43). Backend tự chạy Flyway
 --   khi khởi động (application.yml: spring.flyway.enabled=true,
 --   baseline-on-migrate=true, out-of-order=true).
--- * File này được tổng hợp bằng cách đọc lần lượt V1..V39 theo thứ tự phiên bản,
+-- * File này được tổng hợp bằng cách đọc lần lượt V1..V43 theo thứ tự phiên bản,
 --   áp dụng các lệnh ALTER / DELETE / DROP để ra TRẠNG THÁI CUỐI, rồi đối chiếu
 --   với 25 lớp JPA @Entity trong backend/src/main/java/com/carrental/**/entity.
 -- * Lưu ý: application.yml đặt mặc định spring.jpa.hibernate.ddl-auto=update,
@@ -262,6 +262,8 @@ CREATE TABLE drivers (
     updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at       TIMESTAMP,
     rejection_reason TEXT,                                      -- V34
+    locked_by_admin  BOOLEAN NOT NULL DEFAULT FALSE,            -- V43: Admin khóa thì chỉ Admin mở
+    locked_with_account BOOLEAN NOT NULL DEFAULT FALSE,         -- V43: khóa theo tài khoản, mở tài khoản thì mở theo
     CONSTRAINT fk_drivers_owner FOREIGN KEY (owner_id) REFERENCES users(id)
 );
 CREATE INDEX idx_drivers_owner  ON drivers(owner_id);
@@ -291,6 +293,7 @@ CREATE TABLE bookings (
     total_price        BIGINT NOT NULL,        -- cộng thêm phí trễ / vượt km / phát sinh khi ký biên bản trả xe
     deposit_amount     BIGINT NOT NULL,        -- = total × default_deposit_percent (30%)
     remaining_amount   BIGINT NOT NULL,
+    commission_rate    NUMERIC(5,2),           -- V41: hoa hồng (%) chốt lúc đơn COMPLETED
     status             VARCHAR(30) NOT NULL DEFAULT 'PENDING',
     customer_note      TEXT,
     owner_note         TEXT,
@@ -416,6 +419,8 @@ CREATE TABLE handover_records (
     owner_signed_at    TIMESTAMP,
     customer_signed_at TIMESTAMP,
     record_hash        VARCHAR(64),             -- băm nội dung biên bản (chống sửa sau khi ký)
+    content_revision   INTEGER NOT NULL DEFAULT 0,  -- V40: số lần sửa nội dung trước khi ký
+    row_version        BIGINT  NOT NULL DEFAULT 0,  -- V40: chống ghi đè đồng thời
     created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at         TIMESTAMP,
@@ -427,12 +432,13 @@ CREATE TABLE handover_records (
     km_allowed         INT,                                     -- V24 = default_km_per_day × số ngày
     km_overage         INT DEFAULT 0,                           -- V24
     km_overage_fee     NUMERIC(12,0) DEFAULT 0,                 -- V24 phí vượt km 3 bậc
-    CONSTRAINT fk_handover_booking FOREIGN KEY (booking_id) REFERENCES bookings(id),
-    CONSTRAINT uk_booking_type UNIQUE (booking_id, handover_type)
+    CONSTRAINT fk_handover_booking FOREIGN KEY (booking_id) REFERENCES bookings(id)
 );
 CREATE INDEX idx_handover_booking ON handover_records(booking_id);
 CREATE INDEX idx_handover_type    ON handover_records(handover_type);
 CREATE INDEX idx_handover_status  ON handover_records(status);
+-- V42: thay uk_booking_type, bỏ qua biên bản đã hủy để lập lại được
+CREATE UNIQUE INDEX uk_handover_active ON handover_records(booking_id, handover_type) WHERE status <> 'CANCELLED';
 
 -- 5.2 handover_images — Ảnh hiện trạng xe kèm biên bản (V7)
 CREATE TABLE handover_images (
@@ -572,7 +578,7 @@ CREATE TABLE withdrawals (
     bank_account   VARCHAR(50)   NOT NULL,
     account_holder VARCHAR(100)  NOT NULL,
     status         VARCHAR(20)   NOT NULL DEFAULT 'PENDING',   -- PENDING | COMPLETED (Admin duyệt) | REJECTED
-    reject_reason  VARCHAR(255),
+    reject_reason  TEXT,                                       -- V41
     processed_by   BIGINT,
     processed_at   TIMESTAMP,
     transaction_id VARCHAR(100),

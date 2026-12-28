@@ -44,7 +44,7 @@ Chạy:
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 - API: `http://localhost:8080/api/v1`; Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`; kiểm tra sống: `GET /api/v1/health`.
-- Flyway tự chạy migration V1…V39, tạo 25 bảng và dữ liệu mẫu.
+- Flyway tự chạy migration V1…V43, tạo 25 bảng và dữ liệu mẫu.
 - **Cửa sổ console backend** là nơi xem nội dung SMS giả lập (OTP quên mật khẩu, Magic Link tài xế). Hãy để cửa sổ này mở khi demo.
 
 Chạy unit test: `./mvnw test` (test `contextLoads` cần PostgreSQL đang chạy).

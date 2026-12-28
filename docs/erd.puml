@@ -177,6 +177,7 @@ package "Đặt xe & thanh toán" #FFF3F3 {
     * rental_mode : VARCHAR(20)
     driver_id : BIGINT  // tham chiếu logic
     * total_price, deposit_amount, remaining_amount : BIGINT
+    commission_rate : NUMERIC(5,2)  // chốt lúc COMPLETED
     * status : VARCHAR(30)  // PENDING|PAID|APPROVED|RENTED|RETURNED|COMPLETED|CANCELLED
     customer_note, owner_note, cancel_reason
     cancelled_at, created_at, updated_at

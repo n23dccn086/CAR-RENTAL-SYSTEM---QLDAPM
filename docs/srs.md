@@ -53,7 +53,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 | Thành phần | Công nghệ | Ghi chú |
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.0.8, Spring Security + JWT (JJWT), Spring Data JPA, Flyway, MapStruct, Lombok | 28 controller, **174** phương thức xử lý REST (`docs/api-endpoints.md`); context path `/api/v1`; Swagger UI qua springdoc |
-| CSDL | PostgreSQL 15 | 39 migration (V1–V39), **25 bảng** |
+| CSDL | PostgreSQL 15 | 43 migration (V1–V43), **25 bảng** |
 | Redis | Redis 7 | (1) Hàng đợi trễ (Sorted Set) cho tự hủy đơn đã cọc mà chủ xe chưa duyệt; (2) blacklist JWT khi đăng xuất (`TokenBlacklistService`, lưu SHA-256 của token với TTL bằng thời gian sống còn lại; Redis lỗi thì fail-open). Cấu hình nền tảng **không** cache bằng Redis mà cache trong bộ nhớ 60 giây |
 | Thư viện | Apache POI, Apache PDFBox | Nhập xe/tài xế từ Excel; xuất biên bản phán xử tranh chấp PDF |
 | Lưu trữ file | Ổ đĩa server, thư mục `uploads` | Phục vụ qua `/api/v1/files/**` |
@@ -184,7 +184,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | Mã | Yêu cầu | UC |
 |---|---|---|
 | FR-OW-01 | Khách nộp hồ sơ chủ xe (thông tin cá nhân, CCCD, tài khoản ngân hàng) + ảnh giấy tờ (bắt buộc CCCD 2 mặt và GPKD hoặc GPLX 2 mặt); Admin duyệt → vai trò thành `OWNER` | O01, AD09 |
-| FR-OW-02 | Dashboard doanh thu: thu nhập = Σ tổng giá đơn `COMPLETED` × (100% − hoa hồng 15%); số dư khả dụng = thu nhập − các lệnh rút đang chờ/đã chuyển | O07 |
+| FR-OW-02 | Dashboard doanh thu: thu nhập = Σ tổng giá đơn `COMPLETED` trừ tiền đã hoàn × (100% − hoa hồng chốt lúc đơn hoàn tất, mặc định 15%); số dư khả dụng = thu nhập − các lệnh rút đang chờ/đã chuyển | O07 |
 | FR-OW-03 | Tạo lệnh rút tiền ≥ `min_withdrawal` (100.000đ), không vượt số dư, cần ít nhất 1 đơn hoàn thành; phí rút `withdrawal_fee` (0đ) được chụp lại ở lệnh | O08 |
 
 ### 3.11 Quản trị
@@ -339,7 +339,7 @@ Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lê
 | BR-01 | **Cọc** = tổng giá × `default_deposit_percent` = **30%** (làm tròn HALF_UP); còn lại = tổng − cọc | `PricingService.calculateDeposit`, V6 |
 | BR-02 | Đơn `PENDING` chưa cọc quá **12 giờ** kể từ lúc tạo → tự hủy (quét 5 phút/lần), thông báo khách và chủ xe | `BookingScheduler.PENDING_TIMEOUT_HOURS` |
 | BR-03 | Đơn `PAID` chủ xe chưa duyệt quá **4 giờ kể từ lúc cọc** → tự hủy + hoàn **100%** cọc. Job đặt vào Redis Sorted Set khi cọc thành công, quét mỗi phút; khi khởi động lại server đối soát Redis với CSDL; Redis lỗi thì quét trực tiếp CSDL | `BookingScheduler`, `BookingDelayedQueueService`, `PaymentServiceImpl` |
-| BR-04 | **Hoàn cọc khi khách hủy** (tính theo thời gian còn lại tới giờ nhận xe): ≥ 24h → **100%**; 4–24h → **70%**; < 4h → **50%**; sau giờ nhận → **0%**. Chủ xe từ chối → **100%** (bắt buộc, V22 xóa config tương ứng). Yêu cầu hoàn tiền chờ Admin duyệt | `BookingServiceImpl.calculateRefundAmount`, V19, V22 |
+| BR-04 | **Hoàn cọc khi khách hủy** (tính theo thời gian còn lại tới giờ nhận xe): ≥ 24h → **100%**; 4–24h → **70%**; < 4h → **50%**; sau giờ nhận → **0%** (đơn chủ xe chưa duyệt trước giờ nhận → **100%**). Chủ xe từ chối → **100%** (bắt buộc, V22 xóa config tương ứng). Yêu cầu hoàn tiền chờ Admin duyệt | `BookingServiceImpl.calculateRefundAmount`, V19, V22 |
 | BR-05 | **Giá thuê**: số ngày = ⌈giờ/24⌉, tối thiểu 1; tiền thuê = Σ đơn giá từng ngày (ngày rơi vào **T7/CN** dùng `price_weekend` nếu > 0); bảo hiểm `insurance_fee_per_day` = **100.000đ/ngày** (nếu chọn); phí tài xế `driver_fee_per_day` = **500.000đ/ngày** (thuê có tài xế); phí giao xe theo xe (nếu chọn giao) | `PricingService`, `ConfigHelper`, V38 |
 | BR-06 | **Phí trả trễ** (so với giờ trả dự kiến): < 15 phút miễn phí; 15–60 phút = `default_late_fee_per_hour` (**100.000đ**); 1–4 giờ = **½ đơn giá ngày**; 4–24 giờ = **1 đơn giá ngày**; mỗi **24 giờ trọn** = **120% đơn giá ngày**, phần lẻ tính lại theo bảng trên. Đơn giá ngày lấy theo ngày nhận xe (giá cuối tuần nếu nhận T7/CN) | `HandoverServiceImpl.calculateLateFee` |
 | BR-07 | **Phí vượt km**: định mức `default_km_per_day` = **300 km/ngày** × số ngày (mọi loại xe). Km vượt: 50 km đầu × **5.000đ**; 50 km tiếp theo × **8.000đ**; phần trên 100 km × **12.000đ**/km. Giới hạn chống nhập nhầm: km vượt ≤ min(`max_total_km_overage` = 2.000, `max_km_overage_per_day` = 500 × số ngày) — hai giá trị này là mặc định trong code, chưa được seed vào CSDL. Ví dụ: thuê 1 ngày, chạy 400 km → vượt 100 km → 50×5.000 + 50×8.000 = **650.000đ** | `HandoverServiceImpl.calculateKmOverage`, `ConfigHelper`, V23 |
@@ -348,7 +348,7 @@ Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lê
 | BR-10 | **Phân công tài xế**: hạn phản hồi **3 giờ**; tối đa **5 lượt**/đơn; quá hạn tự gán tài xế rảnh kế tiếp (quét mỗi phút) | `DriverAssignmentServiceImpl`, `AssignmentScheduler` |
 | BR-11 | **Tranh chấp**: chỉ cho đơn `COMPLETED`; 9 trạng thái `PENDING`, `COUNTER_FILED`, `WAITING_EVIDENCE`, `READY_TO_FINALIZE`, `APPROVED_RAISER`, `APPROVED_AGAINST`, `ACCEPTED`, `RESOLVED`, `CLOSED`; hạn phản tố **48 giờ** (quá hạn → `ACCEPTED`); hạn bổ sung bằng chứng **24 giờ** (quá hạn → `PENDING`); quét 5 phút/lần | `DisputeServiceImpl`, `AdminDisputeServiceImpl`, `DisputeDeadlineScheduler` |
 | BR-12 | **Đánh giá**: chỉ đơn `COMPLETED`, 1 đánh giá/đơn, sao 1–5; khách chỉ trả lời sau khi chủ xe đã phản hồi | `ReviewServiceImpl` |
-| BR-13 | **Hoa hồng nền tảng** `commission_rate` = **15%** → chủ xe nhận 85% tổng giá đơn hoàn thành. Rút tối thiểu **100.000đ**, phí rút **0đ** | `ConfigHelper`, `OwnerWithdrawalServiceImpl`, V6 |
+| BR-13 | **Hoa hồng nền tảng** `commission_rate` = **15%** → chủ xe nhận 85% tổng giá đơn hoàn thành; tỷ lệ được chốt theo từng đơn lúc hoàn tất (V41), đổi cấu hình không ảnh hưởng đơn cũ. Rút tối thiểu **100.000đ**, phí rút **0đ** | `ConfigHelper`, `OwnerWithdrawalServiceImpl`, V6 |
 | BR-14 | **OTP**: 6 số, hết hạn 5 phút, tối đa 5 lần sai, gửi lại sau 60 giây | `OtpServiceImpl` |
 | BR-15 | **KYC**: 5 ảnh `GPLX_FRONT`, `GPLX_BACK`, `CCCD_FRONT`, `CCCD_BACK`, `SELFIE`; bắt buộc để thuê tự lái | `VerificationServiceImpl`, `BookingServiceImpl` |
 | BR-16 | **Excel**: xe 11 cột; tài xế 10 cột; bản ghi nhập vào ở trạng thái `PENDING` | `ExcelImportService` |
@@ -373,7 +373,7 @@ Ghi chú: `V38__add_fee_configs.sql` thêm config `insurance_fee_per_day` = 1000
 | NFR-08 | Khả năng cấu hình | Tham số phí/chính sách lưu trong `platform_config`, áp dụng ngay sau khi Admin sửa | Có |
 | NFR-09 | Khả dụng giao diện | Tiếng Việt; hộp thoại xác nhận thay cho `alert` trình duyệt (`DialogContext`); chữ ký trên màn hình cảm ứng/chuột | Có |
 | NFR-10 | Tài liệu API | Swagger UI tại `/api/v1/swagger-ui.html` (springdoc) | Có; `openapi.yaml` thủ công đang lệch với code |
-| NFR-11 | Khả năng bảo trì | Lược đồ CSDL quản lý bằng Flyway (V1–V39), migration idempotent (`IF NOT EXISTS`) | Có |
+| NFR-11 | Khả năng bảo trì | Lược đồ CSDL quản lý bằng Flyway (V1–V43), migration idempotent (`IF NOT EXISTS`) | Có |
 | NFR-12 | Kiểm thử | Unit test JUnit 5 + Mockito cho nghiệp vụ tính tiền, hủy/hoàn, biên bản, thanh toán, đánh giá, blacklist JWT | 86 lượt test backend tại thời điểm viết (82 ở mốc review + 4 test blacklist mới), xem `docs/test-plan.md` |
 | NFR-13 | Hiệu năng | — | Chưa có số đo; tài liệu này **không** cam kết thời gian phản hồi cụ thể |
 

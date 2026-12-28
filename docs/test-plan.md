@@ -45,7 +45,7 @@ Kỹ thuật thiết kế ca kiểm thử: phân vùng tương đương và giá
 
 | Thành phần | Cấu hình |
 |---|---|
-| CSDL | PostgreSQL 15 (Docker, `docker-compose.yml`), Flyway V1–V39 tự chạy |
+| CSDL | PostgreSQL 15 (Docker, `docker-compose.yml`), Flyway V1–V43 tự chạy |
 | Hàng đợi | Redis 7 (Docker) |
 | Backend | Java 21, Spring Boot 4.0.8, `http://localhost:8080/api/v1`, file `.env` từ `backend/.env.example` |
 | Frontend | Node.js + Vite, `http://localhost:5173` |
@@ -66,7 +66,7 @@ Kèm 14 xe `AVAILABLE` (V26) và 3 tài xế `ACTIVE` (V32) thuộc chủ xe m�
 ## 5. Tiêu chí bắt đầu / kết thúc
 
 ### 5.1 Tiêu chí bắt đầu (Entry)
-- Backend biên dịch được, Flyway chạy hết V1–V39 không lỗi.
+- Backend biên dịch được, Flyway chạy hết V1–V43 không lỗi.
 - PostgreSQL và Redis đang chạy; 3 tài khoản mẫu đăng nhập được.
 - Frontend `npm run build` thành công.
 - Tính năng cần kiểm thử đã merge vào nhánh kiểm thử và có UC tương ứng trong `docs/srs.md`.
