@@ -94,7 +94,7 @@ def test_emergency_does_not_use_llm(monkeypatch):
 
 
 def test_placeholder_hotline_is_not_shown():
-    assert "1900-xxxx" not in build_emergency_reply("xe chết máy", "1900-xxxx", "CUSTOMER")
+    assert "1900-xxxx" not in build_emergency_reply("xe chết máy", "1900-xxxx")
 
 
 def test_session_keeps_history(monkeypatch):

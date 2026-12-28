@@ -3,7 +3,7 @@
 DEFAULT_HOTLINE = "1900-xxxx"
 
 
-def build_emergency_reply(message: str, hotline: str | None, role: str) -> str:
+def build_emergency_reply(message: str, hotline: str | None) -> str:
     msg = message.lower()
     has_hotline = bool(hotline) and hotline != DEFAULT_HOTLINE
     accident = any(w in msg for w in ["tai nạn", "va chạm", "đâm", "tông", "bị thương", "cháy"])
@@ -20,10 +20,6 @@ def build_emergency_reply(message: str, hotline: str | None, role: str) -> str:
             "Không tự sửa và không tiếp tục chạy nếu xe báo lỗi hoặc có mùi khét, khói.",
             "Chụp ảnh tình trạng xe và đèn báo trên đồng hồ.",
         ]
-    if role == "CUSTOMER":
-        steps.append("Bấm \"Báo sự cố cho chuyến đi\" bên dưới, chọn đơn đang thuê và gửi báo sự cố để chủ xe, quản trị viên nhận tin.")
-    elif role == "GUEST":
-        steps.append("Đăng nhập, mở đơn đang thuê và bấm \"Báo sự cố\" để chủ xe nhận tin.")
     steps.append(
         f"Gọi tổng đài hỗ trợ: {hotline}." if has_hotline
         else "Gọi chủ xe theo số điện thoại ghi trong chi tiết đơn."

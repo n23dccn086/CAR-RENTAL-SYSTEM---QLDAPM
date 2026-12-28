@@ -163,7 +163,7 @@ async def chat(
 
     # ===== Gọi Gemini với context và role tương ứng =====
     if intent == "emergency":
-        result = {"reply": build_emergency_reply(request.message, await get_support_hotline(), role)}
+        result = {"reply": build_emergency_reply(request.message, await get_support_hotline())}
     else:
         # Gọi Gemini là I/O đồng bộ nên chạy ở thread riêng, tránh chặn event loop
         result = await run_in_threadpool(
