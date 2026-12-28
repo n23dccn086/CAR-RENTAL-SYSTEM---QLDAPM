@@ -1,9 +1,6 @@
 package com.carrental.payment.gateway;
 
-import com.carrental.common.constant.ErrorCode;
-import com.carrental.common.exception.BadRequestException;
 import com.carrental.payment.entity.Payment;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,14 +8,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,8 +20,6 @@ public class MomoGateway implements PaymentGateway {
 
     /** Mã MoMo báo giao dịch còn đang xử lý, chưa thành công cũng chưa thất bại. */
     private static final Set<String> PENDING_CODES = Set.of("1000", "7000", "7002", "9000");
-
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Value("${payment.momo.partner-code:DEMO}")
     String partnerCode;
@@ -51,31 +39,15 @@ public class MomoGateway implements PaymentGateway {
     @Value("${payment.momo.notify-url:http://localhost:8080/api/v1/payments/callback/momo}")
     String notifyUrl;
 
-    /** true khi đã cấu hình khóa MoMo (sandbox hoặc production); false khi còn dùng khóa DEMO. */
-    public boolean isLive() {
-        return isSet(partnerCode, "DEMO") && isSet(accessKey, "DEMO_ACCESS") && isSet(secretKey, "DEMO_SECRET");
-    }
-
-    private static boolean isSet(String value, String demoValue) {
-        return value != null && !value.isBlank() && !demoValue.equals(value);
-    }
-
-    /**
-     * Gọi API tạo giao dịch của MoMo và trả về payUrl.
-     * Chưa cấu hình khóa thì trả về null: thanh toán đi qua mock-success.
-     */
     @Override
     public String createPaymentUrl(Payment payment) {
-        if (!isLive()) {
-            log.info("Momo: DEMO credentials, payment {} will be simulated", payment.getId());
-            return null;
-        }
         String requestId = UUID.randomUUID().toString();
         String orderId = payment.getTransactionId();
+        String amount = String.valueOf(payment.getAmount());
         String orderInfo = "Thanh toan don hang " + orderId;
 
         String signature = hmacSHA256("accessKey=" + accessKey
-                + "&amount=" + payment.getAmount()
+                + "&amount=" + amount
                 + "&extraData="
                 + "&ipnUrl=" + notifyUrl
                 + "&orderId=" + orderId
@@ -85,42 +57,16 @@ public class MomoGateway implements PaymentGateway {
                 + "&requestId=" + requestId
                 + "&requestType=captureWallet", secretKey);
 
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("partnerCode", partnerCode);
-        body.put("requestId", requestId);
-        body.put("amount", payment.getAmount());
-        body.put("orderId", orderId);
-        body.put("orderInfo", orderInfo);
-        body.put("redirectUrl", returnUrl);
-        body.put("ipnUrl", notifyUrl);
-        body.put("requestType", "captureWallet");
-        body.put("extraData", "");
-        body.put("lang", "vi");
-        body.put("signature", signature);
-
-        try {
-            HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "application/json; charset=UTF-8")
-                    .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body), StandardCharsets.UTF_8))
-                    .build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            JsonNode json = JSON.readTree(res.body());
-            String payUrl = json.path("payUrl").asText("");
-            if (json.path("resultCode").asInt(-1) != 0 || payUrl.isBlank()) {
-                log.warn("Momo: create failed for {}: HTTP {}, resultCode={}, message={}", orderId,
-                        res.statusCode(), json.path("resultCode").asText(), json.path("message").asText());
-                throw new BadRequestException(ErrorCode.PAYMENT_FAILED,
-                        "MoMo từ chối tạo giao dịch: " + json.path("message").asText("không rõ lý do"));
-            }
-            log.info("Momo: created payment {} for order {}", payment.getId(), orderId);
-            return payUrl;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new BadRequestException(ErrorCode.PAYMENT_FAILED, "Không kết nối được MoMo, vui lòng thử lại");
-        } catch (java.io.IOException e) {
-            log.warn("Momo: cannot reach gateway: {}", e.getMessage());
-            throw new BadRequestException(ErrorCode.PAYMENT_FAILED, "Không kết nối được MoMo, vui lòng thử lại");
-        }
+        log.info("Momo: Payment URL created for payment id: {}", payment.getId());
+        return endpoint + "?partnerCode=" + partnerCode
+                + "&accessKey=" + accessKey
+                + "&requestId=" + requestId
+                + "&amount=" + amount
+                + "&orderId=" + orderId
+                + "&orderInfo=" + orderInfo
+                + "&returnUrl=" + returnUrl
+                + "&notifyUrl=" + notifyUrl
+                + "&signature=" + signature;
     }
 
     public boolean isPaymentPending(String callbackData) {

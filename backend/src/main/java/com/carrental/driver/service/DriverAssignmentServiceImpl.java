@@ -612,8 +612,8 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
         }
         boolean usable = car.getDeletedAt() == null
-                && (car.getStatus() == com.carrental.car.entity.CarStatus.AVAILABLE
-                    || car.getStatus() == com.carrental.car.entity.CarStatus.RENTED);
+                && car.getStatus() == com.carrental.car.entity.CarStatus.AVAILABLE
+                && !bookingRepository.existsByCarIdAndStatusIn(carId, BookingRepository.HOLDING_CAR);
         boolean taken = bookingRepository.existsActiveBookingExcluding(
                     carId, booking.getStartDate(), booking.getEndDate(), booking.getId())
                 || carBlockedDateRepository.existsByCarIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
@@ -640,6 +640,15 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Xe thay thế không được ít chỗ hơn xe khách đã đặt");
         }
         booking.setCarId(carId);
+        // Xe mới bị giữ cho đơn này, xe cũ được trả lại nếu không còn đơn nào giữ
+        car.setStatus(com.carrental.car.entity.CarStatus.RENTED);
+        carRepository.save(car);
+        if (current != null && current.getStatus() == com.carrental.car.entity.CarStatus.RENTED
+                && !bookingRepository.existsByCarIdAndStatusInAndIdNot(
+                    current.getId(), BookingRepository.HOLDING_CAR, booking.getId())) {
+            current.setStatus(com.carrental.car.entity.CarStatus.AVAILABLE);
+            carRepository.save(current);
+        }
         notificationService.createNotification(booking.getCustomerId(), NotificationType.SYSTEM,
                 "Chủ xe đã đổi xe cho đơn của bạn",
                 String.format("Đơn #%d được đổi sang %s %s, biển số %s. Giá thuê giữ nguyên.",

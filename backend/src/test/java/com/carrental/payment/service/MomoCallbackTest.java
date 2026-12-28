@@ -3,6 +3,8 @@ package com.carrental.payment.service;
 import com.carrental.booking.entity.Booking;
 import com.carrental.booking.entity.BookingStatus;
 import com.carrental.booking.repository.BookingRepository;
+import com.carrental.car.entity.Car;
+import com.carrental.car.entity.CarStatus;
 import com.carrental.common.exception.BadRequestException;
 import com.carrental.notification.entity.NotificationType;
 import com.carrental.payment.dto.PaymentMapper;
@@ -97,14 +99,17 @@ class MomoCallbackTest {
     @DisplayName("Cọc về sau giờ nhận xe: hủy đơn, tạo yêu cầu hoàn, báo khách")
     void depositAfterPickupIsRefunded() {
         booking.setStartDate(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(1));
+        Car car = Car.builder().id(9L).status(CarStatus.RENTED).build();
+        when(carRepository.findById(9L)).thenReturn(Optional.of(car));
         service.handleMomoCallback(PAYLOAD);
         assertEquals(BookingStatus.CANCELLED, booking.getStatus());
         verify(notificationService).createNotification(eq(7L), eq(NotificationType.REFUND_REQUESTED), any(), any(), eq(1L));
+        assertEquals(CarStatus.AVAILABLE, car.getStatus());
         verify(depositRefundService).request(eq(payment), eq(600_000L), any());
     }
 
     @Test
-    @DisplayName("IPN và redirect cùng tới: chỉ xử lý một lần")
+    @DisplayName("MoMo gửi lại kết quả: chỉ xử lý một lần")
     void duplicateCallbackIsIgnored() {
         service.handleMomoCallback(PAYLOAD);
         service.handleMomoCallback(PAYLOAD);
@@ -169,17 +174,6 @@ class MomoCallbackTest {
         service.handleMomoCallback(PAYLOAD);
         assertEquals(BookingStatus.PAID, booking.getStatus());
         verify(depositRefundService).request(eq(payment), eq(600_000L), any());
-    }
-
-    @Test
-    @DisplayName("Đã nối MoMo thật thì không giả lập được giao dịch của bất kỳ phương thức nào")
-    void mockBlockedWhenMomoIsLive() {
-        when(momoGateway.isLive()).thenReturn(true);
-        for (PaymentMethod method : PaymentMethod.values()) {
-            payment.setPaymentMethod(method);
-            assertThrows(BadRequestException.class, () -> service.handleMockCallback(5L, "BANKING"));
-            assertEquals(PaymentStatus.PENDING, payment.getStatus());
-        }
     }
 
     @Test

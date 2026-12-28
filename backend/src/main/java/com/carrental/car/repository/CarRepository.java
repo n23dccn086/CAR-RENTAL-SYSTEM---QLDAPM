@@ -49,7 +49,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
 
     @Query(
         value = "SELECT * FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
                 "AND (CAST(:brand AS text) IS NULL OR LOWER(c.brand) LIKE LOWER(CONCAT('%', CAST(:brand AS text), '%'))) " +
@@ -67,7 +67,10 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED', 'RETURNED') " +
                 "            AND b.start_date < CAST(:endDate AS timestamp) AND b.end_date > CAST(:startDate AS timestamp)" +
                 "        )" +
-                "        ELSE TRUE" +
+                "        ELSE NOT EXISTS (" +
+                "            SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                "        )" +
                 "    END" +
                 ") " +
                 "AND (CAST(:startDate AS timestamp) IS NULL OR CAST(:endDate AS timestamp) IS NULL OR NOT EXISTS (" +
@@ -75,7 +78,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 "    AND cbd.start_date <= CAST(:endDate AS date) AND cbd.end_date >= CAST(:startDate AS date)" +
                 "))",
         countQuery = "SELECT COUNT(*) FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
                 "AND (CAST(:brand AS text) IS NULL OR LOWER(c.brand) LIKE LOWER(CONCAT('%', CAST(:brand AS text), '%'))) " +
@@ -93,7 +96,10 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED', 'RETURNED') " +
                 "            AND b.start_date < CAST(:endDate AS timestamp) AND b.end_date > CAST(:startDate AS timestamp)" +
                 "        )" +
-                "        ELSE TRUE" +
+                "        ELSE NOT EXISTS (" +
+                "            SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                "        )" +
                 "    END" +
                 ") " +
                 "AND (CAST(:startDate AS timestamp) IS NULL OR CAST(:endDate AS timestamp) IS NULL OR NOT EXISTS (" +
@@ -117,22 +123,30 @@ public interface CarRepository extends JpaRepository<Car, Long> {
             Pageable pageable);
 
     // ============================================================
-    // PUBLIC: SEARCH XE CÓ THỂ ĐẶT (lọc trùng lịch theo ngày ở API có startDate/endDate)
+    // PUBLIC: SEARCH XE AVAILABLE VỚI 3 FILTER (LOẠI TRỪ XE ĐÃ ĐẶT)
     // ============================================================
 
     @Query(
         value = "SELECT * FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
                 "AND c.seats IN (:seats) " +
-                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) ",
+                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "    AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                ")",
         countQuery = "SELECT COUNT(*) FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
                 "AND c.seats IN (:seats) " +
-                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) ",
+                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "    AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                ")",
         nativeQuery = true
     )
     Page<Car> searchWithSeats(
@@ -143,15 +157,23 @@ public interface CarRepository extends JpaRepository<Car, Long> {
 
     @Query(
         value = "SELECT * FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
-                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) ",
+                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "    AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                ")",
         countQuery = "SELECT COUNT(*) FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
+                "WHERE c.status = 'AVAILABLE' " +
                 "AND c.deleted_at IS NULL " +
                 "AND (CAST(:location AS text) IS NULL OR LOWER(c.address) LIKE LOWER(CONCAT('%', CAST(:location AS text), '%'))) " +
-                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) ",
+                "AND (CAST(:carType AS text) IS NULL OR LOWER(c.car_type::text) LIKE LOWER(CONCAT('%', CAST(:carType AS text), '%'))) " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "    AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                ")",
         nativeQuery = true
     )
     Page<Car> searchWithoutSeats(
@@ -161,11 +183,15 @@ public interface CarRepository extends JpaRepository<Car, Long> {
 
     @Query(
         value = "SELECT * FROM cars c " +
-                "WHERE c.status IN ('AVAILABLE', 'RENTED') " +
-                "AND c.deleted_at IS NULL ",
+                "WHERE c.status = 'AVAILABLE' " +
+                "AND c.deleted_at IS NULL " +
+                "AND NOT EXISTS (" +
+                "    SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
+                "    AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED')" +
+                ")",
         nativeQuery = true
     )
-    List<Car> findBookableCars();
+    List<Car> findAvailableCarsWithoutActiveBookings();
 
     // ============================================================
     // ★ OWNER: LẤY XE CỦA MÌNH VỚI FILTER + SEARCH

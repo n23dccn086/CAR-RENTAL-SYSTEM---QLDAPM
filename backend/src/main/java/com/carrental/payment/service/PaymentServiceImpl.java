@@ -47,16 +47,10 @@ public class PaymentServiceImpl implements PaymentService {
     DepositRefundService depositRefundService;
     com.carrental.booking.service.BookingCompletionService bookingCompletionService;
 
-    /** Khách mở lại trang thanh toán trong khoảng này thì dùng lại giao dịch MoMo đang chờ, tránh trả hai lần. */
-    static final int REUSE_PENDING_MINUTES = 15;
-
     // ===== CREATE =====
 
-    /**
-     * Không đặt @Transactional: MoMo có thể phản hồi chậm tới 30 giây, giữ kết nối CSDL suốt thời gian đó
-     * sẽ làm cạn pool và treo cả hệ thống. Mỗi lần lưu là một transaction ngắn riêng.
-     */
     @Override
+    @Transactional
     public PaymentResponse createPayment(Long customerId, PaymentRequest request) {
         log.info("Create payment: customerId={}, bookingId={}, type={}",
                 customerId, request.getBookingId(), request.getPaymentType());
@@ -66,12 +60,6 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (!booking.getCustomerId().equals(customerId)) {
             throw new UnauthorizedException(ErrorCode.BOOKING_NOT_OWNED);
-        }
-
-        // Đã nối cổng thật thì không nhận phương thức chưa tích hợp (không có tiền thật đi kèm)
-        if (momoGateway.isLive() && request.getPaymentMethod() != PaymentMethod.MOMO) {
-            throw new BadRequestException(ErrorCode.PAYMENT_FAILED,
-                    "Phương thức này chưa được kết nối. Vui lòng chọn Ví MoMo.");
         }
 
         // ★ SỬA: Cho phép DEPOSIT khi PENDING, REMAINING khi RETURNED
@@ -108,12 +96,6 @@ public class PaymentServiceImpl implements PaymentService {
         }
         Long amount = expectedAmount;
 
-        Payment reusable = findReusablePayment(booking.getId(), request, amount);
-        if (reusable != null) {
-            log.info("Reuse pending payment {} for booking {}", reusable.getId(), booking.getId());
-            return buildResponse(reusable);
-        }
-
         String transactionId = "TXN_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
         Payment payment = Payment.builder()
@@ -128,17 +110,13 @@ public class PaymentServiceImpl implements PaymentService {
 
         Payment saved = paymentRepository.save(payment);
 
-        // VNPAY, ZALOPAY, BANKING chưa tích hợp: xác nhận qua mock-success
-        if (request.getPaymentMethod() == PaymentMethod.MOMO) {
-            try {
-                saved.setPaymentUrl(momoGateway.createPaymentUrl(saved));
-            } catch (RuntimeException e) {
-                saved.setStatus(PaymentStatus.FAILED);
-                paymentRepository.save(saved);
-                throw e;
-            }
-            saved = paymentRepository.save(saved);
-        }
+        String paymentUrl = switch (request.getPaymentMethod()) {
+            case MOMO -> momoGateway.createPaymentUrl(saved);
+            case VNPAY, ZALOPAY, BANKING -> "https://demo-payment-gateway.com/pay?txn=" + transactionId;
+        };
+
+        saved.setPaymentUrl(paymentUrl);
+        saved = paymentRepository.save(saved);
 
         log.info("Payment created: id={}, txnId={}", saved.getId(), transactionId);
 
@@ -209,7 +187,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND);
         }
 
-        // MoMo gửi cả IPN lẫn redirect, và có thể gửi lại nhiều lần → chỉ xử lý một lần
+        // MoMo có thể gửi lại kết quả nhiều lần → chỉ xử lý một lần
         if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.REFUNDED) {
             return buildResponse(payment);
         }
@@ -240,12 +218,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentResponse handleMockCallback(Long paymentId, String method) {
         log.info("MOCK callback: paymentId={}, method={}", paymentId, method);
-
-        // Đã nối cổng thật thì chỉ callback có chữ ký mới được xác nhận giao dịch
-        if (momoGateway.isLive()) {
-            throw new BadRequestException(ErrorCode.PAYMENT_FAILED,
-                    "Đã kết nối cổng thanh toán thật, không thể xác nhận giả lập");
-        }
 
         paymentRepository.findBookingIdById(paymentId).ifPresent(bookingRepository::lockById);
         Payment payment = paymentRepository.lockById(paymentId)
@@ -317,15 +289,10 @@ public class PaymentServiceImpl implements PaymentService {
                 bookingRepository.save(booking);
                 boolean hasOtherActive = bookingRepository.existsByCarIdAndStatusIn(
                         booking.getCarId(),
-                        List.of(BookingStatus.RENTED)
+                        BookingRepository.HOLDING_CAR
                 );
                 if (!hasOtherActive) {
-                    carRepository.findById(booking.getCarId()).ifPresent(c -> {
-                        if (c.getStatus() == com.carrental.car.entity.CarStatus.RENTED) {
-                            c.setStatus(com.carrental.car.entity.CarStatus.AVAILABLE);
-                            carRepository.save(c);
-                        }
-                    });
+                    releaseCar(booking.getCarId());
                 }
                 log.info("Booking {} updated to COMPLETED", booking.getId());
 
@@ -363,6 +330,10 @@ public class PaymentServiceImpl implements PaymentService {
                     booking.setCancelReason("Tự động hủy: tiền cọc tới sau giờ nhận xe, đã tạo yêu cầu hoàn toàn bộ");
                     booking.setCancelledAt(LocalDateTime.now());
                     bookingRepository.save(booking);
+                    if (!bookingRepository.existsByCarIdAndStatusIn(
+                            booking.getCarId(), BookingRepository.HOLDING_CAR)) {
+                        releaseCar(booking.getCarId());
+                    }
                 }
                 notificationService.createNotification(booking.getCustomerId(), NotificationType.REFUND_REQUESTED,
                         "Khoản thanh toán sẽ được hoàn lại",
@@ -395,7 +366,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (payment.getStatus() != PaymentStatus.SUCCESS) {
             throw new BadRequestException(ErrorCode.PAYMENT_FAILED);
         }
-        String reference = RefundServiceImpl.requireReference(transferReference, momoGateway.isLive());
+        String reference = RefundServiceImpl.requireReference(transferReference);
         Booking booking = bookingRepository.findById(payment.getBookingId()).orElse(null);
         boolean active = booking != null && booking.getStatus() != BookingStatus.CANCELLED
                 && booking.getStatus() != BookingStatus.COMPLETED;
@@ -443,6 +414,15 @@ public class PaymentServiceImpl implements PaymentService {
 
     // ===== HELPER =====
 
+    private void releaseCar(Long carId) {
+        carRepository.findById(carId)
+                .filter(c -> c.getStatus() == com.carrental.car.entity.CarStatus.RENTED)
+                .ifPresent(c -> {
+                    c.setStatus(com.carrental.car.entity.CarStatus.AVAILABLE);
+                    carRepository.save(c);
+                });
+    }
+
     private static BookingStatus payableStatus(PaymentType type) {
         return switch (type) {
             case DEPOSIT -> BookingStatus.PENDING;
@@ -461,21 +441,6 @@ public class PaymentServiceImpl implements PaymentService {
         if (!booking.getCustomerId().equals(requesterId) && !booking.getOwnerId().equals(requesterId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED);
         }
-    }
-
-    private Payment findReusablePayment(Long bookingId, PaymentRequest request, Long amount) {
-        if (request.getPaymentMethod() != PaymentMethod.MOMO) {
-            return null;
-        }
-        LocalDateTime since = LocalDateTime.now().minusMinutes(REUSE_PENDING_MINUTES);
-        return paymentRepository.findByBookingId(bookingId).stream()
-                .filter(p -> p.getStatus() == PaymentStatus.PENDING
-                        && p.getPaymentMethod() == PaymentMethod.MOMO
-                        && p.getPaymentType() == request.getPaymentType()
-                        && p.getPaymentUrl() != null
-                        && p.getAmount().equals(amount)
-                        && p.getCreatedAt() != null && p.getCreatedAt().isAfter(since))
-                .findFirst().orElse(null);
     }
 
     /**
@@ -505,7 +470,6 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         response.setBookingCode("BK-" + payment.getBookingId());
-        response.setSimulated(!(payment.getPaymentMethod() == PaymentMethod.MOMO && momoGateway.isLive()));
 
         return response;
     }

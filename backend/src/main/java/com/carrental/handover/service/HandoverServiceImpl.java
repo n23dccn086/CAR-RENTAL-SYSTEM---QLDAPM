@@ -379,9 +379,8 @@ public class HandoverServiceImpl implements HandoverService {
                     bookingCompletionService.complete(booking);
                 }
 
-                // Chỉ đơn đang giữ xe thực tế (RENTED) mới ngăn trả xe về AVAILABLE; đơn tương lai không khóa xe.
                 boolean hasOtherActive = bookingRepository.existsByCarIdAndStatusInAndIdNot(
-                        booking.getCarId(), List.of(BookingStatus.RENTED), booking.getId()
+                        booking.getCarId(), BookingRepository.HOLDING_CAR, booking.getId()
                 );
                 if (!hasOtherActive) {
                     Car car = carRepository.findById(booking.getCarId()).orElse(null);

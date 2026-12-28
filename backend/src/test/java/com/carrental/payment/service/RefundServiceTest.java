@@ -36,9 +36,6 @@ public class RefundServiceTest {
     private com.carrental.payment.repository.PaymentRepository paymentRepository;
 
     @Mock
-    private com.carrental.payment.gateway.MomoGateway momoGateway;
-
-    @Mock
     private com.carrental.user.repository.UserRepository userRepository;
 
     @InjectMocks
@@ -60,14 +57,11 @@ public class RefundServiceTest {
     }
 
     @Test
-    @DisplayName("Cổng thật: phải có mã giao dịch chuyển tiền mới duyệt được hoàn cọc")
-    public void testLiveGatewayRequiresTransferReference() {
+    @DisplayName("Duyệt hoàn cọc lưu mã giao dịch Admin gửi kèm")
+    public void testApproveStoresTransferReference() {
         Refund pending = Refund.builder().id(2L).paymentId(5L).bookingId(1L).amount(3_000_000L)
                 .status(PaymentStatus.PENDING).build();
-        when(momoGateway.isLive()).thenReturn(true);
         when(refundRepository.findById(2L)).thenReturn(Optional.of(pending));
-        assertThrows(BadRequestException.class, () -> refundService.approveRefund(2L, 999L, " "));
-
         when(paymentRepository.lockById(5L)).thenReturn(Optional.of(com.carrental.payment.entity.Payment.builder()
                 .id(5L).amount(3_000_000L).status(PaymentStatus.SUCCESS).build()));
         refundService.approveRefund(2L, 999L, " FT123 ");

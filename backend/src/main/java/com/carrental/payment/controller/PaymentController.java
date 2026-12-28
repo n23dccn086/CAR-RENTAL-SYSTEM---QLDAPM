@@ -12,10 +12,7 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,10 +27,6 @@ public class PaymentController {
 
     PaymentService paymentService;
     JwtService jwtService;
-
-    @NonFinal
-    @Value("${app.frontend-url:http://localhost:5173}")
-    String frontendUrl;
 
     // ===== CREATE =====
 
@@ -61,7 +54,6 @@ public class PaymentController {
         data.put("booking_id", response.getBookingId());
         data.put("amount", response.getAmount());
         data.put("status", response.getStatus());
-        data.put("simulated", response.getSimulated());
 
         return ApiResponse.success("Tạo giao dịch thành công. Vui lòng thanh toán.", data);
     }
@@ -146,25 +138,6 @@ public class PaymentController {
             paymentService.handleMomoCallback(callbackData);
         }
         return ApiResponse.success("OK");
-    }
-
-    /**
-     * MoMo chuyển trình duyệt của khách về đây (redirectUrl) kèm kết quả đã ký.
-     * Xử lý kết quả rồi đưa khách về trang kết quả của frontend. Cần thiết khi chạy localhost
-     * vì IPN của MoMo không gọi tới được.
-     * GET /api/v1/payments/callback/momo
-     */
-    @GetMapping("/callback/momo")
-    public ResponseEntity<Void> momoReturn(HttpServletRequest request) {
-        String target = frontendUrl + "/payment/result";
-        try {
-            PaymentResponse payment = paymentService.handleMomoCallback(request.getQueryString());
-            target += "?status=" + payment.getStatus() + "&booking=" + payment.getBookingId();
-        } catch (com.carrental.common.exception.AppException e) {
-            log.warn("Momo return rejected: {}", e.getMessage());
-            target += "?status=INVALID";
-        }
-        return ResponseEntity.status(302).location(java.net.URI.create(target)).build();
     }
 
     /**

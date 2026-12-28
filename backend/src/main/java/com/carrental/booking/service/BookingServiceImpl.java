@@ -117,8 +117,8 @@ public class BookingServiceImpl implements BookingService {
         Car car = carRepository.findById(request.getCarId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.CAR_NOT_FOUND));
 
-        // Xe đang được thuê (RENTED) vẫn nhận đặt cho khoảng ngày khác; tính trùng lịch ở bước kiểm tra ngày.
-        if (car.getStatus() != CarStatus.AVAILABLE && car.getStatus() != CarStatus.RENTED) {
+        if (car.getStatus() != CarStatus.AVAILABLE
+                || bookingRepository.existsByCarIdAndStatusIn(car.getId(), BookingRepository.HOLDING_CAR)) {
             throw new BadRequestException(ErrorCode.CAR_NOT_AVAILABLE);
         }
 
@@ -237,9 +237,11 @@ public class BookingServiceImpl implements BookingService {
         detail.setBookingId(savedBooking.getId());
         BookingDetail savedDetail = bookingDetailRepository.save(detail);
 
-        // KHÔNG khóa cả chiếc xe: lịch được giữ bằng chính đơn này (existsActiveBooking theo khoảng ngày).
-        // CarStatus.RENTED chỉ dùng khi xe thực sự đang ở chỗ khách (sau biên bản giao xe).
-        log.info("Booking created: id={}, total={}, driverId={}, car {}",
+        // Khóa xe: Đánh dấu đã được đặt để không còn hiển thị trên web
+        car.setStatus(CarStatus.RENTED);
+        carRepository.save(car);
+
+        log.info("Booking created: id={}, total={}, driverId={}, car {} -> RENTED",
                 savedBooking.getId(), totalPrice, driverId, car.getId());
 
         return buildResponse(savedBooking, savedDetail);
@@ -922,12 +924,12 @@ public class BookingServiceImpl implements BookingService {
                 .orElse(null);
     }
 
-    /** Trả xe về AVAILABLE nếu không còn đơn nào đang giữ xe thực tế (RENTED). */
+    /** Trả xe về AVAILABLE nếu không còn đơn nào đang giữ xe. */
     private void releaseCarIfNoActiveBookings(Long carId) {
         if (carId == null) return;
         boolean hasActive = bookingRepository.existsByCarIdAndStatusIn(
                 carId,
-                List.of(BookingStatus.RENTED)
+                BookingRepository.HOLDING_CAR
         );
         if (!hasActive) {
             carRepository.findById(carId).ifPresent(c -> {
@@ -1224,6 +1226,7 @@ public class BookingServiceImpl implements BookingService {
         booking.setCancelReason("Tự động hủy: " + reason);
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
+        releaseCarIfNoActiveBookings(booking.getCarId());
 
         try {
             notificationService.createNotification(booking.getCustomerId(), NotificationType.BOOKING_CANCELLED,

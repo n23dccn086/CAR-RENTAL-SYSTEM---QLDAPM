@@ -37,7 +37,6 @@ public class RefundServiceImpl implements RefundService {
     NotificationService notificationService;
     BookingRepository bookingRepository;
     PaymentRepository paymentRepository;
-    com.carrental.payment.gateway.MomoGateway momoGateway;
     com.carrental.user.repository.UserRepository userRepository;
 
     @Override
@@ -88,7 +87,7 @@ public class RefundServiceImpl implements RefundService {
             throw new BadRequestException(ErrorCode.PAYMENT_FAILED, "Refund đã xử lý");
         }
 
-        String reference = requireReference(transferReference, momoGateway.isLive());
+        String reference = requireReference(transferReference);
         lockOwnerIncome(bookingRepository, userRepository, refund.getBookingId());
 
         Payment payment = paymentRepository.lockById(refund.getPaymentId())
@@ -179,13 +178,9 @@ public class RefundServiceImpl implements RefundService {
                 .ifPresent(b -> users.lockById(b.getOwnerId()));
     }
 
-    /** Hệ thống không tự chuyển tiền: với cổng thật, Admin chuyển trước rồi nhập mã giao dịch để đối soát. */
-    static String requireReference(String transferReference, boolean live) {
+    /** Mã giao dịch hoàn tiền Admin gửi kèm; không có thì hệ thống tự sinh. */
+    static String requireReference(String transferReference) {
         String reference = transferReference == null ? "" : transferReference.trim();
-        if (reference.isEmpty() && live) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Vui lòng chuyển tiền cho khách rồi nhập mã giao dịch hoàn tiền");
-        }
         if (reference.length() > 100) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Mã giao dịch không quá 100 ký tự");
         }

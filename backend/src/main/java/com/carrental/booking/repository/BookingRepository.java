@@ -30,6 +30,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStatus(BookingStatus status);
 
+    /** Các trạng thái đang giữ xe: còn một đơn như vậy thì xe là RENTED và không nhận đơn khác. */
+    List<BookingStatus> HOLDING_CAR = List.of(
+            BookingStatus.PENDING, BookingStatus.PAID, BookingStatus.APPROVED, BookingStatus.RENTED);
+
     /**
      * Kiểm tra xe đã có booking trong khoảng thời gian chưa.
      * Trạng thái không tính: CANCELLED, COMPLETED.

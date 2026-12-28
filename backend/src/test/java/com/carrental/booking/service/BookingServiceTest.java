@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -160,6 +161,48 @@ public class BookingServiceTest {
         assertThrows(BadRequestException.class, () -> {
             bookingService.createBooking(customerId, request);
         }, "Ngày trả trước ngày nhận phải bị chặn");
+    }
+
+    @Test
+    @DisplayName("Xe đang có người đặt / đang thuê thì khách khác không đặt được, kể cả ngày không trùng")
+    public void testCreateBookingOnRentedCar() {
+        BookingRequest request = new BookingRequest();
+        request.setRentalMode(RentalMode.SELF_DRIVE);
+        request.setCarId(1L);
+        request.setStartDate(LocalDateTime.now().plusDays(30));
+        request.setEndDate(LocalDateTime.now().plusDays(32));
+        User customer = new User();
+        customer.setId(3L);
+        customer.setVerificationStatus(VerificationStatus.VERIFIED);
+        Car car = new Car();
+        car.setId(1L);
+        car.setOwnerId(2L);
+        car.setStatus(CarStatus.RENTED);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(customer));
+        when(carRepository.findById(1L)).thenReturn(Optional.of(car));
+        assertEquals(com.carrental.common.constant.ErrorCode.CAR_NOT_AVAILABLE,
+                assertThrows(BadRequestException.class, () -> bookingService.createBooking(3L, request)).getErrorCode());
+
+        car.setStatus(CarStatus.AVAILABLE);
+        when(bookingRepository.existsByCarIdAndStatusIn(1L, BookingRepository.HOLDING_CAR)).thenReturn(true);
+        assertEquals(com.carrental.common.constant.ErrorCode.CAR_NOT_AVAILABLE,
+                assertThrows(BadRequestException.class, () -> bookingService.createBooking(3L, request)).getErrorCode());
+    }
+
+    @Test
+    @DisplayName("Đơn chưa cọc bị tự hủy thì xe mở lại cho khách khác")
+    public void testAutoCancelUnpaidReleasesCar() {
+        Booking pending = new Booking();
+        pending.setId(103L);
+        pending.setCarId(1L);
+        pending.setStatus(BookingStatus.PENDING);
+        Car car = new Car();
+        car.setId(1L);
+        car.setStatus(CarStatus.RENTED);
+        when(bookingRepository.lockById(103L)).thenReturn(Optional.of(pending));
+        when(carRepository.findById(1L)).thenReturn(Optional.of(car));
+        bookingService.autoCancelUnpaidBooking(103L, "quá giờ nhận xe");
+        assertEquals(CarStatus.AVAILABLE, car.getStatus());
     }
 
     // ===== TEST 6: Chặn đặt xe trùng lịch chủ xe đã chặn =====

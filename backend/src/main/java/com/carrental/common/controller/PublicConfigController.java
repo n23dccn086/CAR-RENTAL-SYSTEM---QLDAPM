@@ -2,7 +2,6 @@ package com.carrental.common.controller;
 
 import com.carrental.admin.service.ConfigHelper;
 import com.carrental.common.dto.ApiResponse;
-import com.carrental.payment.gateway.MomoGateway;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -27,7 +26,6 @@ import java.util.Map;
 public class PublicConfigController {
 
     ConfigHelper configHelper;
-    MomoGateway momoGateway;
 
     /**
      * Lấy TẤT CẢ config public trong 1 request.
@@ -47,8 +45,6 @@ public class PublicConfigController {
         result.put("refund_4_to_24h_percent", configHelper.getRefund4To24hPercent().toPlainString());
         result.put("refund_before_4h_percent", configHelper.getRefundBefore4hPercent().toPlainString());
         result.put("refund_after_pickup_percent", configHelper.getRefundAfterPickupPercent().toPlainString());
-        // Nối cổng thật thì chỉ còn MoMo nhận được tiền; các phương thức khác chỉ để mô phỏng
-        result.put("payment_methods", momoGateway.isLive() ? "MOMO" : "MOMO,ZALOPAY,VNPAY,BANKING");
         return ApiResponse.success(result);
     }
 

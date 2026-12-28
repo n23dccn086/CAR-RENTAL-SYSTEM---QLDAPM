@@ -104,11 +104,16 @@ class DriverAssignmentRulesTest {
     @DisplayName("Chỉ đổi xe: tài xế đã nhận giữ nguyên lượt nhận, khách được báo")
     void swappingCarKeepsAcceptedDriver() {
         DriverAssignment accepted = existing(10L, AssignmentStatus.ACCEPTED);
-        when(carRepository.findById(5L)).thenReturn(Optional.of(car(5L, 1_000_000L, RentalMode.BOTH)));
-        when(carRepository.lockById(6L)).thenReturn(Optional.of(car(6L, 1_000_000L, RentalMode.BOTH)));
+        Car old = car(5L, 1_000_000L, RentalMode.BOTH);
+        old.setStatus(CarStatus.RENTED);
+        Car replacement = car(6L, 1_000_000L, RentalMode.BOTH);
+        when(carRepository.findById(5L)).thenReturn(Optional.of(old));
+        when(carRepository.lockById(6L)).thenReturn(Optional.of(replacement));
         assertSame(accepted, service.manualAssignDriver(2L, 10L, 1L, 6L));
         assertEquals(AssignmentStatus.ACCEPTED, accepted.getStatus());
         assertEquals(6L, booking.getCarId());
+        assertEquals(CarStatus.RENTED, replacement.getStatus());
+        assertEquals(CarStatus.AVAILABLE, old.getStatus());
         verify(driverTripService, never()).notifyCancelled(any(), any());
         verify(notificationService).createNotification(eq(3L), any(), any(), any(), eq(1L));
     }
