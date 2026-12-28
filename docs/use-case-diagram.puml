@@ -20,7 +20,7 @@ actor "Tài xế\n(Magic Link)" as Driver
 actor "Quản trị viên\n(Admin)" as Admin
 actor "AI Concierge" as AI <<system>>
 actor "Bộ lập lịch\n(Scheduler + Redis)" as Scheduler <<system>>
-actor "Cổng MoMo\n(sandbox / mock)" as MoMo <<external>>
+actor "Cổng MoMo\n(mock)" as MoMo <<external>>
 actor "Google Gemini" as Gemini <<external>>
 
 Guest <|-- Customer

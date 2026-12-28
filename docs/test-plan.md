@@ -146,7 +146,7 @@ Sau đợt hoàn thiện (28/11): thêm `TokenBlacklistServiceTest` (4 test) →
 | `auth/service/AuthServiceTest` | 4 | Sai mật khẩu, trùng SĐT, tài khoản bị khóa, cập nhật hồ sơ |
 | `booking/service/BookingCancelNoDriverTest` | 4 | Đơn có tài xế nhưng không còn tài xế: không hủy lại được ở `CANCELLED/COMPLETED/RETURNED/RENTED` (tham số hóa) |
 | `booking/service/BookingRefundNotificationTest` | 9 | Hủy/từ chối/tự hủy có/không cọc → có/không tạo refund và thông báo Admin |
-| `booking/service/BookingServiceTest` | 6 | Đặt xe khi chưa KYC, ngày không hợp lệ, trùng lịch chặn; hủy đơn đã hoàn thành/đã hủy; tự hủy đơn chủ xe chưa duyệt |
+| `booking/service/BookingServiceTest` | 8 | Đặt xe khi chưa KYC, ngày không hợp lệ, trùng lịch chặn, xe đang có người thuê; hủy đơn đã hoàn thành/đã hủy; tự hủy đơn chủ xe chưa duyệt |
 | `booking/service/PricingServiceTest` | 4 | Tiền cọc, tổng tiền, giá cuối tuần theo từng ngày, xe không có giá cuối tuần |
 | `common/security/TokenBlacklistServiceTest` *(mới)* | 4 | Thu hồi token lưu băm với TTL còn lại, bỏ qua token đã hết hạn, phát hiện token đã thu hồi, Redis lỗi thì fail-open |
 | `common/service/FileStorageImageTest` | 4 | Chặn giả đuôi, sai loại, file rỗng/quá lớn; nhận ảnh hợp lệ |
@@ -161,7 +161,7 @@ Sau đợt hoàn thiện (28/11): thêm `TokenBlacklistServiceTest` (4 test) →
 | `review/service/ReviewThreadReplyTest` | 6 | Hội thoại phản hồi nhiều lượt, chặn người ngoài, gộp phản hồi cũ và mới |
 | **Tổng** | **86** (82 ở mốc review + 4) | |
 
-Bổ sung ngày 28/12/2026 (22 lượt, tổng **108**): `MomoCallbackTest` (8), `MomoGatewayCreateTest` (5), `IncidentServiceTest` (6), `DriverPortalServiceTest` (2), `PricingServiceTest` thêm 1. Kết quả `mvnw package` ngày 28/12/2026 với PostgreSQL và Redis: **108/108 đạt**. `IncidentServiceTest` và `DriverPortalServiceTest` đã bỏ ngày 29/12/2026 cùng chức năng báo sự cố và cổng tài xế.
+Bổ sung ngày 28/12/2026 (22 lượt, tổng **108**): `MomoCallbackTest` (8), `MomoGatewayCreateTest` (5), `IncidentServiceTest` (6), `DriverPortalServiceTest` (2), `PricingServiceTest` thêm 1. Kết quả `mvnw package` ngày 28/12/2026 với PostgreSQL và Redis: **108/108 đạt**. `IncidentServiceTest`, `DriverPortalServiceTest` và `MomoGatewayCreateTest` đã bỏ ngày 29/12/2026 cùng chức năng báo sự cố, cổng tài xế và phần chuyển sang trang MoMo.
 
 Kết quả gần nhất có ghi nhận: theo `docs/bao-cao-review.md` mục 8, `mvnw test` cho **81/81 pass** (không tính `contextLoads` vì máy không chạy PostgreSQL) — con số này chưa gồm `TokenBlacklistServiceTest`. Cần chạy lại toàn bộ sau khi các thay đổi đang ở working tree được commit.
 

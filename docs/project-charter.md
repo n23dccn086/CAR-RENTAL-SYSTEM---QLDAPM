@@ -39,7 +39,7 @@ Dự án xây dựng một nền tảng trung gian (marketplace) giải quyết 
 1. Tài khoản: đăng ký, đăng nhập bằng số điện thoại, JWT, quên mật khẩu bằng OTP, hồ sơ, KYC 5 ảnh.
 2. Xe: CRUD, ảnh, giá ngày thường/cuối tuần, chặn lịch, duyệt xe, nhập Excel; chỉ xe 4/5/7 chỗ.
 3. Đặt xe: báo giá tự động, kiểm tra trùng lịch, thuê tự lái/có tài xế.
-4. Thanh toán: cọc 30% và quyết toán phần còn lại qua MoMo **sandbox / giả lập**; hoàn cọc có Admin duyệt.
+4. Thanh toán: cọc 30% và quyết toán phần còn lại qua MoMo **giả lập**; hoàn cọc có Admin duyệt.
 5. Giao nhận: biên bản PICKUP/RETURN điện tử, chữ ký trên màn hình, ảnh, phí trễ giờ, phí vượt km, phụ phí.
 6. Tài xế: CRUD, nhập Excel, phân công qua Magic Link (SMS giả lập), hạn 3 giờ, tự gán lại tối đa 5 lượt.
 7. Đánh giá: sao cho xe/chủ xe/tài xế, ẩn danh, hội thoại phản hồi khách ↔ chủ xe.
@@ -95,7 +95,7 @@ Mức đóng góp thực tế của từng thành viên cần được đối ch
 | Chủ xe đối tác (giả định) | Quản lý xe/tài xế, nhận đơn, bằng chứng giao nhận, rút doanh thu | Cao |
 | Tài xế (giả định) | Nhận chuyến đơn giản, không phải cài ứng dụng | Trung bình |
 | Quản trị viên sàn (giả định) | Kiểm soát chất lượng hồ sơ, xử lý tranh chấp, cấu hình phí | Cao |
-| Nhà cung cấp dịch vụ ngoài: Google (Gemini API), MoMo (sandbox) | Phụ thuộc kỹ thuật | Trung bình |
+| Nhà cung cấp dịch vụ ngoài: Google (Gemini API), MoMo (giả lập) | Phụ thuộc kỹ thuật | Trung bình |
 
 ## 7. Tóm tắt rủi ro
 
@@ -104,7 +104,7 @@ Mức đóng góp thực tế của từng thành viên cần được đối ch
 | R1 | Trễ tiến độ do phạm vi lớn so với thời gian môn học | Đã xảy ra | Cao | Lịch thực tế kéo dài ~8 tuần; ưu tiên UC lõi, các UC tài xế D04/D05 dừng ở mức đặc tả |
 | R2 | Tài liệu/báo cáo lệch với code (số endpoint, công nghệ không có thật) | Đã xảy ra | Cao | Review đối chiếu (`docs/bao-cao-review.md`), viết lại tài liệu theo code |
 | R3 | Lỗ hổng bảo mật ở luồng thanh toán và phân quyền | Đã xảy ra | Cao | Đã sửa trong đợt review: xác minh chữ ký MoMo, giới hạn `mock-success`, chỉ Admin được đánh dấu đã cọc/hoàn tiền thủ công, bảo vệ API phân công tài xế |
-| R4 | Phụ thuộc dịch vụ ngoài (Gemini, MoMo) | Trung bình | Trung bình | MoMo chạy sandbox + giả lập; AI service lỗi không ảnh hưởng luồng đặt xe |
+| R4 | Phụ thuộc dịch vụ ngoài (Gemini, MoMo) | Trung bình | Trung bình | MoMo chạy giả lập; AI service lỗi không ảnh hưởng luồng đặt xe |
 | R5 | Quy trình Git không đồng nhất (giai đoạn đầu commit thẳng lên `main`) | Đã xảy ra | Trung bình | Từ PR #4 chuyển sang làm việc qua nhánh + PR; ghi nhận làm bài học kinh nghiệm |
 | R6 | Thiếu kiểm thử tự động cho frontend | Cao | Trung bình | Có 10 bộ đặc tả kiểm thử thủ công; cần thực thi và ghi kết quả UAT |
 | R7 | Đăng xuất chưa thu hồi token | Đã xảy ra | Trung bình | Đã xử lý (28/11): blacklist bằng Redis (`TokenBlacklistService`) thu hồi cả access token và refresh token khi đăng xuất |

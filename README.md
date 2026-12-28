@@ -31,7 +31,7 @@
 
 **Car Rental System** là nền tảng kết nối trực tuyến giữa **Khách thuê xe**, **Chủ xe đối tác**, **Đội ngũ Tài xế** và **Ban Quản trị sàn (Admin)**:
 * Hỗ trợ 2 hình thức: **Thuê xe tự lái** và **Thuê xe có tài xế**.
-* Quy trình đặt cọc, thanh toán cọc qua cổng MoMo (môi trường sandbox / giả lập), xét duyệt đơn hàng, xác minh danh tính giấy tờ GPLX/CCCD.
+* Quy trình đặt cọc, thanh toán cọc qua cổng MoMo (giả lập), xét duyệt đơn hàng, xác minh danh tính giấy tờ GPLX/CCCD.
 * Quy trình giao - nhận xe chặt chẽ với **Biên bản bàn giao điện tử (Handover Record)**, chụp ảnh hiện trạng xe và ký chữ ký số trên màn hình cảm ứng / chuột.
 * Cơ chế tự động tính **Phí trả muộn (Late Fee)** và **Phí vượt giới hạn quãng đường (Km Overage Fee)** đa bậc theo ngày/dòng xe.
 * Cơ chế khiếu nại, giải trình và **xét duyệt hoàn tiền cọc linh hoạt** cho khách hàng khi hủy chuyến.

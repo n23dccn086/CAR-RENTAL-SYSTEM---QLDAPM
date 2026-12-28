@@ -57,7 +57,6 @@ Code chính: `BookingServiceImpl.createBooking`, `PaymentServiceImpl.createPayme
 | Trước khi sửa | Sau khi sửa |
 |---|---|
 | Khách có thể gửi loại thanh toán `FULL` với số tiền tự đặt, hệ thống tự tạo yêu cầu hoàn đúng số đó | Chỉ nhận `DEPOSIT` và `REMAINING`; số tiền luôn do server tính từ đơn |
-| Đã nối MoMo thật vẫn xác nhận giả lập được bằng ZaloPay, VNPAY, thẻ | Khi MoMo thật bật, chỉ còn MoMo và không xác nhận giả lập được |
 | Trả cọc được sau giờ nhận xe | Chặn. Nếu tiền MoMo về trễ thì đóng đơn và tạo yêu cầu hoàn toàn bộ |
 | Khách trả cọc hai lần thì lúc hủy báo lỗi 500 | Khoản trả thừa tự thành yêu cầu hoàn riêng, không ảnh hưởng khoản cọc chính |
 | Admin ghi cọc tay thì chủ xe không được báo, đơn bị tự hủy sau 4 giờ | Chủ xe nhận thông báo như khi khách trả qua cổng |
@@ -132,7 +131,6 @@ Những gì đã đổi:
 - **Không hoàn quá số đã trả.** Mọi đường hoàn (khách hủy, chủ xe từ chối, Admin hoàn tay) đều trừ các yêu cầu đang chờ và đã hoàn.
 - **Bấm hủy nhiều lần cùng lúc chỉ tạo một khoản hoàn**, vì đơn được khóa trong lúc xử lý.
 - **Không hoàn cọc khi đơn còn hiệu lực**, phải hủy đơn trước.
-- Khi MoMo thật bật, Admin phải nhập mã giao dịch chuyển khoản mới duyệt được.
 
 ## 4. Luồng rút tiền của chủ xe
 
@@ -348,5 +346,6 @@ Các class mới, tách ra để nhiều luồng dùng chung một quy tắc:
 - **Cọc khách mất khi hủy muộn đang không thuộc về ai.** Ví dụ khách cọc 1.000.000đ, hủy trước 2 giờ, được hoàn 500.000đ. 500.000đ còn lại không vào số dư chủ xe và cũng không vào doanh thu sàn. Code đang đúng với SRS (FR-OW-02 chỉ tính đơn `COMPLETED`), nên nhóm cần chốt chính sách trước khi sửa.
 - **Xe chuyển hình thức thuê (V41):** hệ thống không phân biệt được xe nhập từ Excel với xe chủ cố ý chọn chỉ tự lái mà để phí mặc định. Chủ xe nên xem lại; form sửa xe đã có ô chọn.
 - **Sửa hồ sơ tài xế:** chủ xe không sửa được hồ sơ tài xế đang hoạt động khi còn đơn chưa xong, vì sửa là phải duyệt lại.
-- **MoMo thật chưa được thử.** Khi bật, Admin phải tự chuyển tiền hoàn cho khách rồi nhập mã giao dịch.
+- **Thanh toán chạy giả lập** như luồng cũ. Phần chuyển khách sang trang MoMo đã gỡ ngày 29/12/2026, nên các lỗi về "MoMo thật" ở mục nhật ký bên trên không còn áp dụng.
+- **Xe đang có người đặt hoặc đang thuê thì khách khác không đặt được**, kể cả ngày không trùng. Quy tắc này được trả về như luồng cũ ngày 29/12/2026.
 - **Chatbot:** phí trả muộn và phí vượt km trong prompt và tài liệu tra cứu đã khớp với mức mặc định trong code nhưng vẫn ghi cứng. Nếu Admin đổi các mức này thì phải sửa tay, rồi gọi `POST /ai/rag/reindex` để chatbot nạp lại tài liệu.

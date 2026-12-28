@@ -154,7 +154,7 @@ Toàn bộ thay đổi đang ở working tree (**chưa commit**). Unit test back
 
 | # | Vấn đề | Trạng thái | Cách xử lý |
 |---|---|---|---|
-| 1 | Xe bị khóa toàn cục khi có 1 đơn (đặt cả lúc tạo đơn PENDING) | ✅ | Tính trống lịch theo khoảng ngày; `RENTED` chỉ khi biên bản giao xe đã ký; tìm kiếm không còn ẩn xe có đơn tương lai (`CarRepository`, `BookingServiceImpl`, `PaymentServiceImpl`, `HandoverServiceImpl`, UI CarDetail/Booking/CarCard) |
+| 1 | Xe bị khóa toàn cục khi có 1 đơn (đặt cả lúc tạo đơn PENDING) | ✅ | Tính trống lịch theo khoảng ngày; `RENTED` chỉ khi biên bản giao xe đã ký; tìm kiếm không còn ẩn xe có đơn tương lai (`CarRepository`, `BookingServiceImpl`, `PaymentServiceImpl`, `HandoverServiceImpl`, UI CarDetail/Booking/CarCard). **Đã trả về luồng cũ ngày 29/12/2026**: xe có đơn đang giữ thì là `RENTED`, ẩn khỏi tìm kiếm và không nhận đơn khác |
 | 2 | Đăng xuất không thu hồi token | ✅ | `TokenBlacklistService` (Redis, SHA-256, TTL), kiểm tra ở `JwtAuthFilter` và `/auth/refresh`; frontend gửi kèm refresh token khi logout. `TokenBlacklistServiceTest` |
 | 3 | Profile `prod` thiếu bean `NotificationSender` | ✅ | Bỏ `@Profile("!prod")` |
 | 4 | Upload dir hard-code | ✅ | `FileStorageService`, `FileController`, `WebMvcConfig` đọc `app.upload-dir` |

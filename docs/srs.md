@@ -40,7 +40,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 ### 1.4 Tài liệu liên quan
 - `docs/database-schema.sql`, `docs/erd.puml` — lược đồ CSDL 25 bảng.
 - `docs/use-case-diagram.puml` — sơ đồ use case.
-- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 175 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
+- `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 174 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
 - `docs/frontend-verification/*.md` — 10 bộ kịch bản kiểm thử giao diện.
 - `ai-service/data/documents/*.md` — 13 tài liệu tri thức của AI.
 
@@ -71,7 +71,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 | **Quản trị viên (Admin)** | Tài khoản `ADMIN`. Duyệt hồ sơ, giải quyết tranh chấp/hoàn cọc, cấu hình phí, dashboard, quản lý người dùng | Web + JWT |
 | **AI Concierge** | Tác nhân hệ thống (FastAPI). Giải mã vai trò từ JWT, truy xuất RAG, gọi API backend bằng chính JWT của người dùng | Widget chat trên mọi trang |
 | **Bộ lập lịch (Scheduler)** | Tác nhân hệ thống: các tác vụ `@Scheduled` + hàng đợi Redis (tự hủy đơn, hết hạn phân công, hạn tranh chấp) | Nội bộ backend |
-| **Cổng thanh toán MoMo** | Tác nhân ngoài, chạy **sandbox**; luồng demo dùng `POST /payments/{id}/mock-success` | — |
+| **Cổng thanh toán MoMo** | Tác nhân ngoài, chạy **giả lập** qua `POST /payments/{id}/mock-success` | — |
 
 ### 2.3 Vòng đời đơn thuê
 
@@ -117,7 +117,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 
 | Mã | Yêu cầu | UC |
 |---|---|---|
-| FR-BK-01 | Tạo đơn: kiểm tra KYC (tự lái), xe `AVAILABLE` hoặc `RENTED`, chủ xe không tự thuê xe mình, ngày trả sau ngày nhận, **không trùng đơn đang hiệu lực**, **không trùng lịch chủ xe đã chặn** (kiểm tra ở server, khóa dòng xe nên các yêu cầu đồng thời chỉ một đơn được nhận) | C06 |
+| FR-BK-01 | Tạo đơn: kiểm tra KYC (tự lái), xe `AVAILABLE` (xe đang có người đặt hoặc đang thuê bị từ chối), chủ xe không tự thuê xe mình, ngày trả sau ngày nhận, **không trùng đơn đang hiệu lực**, **không trùng lịch chủ xe đã chặn** (kiểm tra ở server, khóa dòng xe nên các yêu cầu đồng thời chỉ một đơn được nhận) | C06 |
 | FR-BK-02 | Báo giá tự động: số ngày = làm tròn lên theo khối 24h (tối thiểu 1); tiền thuê cộng **giá từng ngày** (T7/CN dùng giá cuối tuần nếu có); cộng phí giao xe, bảo hiểm `insurance_fee_per_day` (100.000đ/ngày, nếu chọn), phí tài xế `driver_fee_per_day` (500.000đ/ngày, nếu thuê có tài xế); cọc = 30% tổng | C06 |
 | FR-BK-03 | Thuê có tài xế: hệ thống chỉ nhận đơn khi chủ xe còn tài xế `ACTIVE/BUSY` rảnh lịch; khách có thể chọn tài xế hoặc để hệ thống chọn ngẫu nhiên tài xế rảnh | C06 |
 | FR-BK-04 | Khách xem danh sách và chi tiết đơn của mình; chủ xe xem đơn của các xe mình | C08, O05 |
@@ -130,7 +130,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | Mã | Yêu cầu | UC |
 |---|---|---|
 | FR-PAY-01 | Tạo thanh toán `DEPOSIT` khi đơn `PENDING`, `REMAINING` khi đơn `RETURNED`; **server tự tính số tiền** từ đơn, từ chối nếu client gửi sai | C07, C16 |
-| FR-PAY-02 | Có khóa MoMo thật hoặc sandbox: backend tạo giao dịch, chuyển khách sang trang MoMo, chỉ ghi nhận khi thông báo của MoMo đúng chữ ký HMAC-SHA256 và đúng số tiền. Với credential DEMO: giao dịch đi qua `POST /payments/{id}/mock-success` (chỉ chủ payment hoặc Admin). ZaloPay, VNPay, thẻ ngân hàng luôn là giả lập | C07, C16 |
+| FR-PAY-02 | Thanh toán chạy giả lập: khách chọn MoMo, ZaloPay, VNPay hoặc thẻ ngân hàng, giao dịch được xác nhận qua `POST /payments/{id}/mock-success` (chỉ chủ payment hoặc Admin). Callback MoMo chỉ được nhận khi đúng chữ ký HMAC-SHA256 và đúng số tiền; với credential DEMO thì mọi callback bị từ chối | C07, C16 |
 | FR-PAY-03 | Cọc thành công: đơn → `PAID`, đưa vào hàng đợi tự hủy 4h, thông báo chủ xe. Quyết toán thành công: đơn → `COMPLETED` | C07, C16 |
 | FR-PAY-04 | Yêu cầu hoàn tiền (`refunds`) ở trạng thái `PENDING`; Admin duyệt (`SUCCESS`) hoặc từ chối (`CANCELLED`). Hoàn tiền thủ công `POST /payments/{id}/refund` và đánh dấu đã cọc `PUT /bookings/{id}/paid` chỉ dành cho Admin | AD02 |
 
@@ -229,7 +229,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-C04 | Tìm kiếm xe | Khách vãng lai, Khách hàng | Hoàn thiện | `GET /cars`, `/cars/search`, `/cars/available`; `SearchPage.jsx` |
 | UC-C05 | Xem chi tiết xe | Khách vãng lai, Khách hàng | Hoàn thiện | `GET /cars/{id}`, `/cars/{id}/reviews`, `/cars/{id}/images`; `CarDetailPage.jsx` |
 | UC-C06 | Đặt xe & báo giá | Khách hàng | Hoàn thiện | `POST /bookings`; `PricingService`; `BookingPage.jsx` |
-| UC-C07 | Thanh toán cọc | Khách hàng, MoMo | Hoàn thiện (MoMo sandbox / giả lập) | `POST /payments`, `POST /payments/callback/momo`, `/payments/{id}/mock-success`; `MomoGateway`; `PaymentPage.jsx`, `PaymentResultPage.jsx`; `MomoCallbackTest`, `MomoGatewayCreateTest` |
+| UC-C07 | Thanh toán cọc | Khách hàng, MoMo | Hoàn thiện (giả lập) | `POST /payments`, `POST /payments/callback/momo`, `/payments/{id}/mock-success`; `MomoGateway`; `PaymentPage.jsx`; `MomoCallbackTest`, `MomoGatewaySignatureTest` |
 | UC-C08 | Quản lý đơn thuê | Khách hàng | Hoàn thiện | `GET /bookings/my`, `/bookings/{id}`; `MyBookingsPage.jsx`, `BookingDetailPage.jsx` |
 | UC-C09 | Ký biên bản bàn giao số | Khách hàng | Hoàn thiện | `GET /handovers/booking/{id}`, `POST /handovers/{id}/sign`; `HandoverPage.jsx`, `SignatureCanvas.jsx` |
 | UC-C10 | Đánh giá sau chuyến (CSAT) | Khách hàng | Hoàn thiện | `POST /reviews`; `ReviewPage.jsx` |
@@ -238,7 +238,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-C13 | Tính phí vượt km | Hệ thống (khi lập biên bản RETURN) | Hoàn thiện | `HandoverServiceImpl.calculateKmOverage`; `HandoverKmOverageTest` |
 | UC-C14 | Quên mật khẩu bằng OTP | Người dùng (Khách/Chủ xe/Admin) | Hoàn thiện (SMS giả lập) | `POST /auth/forgot-password`, `/auth/reset-password`; `OtpServiceImpl`; `ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx` |
 | UC-C15 | Cập nhật hồ sơ & đổi mật khẩu | Người dùng đã đăng nhập | Hoàn thiện | `GET/PUT /auth/me`, `/users/me`, `POST /auth/change-password`; `ProfilePage.jsx` |
-| UC-C16 | Thanh toán quyết toán phần còn lại | Khách hàng, MoMo | Hoàn thiện (MoMo sandbox / giả lập) | `POST /payments` (`paymentType=REMAINING`), dùng chung luồng MoMo với C07; `PaymentFinalPage.jsx`, `PaymentResultPage.jsx` |
+| UC-C16 | Thanh toán quyết toán phần còn lại | Khách hàng, MoMo | Hoàn thiện (giả lập) | `POST /payments` (`paymentType=REMAINING`), dùng chung luồng MoMo với C07; `PaymentFinalPage.jsx` |
 | UC-C17 | Khiếu nại / phản tố tranh chấp (phía khách) | Khách hàng | Hoàn thiện | `POST /disputes`, `PUT /disputes/{id}/accept|counter-evidence|submit-review|submit-evidence`, `GET /disputes/my|against-me`; `DisputesPage.jsx` |
 | UC-C18 | Trả lời phản hồi đánh giá | Khách hàng | Hoàn thiện | `POST /reviews/{id}/customer-reply`, `/reviews/{id}/replies`; `ReviewThread.jsx` (route `/my-reviews/:reviewId`) |
 | UC-C19 | Trung tâm thông báo | Khách hàng, Chủ xe, Admin | Hoàn thiện | `NotificationController` (7 endpoint); `NotificationsPage.jsx`; polling 30s ở `WheelNav.jsx` |
@@ -306,7 +306,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 
 So với báo cáo cũ: UC-D03 chuyển từ MVP lên Hoàn thiện (luồng nhận/từ chối, hạn 3h, tự gán lại đã chạy đầy đủ); UC-AI01 chuyển từ Hoàn thiện xuống MVP (chưa lọc xe theo nhu cầu); UC-O04 chuyển từ MVP lên Hoàn thiện sau khi bổ sung giao diện giá cuối tuần và lịch chặn (28/11).
 
-Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lên Hoàn thiện; UC-D04, D05 chuyển từ Chỉ đặc tả lên Hoàn thiện. Thanh toán chưa chạy với tài khoản MoMo thật (cần hợp đồng đối tác), xem mục 7.2.
+Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lên Hoàn thiện; UC-D04, D05 chuyển từ Chỉ đặc tả lên Hoàn thiện. Thanh toán chạy giả lập, chưa nối cổng thật, xem mục 7.2.
 
 Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao diện, UC-O03 và UC-O04 trở lại mức MVP (chỉ qua API); gỡ chức năng báo sự cố, UC-D04 trở lại mức Chỉ đặc tả; gỡ lịch chạy và thu nhập của tài xế, UC-D02 trở lại mức MVP, UC-D05 trở lại mức Chỉ đặc tả.
 
@@ -315,7 +315,7 @@ Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao
 **UC-C06 — Đặt xe & báo giá**
 - Tiền điều kiện: đã đăng nhập; thuê tự lái thì tài khoản `VERIFIED`.
 - Luồng chính: (1) khách chọn xe, ngày giờ nhận/trả, hình thức thuê, địa chỉ, bảo hiểm, giao xe; (2) frontend xem trước giá (khớp thuật toán backend); (3) gửi `POST /bookings`; (4) hệ thống kiểm tra FR-BK-01, tính giá FR-BK-02, tạo đơn `PENDING`; (5) chuyển sang trang thanh toán cọc.
-- Luồng thay thế: trùng lịch đơn khác hoặc lịch chủ xe chặn → `BOOKING_ALREADY_EXISTS`; không còn tài xế rảnh → báo lỗi gợi ý đổi thời gian hoặc thuê tự lái.
+- Luồng thay thế: xe đang có người đặt hoặc đang thuê → `CAR_NOT_AVAILABLE`; trùng lịch đơn khác hoặc lịch chủ xe chặn → `BOOKING_ALREADY_EXISTS`; không còn tài xế rảnh → báo lỗi gợi ý đổi thời gian hoặc thuê tự lái.
 - Hậu điều kiện: đơn giữ lịch xe tối đa 12 giờ chờ cọc.
 
 **UC-C11 — Hủy đơn & hoàn cọc**
@@ -344,7 +344,7 @@ Cập nhật 29/12/2026: bỏ mục giấy tờ xe và chặn lịch khỏi giao
 | BR-06 | **Phí trả trễ** (so với giờ trả dự kiến): < 15 phút miễn phí; 15–60 phút = `default_late_fee_per_hour` (**100.000đ**); 1–4 giờ = **½ đơn giá ngày**; 4–24 giờ = **1 đơn giá ngày**; mỗi **24 giờ trọn** = **120% đơn giá ngày**, phần lẻ tính lại theo bảng trên. Đơn giá ngày lấy theo ngày nhận xe (giá cuối tuần nếu nhận T7/CN) | `HandoverServiceImpl.calculateLateFee` |
 | BR-07 | **Phí vượt km**: định mức `default_km_per_day` = **300 km/ngày** × số ngày (mọi loại xe). Km vượt: 50 km đầu × **5.000đ**; 50 km tiếp theo × **8.000đ**; phần trên 100 km × **12.000đ**/km. Giới hạn chống nhập nhầm: km vượt ≤ min(`max_total_km_overage` = 2.000, `max_km_overage_per_day` = 500 × số ngày) — hai giá trị này là mặc định trong code, chưa được seed vào CSDL. Ví dụ: thuê 1 ngày, chạy 400 km → vượt 100 km → 50×5.000 + 50×8.000 = **650.000đ** | `HandoverServiceImpl.calculateKmOverage`, `ConfigHelper`, V23 |
 | BR-08 | Xe chỉ **4, 5 hoặc 7 chỗ** (API, form và import Excel) | `CarRequest`, `ExcelImportService` |
-| BR-09 | Không đặt được xe trùng đơn đang hiệu lực (mọi trạng thái trừ `CANCELLED`, `COMPLETED`) hoặc trùng lịch chủ xe chặn | `BookingRepository.existsActiveBooking`, `CarBlockedDateRepository` |
+| BR-09 | Xe có đơn `PENDING`, `PAID`, `APPROVED` hoặc `RENTED` thì chuyển sang `RENTED`, ẩn khỏi tìm kiếm và không nhận đơn khác. Không đặt được xe trùng đơn đang hiệu lực (mọi trạng thái trừ `CANCELLED`, `COMPLETED`) hoặc trùng lịch chủ xe chặn | `BookingRepository.existsActiveBooking`, `CarBlockedDateRepository` |
 | BR-10 | **Phân công tài xế**: hạn phản hồi **3 giờ**; tối đa **5 lượt**/đơn; quá hạn tự gán tài xế rảnh kế tiếp (quét mỗi phút) | `DriverAssignmentServiceImpl`, `AssignmentScheduler` |
 | BR-11 | **Tranh chấp**: chỉ cho đơn `COMPLETED`; 9 trạng thái `PENDING`, `COUNTER_FILED`, `WAITING_EVIDENCE`, `READY_TO_FINALIZE`, `APPROVED_RAISER`, `APPROVED_AGAINST`, `ACCEPTED`, `RESOLVED`, `CLOSED`; hạn phản tố **48 giờ** (quá hạn → `ACCEPTED`); hạn bổ sung bằng chứng **24 giờ** (quá hạn → `PENDING`); quét 5 phút/lần | `DisputeServiceImpl`, `AdminDisputeServiceImpl`, `DisputeDeadlineScheduler` |
 | BR-12 | **Đánh giá**: chỉ đơn `COMPLETED`, 1 đánh giá/đơn, sao 1–5; khách chỉ trả lời sau khi chủ xe đã phản hồi | `ReviewServiceImpl` |
@@ -389,7 +389,7 @@ Ghi chú: `V38__add_fee_configs.sql` thêm config `insurance_fee_per_day` = 1000
 - SMS (OTP, Magic Link) chỉ có `MockNotificationSender` in ra console ở mọi profile; tích hợp nhà mạng thật cần thêm một bean `NotificationSender` khác.
 
 ### 7.2 Ngoài phạm vi (phiên bản hiện tại)
-1. Thanh toán bằng tiền thật: MoMo mới nối tới sandbox, ZaloPay, VNPay và thẻ ngân hàng là giả lập; hoàn tiền tự động qua cổng.
+1. Thanh toán bằng tiền thật: MoMo, ZaloPay, VNPay và thẻ ngân hàng đều là giả lập; hoàn tiền tự động qua cổng.
 2. SMS thật, email, thông báo đẩy thời gian thực (WebSocket) — hiện thông báo in-app polling 30 giây, SMS in ra console.
 3. Lưu trữ đám mây (Cloudinary/S3) — hiện lưu đĩa server.
 4. Xuất báo cáo Excel — chỉ có nhập.

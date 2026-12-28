@@ -35,7 +35,7 @@ Các biến trong `backend/.env` (backend tự nạp file này khi khởi độn
 | Redis | `HOST_REDIS`, `PORT_REDIS`, `PASSWORD_REDIS`, `DB_REDIS` | localhost, 6379, (trống), 0 | Hàng đợi tự hủy đơn + blacklist JWT |
 | Server | `SERVER_PORT`, `SERVER_SERVLET_CONTEXT_PATH` | 8080, `/api/v1` | |
 | JWT | `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | (khóa demo), 3600000 (1 giờ), 604800000 (7 ngày) | Đổi `JWT_SECRET` khi triển khai thật |
-| MoMo | `PAYMENT_MOMO_PARTNER_CODE`, `..._ACCESS_KEY`, `..._SECRET_KEY`, `..._ENDPOINT`, `..._RETURN_URL`, `..._NOTIFY_URL` | DEMO, sandbox | Với credential DEMO, thanh toán đi qua nút giả lập |
+| MoMo | `PAYMENT_MOMO_PARTNER_CODE`, `..._ACCESS_KEY`, `..._SECRET_KEY`, `..._ENDPOINT`, `..._RETURN_URL`, `..._NOTIFY_URL` | DEMO | Thanh toán chạy giả lập |
 | File | `APP_UPLOAD_DIR` | `uploads` | Nơi lưu ảnh xe, giấy tờ, chữ ký |
 | Frontend | `FRONTEND_URL` | `http://localhost:5173` | Dùng để dựng Magic Link gửi tài xế |
 
@@ -117,10 +117,10 @@ Thanh điều hướng (menu bánh xe) hiển thị chức năng theo vai trò �
 3. Thuê có tài xế: chọn tài xế hoặc để hệ thống tự chọn tài xế rảnh.
 4. Xác nhận → đơn ở trạng thái **Chờ cọc**. Đơn giữ lịch xe **tối đa 12 giờ**; quá hạn chưa cọc sẽ tự hủy.
 
-Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ngày chủ xe đã chặn.
+Lưu ý: không đặt được nếu xe đang có người đặt hoặc đang thuê, trùng lịch đơn khác hoặc trùng ngày chủ xe đã chặn.
 
 **5. Thanh toán cọc** — `/payment/:bookingId`
-- Chọn cổng và bấm thanh toán. Với MoMo đã cấu hình khóa, trình duyệt chuyển sang trang MoMo rồi quay về trang kết quả. Với credential DEMO hoặc các cổng khác, giao dịch được **giả lập thành công** (không trừ tiền thật).
+- Chọn cổng và bấm thanh toán. Giao dịch được **giả lập thành công** (không trừ tiền thật).
 - Đơn chuyển **Đã cọc**, chủ xe nhận thông báo. Chủ xe có **4 giờ** để duyệt; quá hạn, đơn tự hủy và bạn được hoàn **100%** cọc.
 
 **6. Theo dõi đơn** — `/my-bookings`, chi tiết `/bookings/:id`
@@ -214,7 +214,7 @@ Trợ lý AI với vai trò Admin có thể trả lời các câu hỏi thống 
 ---
 
 ## Phần C — Giới hạn của phiên bản hiện tại
-- MoMo mới chạy với sandbox hoặc giả lập, các cổng khác là giả lập; không có hoàn tiền tự động qua cổng.
+- MoMo và các cổng khác đều là giả lập; không có hoàn tiền tự động qua cổng.
 - SMS là giả lập (console); không có email, không có thông báo đẩy thời gian thực (thông báo cập nhật 30 giây/lần).
 - File lưu trên ổ đĩa máy chủ.
 - Giá có tài xế riêng cho từng xe chưa có ô nhập trên giao diện (chỉ qua API); giá ngày lễ chưa được áp dụng khi tính tiền.
