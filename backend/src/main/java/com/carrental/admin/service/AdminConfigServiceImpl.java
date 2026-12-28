@@ -49,6 +49,7 @@ public class AdminConfigServiceImpl implements AdminConfigService {
         if (value == null || value.isBlank()) {
             throw new BadRequestException(ErrorCode.CONFIG_INVALID_VALUE);
         }
+        requireValidNumber(key, value, c.getConfigType());
 
         c.setConfigValue(value);
         c.setUpdatedBy(adminId);
@@ -69,6 +70,8 @@ public class AdminConfigServiceImpl implements AdminConfigService {
             throw new BadRequestException(ErrorCode.CONFIG_INVALID_VALUE, "Key đã tồn tại");
         }
 
+        requireValidNumber(key, value, type);
+
         PlatformConfig c = PlatformConfig.builder()
                 .configKey(key)
                 .configValue(value)
@@ -83,5 +86,27 @@ public class AdminConfigServiceImpl implements AdminConfigService {
         configHelper.clearCache();
 
         return configMapper.toResponse(saved);
+    }
+
+    /** Hoa hồng, tỷ lệ cọc và tỷ lệ hoàn nằm trong 0-100; các cấu hình số khác không được âm. */
+    private static void requireValidNumber(String key, String value, String type) {
+        boolean percent = "commission_rate".equals(key) || key.endsWith("_percent");
+        if (!percent && !"NUMBER".equalsIgnoreCase(type)) {
+            return;
+        }
+        java.math.BigDecimal number;
+        try {
+            number = new java.math.BigDecimal(value == null ? "" : value.trim());
+        } catch (NumberFormatException e) {
+            throw new BadRequestException(ErrorCode.CONFIG_INVALID_VALUE, "Giá trị phải là số");
+        }
+        if ("default_deposit_percent".equals(key) && number.signum() == 0) {
+            throw new BadRequestException(ErrorCode.CONFIG_INVALID_VALUE,
+                    "Tỷ lệ cọc phải lớn hơn 0: đơn chỉ được xác nhận khi khách trả cọc");
+        }
+        if (number.signum() < 0 || (percent && number.compareTo(new java.math.BigDecimal("100")) > 0)) {
+            throw new BadRequestException(ErrorCode.CONFIG_INVALID_VALUE,
+                    percent ? "Tỷ lệ phải từ 0 đến 100" : "Giá trị không được âm");
+        }
     }
 }

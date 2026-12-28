@@ -164,7 +164,8 @@ public class ExcelImportService {
                 .deliveryFee(100000L)
                 .cleaningFee(0L)
                 .deliveryRadius(20)
-                .rentalMode(RentalMode.SELF_DRIVE)
+                // File mẫu không có cột hình thức thuê: nhận cả hai, giống mặc định của form đăng xe
+                .rentalMode(RentalMode.BOTH)
                 .build();
     }
 

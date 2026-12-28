@@ -58,7 +58,7 @@ public class Withdrawal {
     @Builder.Default
     String status = "PENDING";  // PENDING, APPROVED, PROCESSING, COMPLETED, REJECTED
 
-    @Column(name = "reject_reason", length = 255)
+    @Column(name = "reject_reason", columnDefinition = "TEXT")
     String rejectReason;
 
     @Column(name = "processed_by")

@@ -17,6 +17,9 @@ public interface HandoverService {
 
     HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl, Integer revision);
 
+    /** Admin hủy biên bản chưa ký đủ khi một bên từ chối ký, để lập lại hoặc chuyển trạng thái đơn bằng tay. */
+    HandoverResponse voidHandover(Long id, Long adminId, String reason);
+
     // ===== CONTRACT MODULE 6: HANDOVER =====
     java.util.Map<String, Object> createPickupHandover(
             Long userId,

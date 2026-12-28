@@ -60,6 +60,8 @@ public class HandoverServiceImpl implements HandoverService {
     ConfigHelper configHelper;
     com.carrental.common.service.FileStorageService fileStorageService;
     DriverAssignmentRepository driverAssignmentRepository;
+    com.carrental.booking.service.BookingCompletionService bookingCompletionService;
+    com.carrental.booking.repository.BookingDetailRepository bookingDetailRepository;
 
     private static final long FREE_MINUTES = 15L;
     private static final long HOURLY_THRESHOLD = 60L;
@@ -87,7 +89,7 @@ public class HandoverServiceImpl implements HandoverService {
                 && booking.getDriverId().equals(latest.getDriverId());
         if (!accepted) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Không thể tạo biên bản: tài xế chưa xác nhận nhận đơn này.");
+                    "Không thể lập hoặc ký biên bản: tài xế chưa xác nhận nhận đơn này.");
         }
     }
 
@@ -117,8 +119,8 @@ public class HandoverServiceImpl implements HandoverService {
 
         ensureDriverAccepted(booking);
 
-        String type = request.getHandoverType();
-        if ("PICKUP".equalsIgnoreCase(type)) {
+        String type = request.getHandoverType() == null ? "" : request.getHandoverType().trim().toUpperCase(java.util.Locale.ROOT);
+        if ("PICKUP".equals(type)) {
             if (booking.getStatus() != BookingStatus.APPROVED) {
                 throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
                         "Chỉ tạo biên bản giao xe khi đơn ở trạng thái APPROVED");
@@ -200,7 +202,7 @@ public class HandoverServiceImpl implements HandoverService {
     @Override
     @Transactional
     public HandoverResponse updateHandover(Long id, Long userId, HandoverRequest request) {
-        handoverRepository.lockById(id);
+        lockHandover(id);
         HandoverRecord record = getEntityById(id);
         Booking booking = bookingRepository.findById(record.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
@@ -217,9 +219,6 @@ public class HandoverServiceImpl implements HandoverService {
         }
         if (request.getRevision() == null || request.getRevision() != record.getRevision()) {
             throw new BadRequestException(ErrorCode.HANDOVER_REVISION_MISMATCH);
-        }
-        if (request.getExtraFees() != null && request.getExtraFees().signum() < 0) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Phí phát sinh phải từ 0 đồng.");
         }
 
         applyHandoverDetails(record, booking, request);
@@ -241,6 +240,12 @@ public class HandoverServiceImpl implements HandoverService {
                     || ("RETURN".equals(record.getHandoverType()) && booking.getStatus() == BookingStatus.RENTED));
     }
 
+    private static void validateExtraFees(BigDecimal extraFees) {
+        if (extraFees != null && extraFees.signum() < 0) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Phí phát sinh phải từ 0 đồng.");
+        }
+    }
+
     private void applyHandoverDetails(HandoverRecord record, Booking booking, HandoverRequest request) {
         if (request.getKmReading() == null || request.getKmReading() < 0) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Số km không hợp lệ");
@@ -248,6 +253,7 @@ public class HandoverServiceImpl implements HandoverService {
         if (request.getFuelLevel() != null && (request.getFuelLevel() < 0 || request.getFuelLevel() > 100)) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Mức xăng phải từ 0 đến 100");
         }
+        validateExtraFees(request.getExtraFees());
 
         record.setKmReading(request.getKmReading());
         record.setFuelLevel(request.getFuelLevel());
@@ -298,9 +304,12 @@ public class HandoverServiceImpl implements HandoverService {
 
     @Override
     public List<HandoverResponse> getHandoversByBooking(Long bookingId, Long userId) {
-        checkUserInBooking(bookingId, userId);
+        Booking booking = checkUserInBooking(bookingId, userId);
         List<HandoverRecord> records = handoverRepository.findByBookingId(bookingId);
-        return records.stream().map(r -> buildResponse(r, userId)).toList();
+        // Đơn còn hiệu lực chỉ trả biên bản còn hiệu lực, nếu không giao diện sẽ tưởng đã có biên bản và ẩn nút lập mới
+        return records.stream()
+                .filter(r -> booking.getStatus() == BookingStatus.CANCELLED || r.getStatus() != HandoverStatus.CANCELLED)
+                .map(r -> buildResponse(r, userId)).toList();
     }
 
     // ===== SIGN =====
@@ -310,7 +319,7 @@ public class HandoverServiceImpl implements HandoverService {
     public HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl, Integer revision) {
         log.info("User {} signing handover {} as {}", userId, id, role);
         // Khách và chủ xe có thể ký cùng lúc: bên ký sau phải thấy chữ ký của bên ký trước
-        handoverRepository.lockById(id);
+        lockHandover(id);
 
         if (signatureUrl == null || signatureUrl.isBlank()) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Chữ ký không hợp lệ");
@@ -332,6 +341,19 @@ public class HandoverServiceImpl implements HandoverService {
 
         if (record.getStatus() == HandoverStatus.CANCELLED) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Biên bản bàn giao này đã bị hủy");
+        }
+
+        // Đơn có thể đã đổi trạng thái sau khi lập biên bản (vd. Admin sửa tay); ký lúc này sẽ kéo lùi trạng thái đơn
+        BookingStatus required = "PICKUP".equals(record.getHandoverType()) ? BookingStatus.APPROVED : BookingStatus.RENTED;
+        if (booking.getStatus() != required) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đơn đang ở trạng thái " + booking.getStatus() + " nên không thể ký biên bản này.");
+        }
+
+        // Chủ xe có thể đã đổi tài xế sau khi lập biên bản. Xe đã giao thì tài xế mới không nhận chuyến được nữa,
+        // đơn sẽ kẹt ở Đang thuê vì không lập được biên bản trả xe
+        if (required == BookingStatus.APPROVED) {
+            ensureDriverAccepted(booking);
         }
 
         if ((revision == null ? 0 : revision) != record.getRevision()) {
@@ -395,6 +417,10 @@ public class HandoverServiceImpl implements HandoverService {
                 if (newTotal != oldTotal) {
                     booking.setTotalPrice(newTotal);
                     booking.setRemainingAmount(newTotal - booking.getDepositAmount());
+                }
+                // Đã cọc đủ 100% và không phát sinh phí: không còn khoản nào để khách thanh toán nốt
+                if (booking.getRemainingAmount() != null && booking.getRemainingAmount() <= 0) {
+                    bookingCompletionService.complete(booking);
                 }
 
                 // Chỉ đơn đang giữ xe thực tế (RENTED) mới ngăn trả xe về AVAILABLE; đơn tương lai không khóa xe.
@@ -477,6 +503,52 @@ public class HandoverServiceImpl implements HandoverService {
         return buildResponse(updated, userId);
     }
 
+    // ===== VOID =====
+
+    @Override
+    @Transactional
+    public HandoverResponse voidHandover(Long id, Long adminId, String reason) {
+        log.info("Admin {} voiding handover {}, reason={}", adminId, id, reason);
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Vui lòng nhập lý do hủy biên bản.");
+        }
+        lockHandover(id);
+
+        HandoverRecord record = getEntityById(id);
+        Booking booking = bookingRepository.findById(record.getBookingId())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
+
+        if (record.getStatus() != HandoverStatus.PENDING) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Chỉ có thể hủy biên bản chưa được hai bên ký đủ.");
+        }
+        boolean isPickup = "PICKUP".equals(record.getHandoverType());
+        if (booking.getStatus() != (isPickup ? BookingStatus.APPROVED : BookingStatus.RENTED)) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đơn đang ở trạng thái " + booking.getStatus() + " nên không thể hủy biên bản này.");
+        }
+
+        record.setStatus(HandoverStatus.CANCELLED);
+        HandoverRecord updated = handoverRepository.save(record);
+
+        try {
+            String typeLabel = isPickup ? "giao xe" : "nhận xe";
+            NotificationType type = isPickup
+                    ? NotificationType.HANDOVER_PICKUP_CREATED
+                    : NotificationType.HANDOVER_RETURN_CREATED;
+            String title = "Biên bản " + typeLabel + " đã bị hủy";
+            String message = String.format("Quản trị viên đã hủy biên bản %s của đơn #%d. Lý do: %s.",
+                    typeLabel, booking.getId(), reason.trim());
+            notificationService.createNotification(booking.getOwnerId(), type, title,
+                    message + " Bạn có thể lập biên bản mới.", id);
+            notificationService.createNotification(booking.getCustomerId(), type, title, message, id);
+        } catch (Exception e) {
+            log.warn("Failed to send notification: {}", e.getMessage());
+        }
+
+        return buildResponse(updated, adminId);
+    }
+
     // ===== CALCULATIONS =====
 
     private LateFeeResult calculateLateFee(Booking booking, LocalDateTime actualReturnTime) {
@@ -523,12 +595,10 @@ public class HandoverServiceImpl implements HandoverService {
     /**
      * Phí vượt km cho biên bản trả xe, dựa trên ODO ở biên bản giao xe.
      * Áp dụng cho mọi hình thức thuê (tự lái / có tài xế) — khớp bảng dự kiến trên form biên bản.
-     * Trả về null nếu chưa có biên bản giao xe hoặc biên bản đó không ghi ODO.
+     * Trả về null nếu chưa có biên bản giao xe đủ hai chữ ký hoặc biên bản đó không ghi ODO.
      */
     private KmOverageResult calculateReturnKmOverage(Booking booking, int returnKm) {
-        HandoverRecord pickupRecord = handoverRepository
-                .findByBookingIdAndHandoverType(booking.getId(), "PICKUP")
-                .orElse(null);
+        HandoverRecord pickupRecord = findSignedPickup(booking.getId()).orElse(null);
         if (pickupRecord == null || pickupRecord.getKmReading() == null) {
             return null;
         }
@@ -536,6 +606,12 @@ public class HandoverServiceImpl implements HandoverService {
         log.info("Km overage for booking {}: driven={}, allowed={}, over={}, fee={}đ",
                 booking.getId(), result.kmDriven, result.kmAllowed, result.kmOverage, result.fee);
         return result;
+    }
+
+    /** ODO trên biên bản chưa ký đủ là số một phía tự ghi, không dùng để tính tiền. */
+    private java.util.Optional<HandoverRecord> findSignedPickup(Long bookingId) {
+        return handoverRepository.findByBookingIdAndHandoverType(bookingId, "PICKUP")
+                .filter(p -> p.getStatus() == HandoverStatus.SIGNED);
     }
 
     private KmOverageResult calculateKmOverage(
@@ -601,6 +677,12 @@ public class HandoverServiceImpl implements HandoverService {
     }
 
     private long getPricePerDay(Booking booking) {
+        // Giá chốt lúc đặt: chủ xe đổi xe hoặc sửa giá sau đó không làm tăng phí trễ của khách
+        Long agreed = bookingDetailRepository.findByBookingId(booking.getId())
+                .map(com.carrental.booking.entity.BookingDetail::getPricePerDay).orElse(null);
+        if (agreed != null && agreed > 0) {
+            return agreed;
+        }
         Car car = carRepository.findById(booking.getCarId()).orElse(null);
         Long rate = car != null ? car.dailyRateFor(booking.getStartDate()) : null;
         return rate != null ? rate : 1_000_000L;
@@ -608,13 +690,19 @@ public class HandoverServiceImpl implements HandoverService {
 
     // ===== HELPER =====
 
+    /** Khóa đơn rồi mới khóa biên bản: ký xong sẽ đổi trạng thái đơn, không được đè lên thao tác hủy đang chạy. */
+    private void lockHandover(Long id) {
+        handoverRepository.findBookingIdById(id).ifPresent(bookingRepository::lockById);
+        handoverRepository.lockById(id);
+    }
+
     private HandoverRecord getEntityById(Long id) {
         return handoverRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         ErrorCode.VALIDATION_ERROR, "Không tìm thấy biên bản"));
     }
 
-    private void checkUserInBooking(Long bookingId, Long userId) {
+    private Booking checkUserInBooking(Long bookingId, Long userId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -622,12 +710,12 @@ public class HandoverServiceImpl implements HandoverService {
         boolean isAdmin = user != null && user.getRole() == Role.ADMIN;
         boolean isOwner = booking.getOwnerId().equals(userId);
         boolean isCustomer = booking.getCustomerId().equals(userId);
-        boolean isDriver = booking.getDriverId() != null && booking.getDriverId().equals(userId);
 
-        if (!isAdmin && !isOwner && !isCustomer && !isDriver) {
+        if (!isAdmin && !isOwner && !isCustomer) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
                     "Bạn không có quyền truy cập biên bản này");
         }
+        return booking;
     }
 
     private HandoverResponse buildResponse(HandoverRecord record, Long userId) {
@@ -648,9 +736,7 @@ public class HandoverServiceImpl implements HandoverService {
             response.setBookingStatus(booking.getStatus().name());
 
             if ("RETURN".equals(record.getHandoverType())) {
-                handoverRepository.findByBookingIdAndHandoverType(
-                        record.getBookingId(), "PICKUP"
-                ).ifPresent(pickup -> {
+                findSignedPickup(record.getBookingId()).ifPresent(pickup -> {
                     response.setPickupKmReading(pickup.getKmReading());
                     if (pickup.getKmReading() != null && record.getKmReading() != null) {
                         response.setKmDriven(record.getKmReading() - pickup.getKmReading());
@@ -876,7 +962,7 @@ public class HandoverServiceImpl implements HandoverService {
             if (booking.getOwnerId().equals(userId)) {
                 record.setOwnerSignature(request.getSignature());
                 record.setOwnerSignedAt(LocalDateTime.now());
-            } else {
+            } else if (booking.getCustomerId().equals(userId)) {
                 record.setCustomerSignature(request.getSignature());
                 record.setCustomerSignedAt(LocalDateTime.now());
             }
@@ -984,6 +1070,7 @@ public class HandoverServiceImpl implements HandoverService {
                 && (request.getFuelLevel() < 0 || request.getFuelLevel() > 100)) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Mức xăng phải từ 0 đến 100");
         }
+        validateExtraFees(request.getExtraFees());
 
         LocalDateTime actualReturnTime = request.getActualReturnTime() != null
                 ? request.getActualReturnTime()
@@ -1032,7 +1119,7 @@ public class HandoverServiceImpl implements HandoverService {
             if (booking.getOwnerId().equals(userId)) {
                 record.setOwnerSignature(request.getSignature());
                 record.setOwnerSignedAt(LocalDateTime.now());
-            } else {
+            } else if (booking.getCustomerId().equals(userId)) {
                 record.setCustomerSignature(request.getSignature());
                 record.setCustomerSignedAt(LocalDateTime.now());
             }
@@ -1110,7 +1197,7 @@ public class HandoverServiceImpl implements HandoverService {
     @Transactional
     public void confirmHandover(Long id, Long userId, String signature, Integer revision) {
         log.info("confirmHandover: id={}, user={}", id, userId);
-        handoverRepository.lockById(id);
+        lockHandover(id);
 
         HandoverRecord record = getEntityById(id);
         Booking booking = bookingRepository.findById(record.getBookingId())

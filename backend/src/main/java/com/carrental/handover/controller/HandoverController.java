@@ -218,6 +218,21 @@ public class HandoverController {
                 handoverService.signHandover(id, userId, role, request.getSignature(), request.getRevision()));
     }
 
+    /**
+     * Admin hủy biên bản chưa ký đủ (một bên từ chối ký).
+     * PUT /api/v1/handovers/{id}/void?reason=...
+     */
+    @PutMapping("/{id}/void")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<HandoverResponse> voidHandover(
+            @PathVariable Long id,
+            @RequestAttribute("userId") Long userId,
+            @RequestParam(required = false) String reason) {
+        log.info("REST: Admin {} voiding handover {}", userId, id);
+        return ApiResponse.success("Đã hủy biên bản",
+                handoverService.voidHandover(id, userId, reason));
+    }
+
     @ExceptionHandler(OptimisticLockingFailureException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ApiResponse<Void> handleConcurrentUpdate() {

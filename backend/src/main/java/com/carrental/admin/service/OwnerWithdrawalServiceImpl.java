@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +38,7 @@ public class OwnerWithdrawalServiceImpl implements OwnerWithdrawalService {
     WithdrawalMapper withdrawalMapper;
     NotificationService notificationService;
     ConfigHelper configHelper;
+    BookingRevenueService bookingRevenueService;
 
     // ===== CREATE =====
 
@@ -75,11 +75,7 @@ public class OwnerWithdrawalServiceImpl implements OwnerWithdrawalService {
         }
 
         // 3. Tính tổng thu nhập GỘP
-        BigDecimal totalIncome = completedBookings.stream()
-                .map(b -> BigDecimal.valueOf(b.getTotalPrice())
-                        .multiply(ownerShareRate)
-                        .setScale(0, RoundingMode.DOWN))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalIncome = bookingRevenueService.ownerIncome(completedBookings);
 
         // 4. Tính số dư khả dụng
         BigDecimal reserved = withdrawalRepository.sumReservedAmountByOwner(ownerId);
@@ -176,11 +172,7 @@ public class OwnerWithdrawalServiceImpl implements OwnerWithdrawalService {
                 .filter(b -> b.getStatus() == BookingStatus.COMPLETED)
                 .toList();
 
-        BigDecimal totalIncome = completedBookings.stream()
-                .map(b -> BigDecimal.valueOf(b.getTotalPrice())
-                        .multiply(ownerShareRate)
-                        .setScale(0, RoundingMode.DOWN))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalIncome = bookingRevenueService.ownerIncome(completedBookings);
 
         // 2. Tổng ĐÃ RÚT — chỉ các yêu cầu admin đã chuyển khoản (COMPLETED)
         BigDecimal totalWithdrawn = withdrawalRepository.sumCompletedAmountByOwner(ownerId);

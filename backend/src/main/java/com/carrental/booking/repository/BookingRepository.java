@@ -30,6 +30,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStatus(BookingStatus status);
 
+    List<Booking> findByStatusAndStartDateBefore(BookingStatus status, LocalDateTime time);
+
     /**
      * Kiểm tra xe đã có booking trong khoảng thời gian chưa.
      * Trạng thái không tính: CANCELLED, COMPLETED.
@@ -46,9 +48,26 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate);
 
+    /** Như existsActiveBooking nhưng bỏ qua chính đơn đang xét (dùng khi đổi xe cho đơn). */
+    @Query("""
+            SELECT COUNT(b) > 0 FROM Booking b
+            WHERE b.carId = :carId
+            AND b.id != :excludeBookingId
+            AND b.status NOT IN ('CANCELLED', 'COMPLETED')
+            AND b.startDate < :endDate
+            AND b.endDate > :startDate
+            """)
+    boolean existsActiveBookingExcluding(
+            @Param("carId") Long carId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate,
+            @Param("excludeBookingId") Long excludeBookingId);
+
     long countByCarIdAndStatusIn(Long carId, List<BookingStatus> statuses);
 
     boolean existsByCarIdAndStatusIn(Long carId, List<BookingStatus> statuses);
+
+    boolean existsByDriverIdAndStatusIn(Long driverId, List<BookingStatus> statuses);
 
     boolean existsByCarIdAndStatusInAndIdNot(Long carId, List<BookingStatus> statuses, Long excludedBookingId);
 

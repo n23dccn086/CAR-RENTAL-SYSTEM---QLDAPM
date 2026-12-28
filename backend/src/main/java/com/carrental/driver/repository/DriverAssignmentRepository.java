@@ -17,6 +17,10 @@ public interface DriverAssignmentRepository extends JpaRepository<DriverAssignme
     @org.springframework.data.jpa.repository.Query("select e from DriverAssignment e where e.id = :id")
     java.util.Optional<DriverAssignment> lockById(@org.springframework.data.repository.query.Param("id") Long id);
 
+    /** Chỉ lấy mã đơn để khóa đơn trước rồi mới khóa lượt phân công. */
+    @org.springframework.data.jpa.repository.Query("select e.bookingId from DriverAssignment e where e.id = :id")
+    Optional<Long> findBookingIdById(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<DriverAssignment> findByTokenAndStatus(String token, AssignmentStatus status);
 
     Optional<DriverAssignment> findByToken(String token);

@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -42,8 +43,13 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     AutoAssignService autoAssignService;
     NotificationSender notificationSender;
     NotificationService notificationService;
+    com.carrental.user.repository.UserRepository userRepository;
+    com.carrental.car.repository.CarBlockedDateRepository carBlockedDateRepository;
+    DriverTripService driverTripService;
+    com.carrental.handover.repository.HandoverRecordRepository handoverRepository;
 
     static final int RESPONSE_TIMEOUT_HOURS = 3;
+    static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     /** Địa chỉ frontend để dựng Magic Link (biến môi trường FRONTEND_URL). */
     @lombok.experimental.NonFinal
@@ -57,8 +63,9 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment assignDriverToBooking(Long bookingId) {
         log.info("Auto-assign driver for booking: {}", bookingId);
 
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
+        requireAssignable(booking);
 
         if (booking.getRentalMode() == null ||
                 booking.getRentalMode().name().equals("SELF_DRIVE")) {
@@ -66,6 +73,8 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             return null;
         }
 
+        // Hai đơn của cùng chủ xe không được giành cùng một tài xế
+        userRepository.lockById(booking.getOwnerId());
         Driver driver = autoAssignService.findBestDriver(booking.getOwnerId(), booking);
 
         if (driver == null) {
@@ -95,10 +104,11 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             return null;
         }
 
+        int attempt = closeOpenAssignments(booking) + 1;
         booking.setDriverId(driver.getId());
         bookingRepository.save(booking);
 
-        DriverAssignment assignment = createAssignment(booking, driver, 1);
+        DriverAssignment assignment = createAssignment(booking, driver, attempt);
         DriverAssignment saved = assignmentRepository.save(assignment);
 
         sendAssignmentNotification(saved, booking, driver);
@@ -129,10 +139,23 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             return null;
         }
 
-        Driver driver = driverRepository.findById(booking.getDriverId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(booking.getDriverId()).orElse(null);
+        if (!isWorking(driver)) {
+            // Đóng lượt cũ trước, nếu không assignNextDriver sẽ bỏ qua vì tưởng đơn đang có người
+            log.warn("Selected driver {} is unavailable, reassign booking {}", booking.getDriverId(), booking.getId());
+            closeOpenAssignments(booking);
+            return assignNextDriver(booking.getId());
+        }
 
-        DriverAssignment assignment = createAssignment(booking, driver, 1);
+        // Chủ xe có thể đã phân công tay trước khi duyệt đơn: giữ lượt còn hiệu lực của đúng tài xế này
+        DriverAssignment open = assignmentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId()).stream()
+                .filter(a -> a.getStatus() == AssignmentStatus.PENDING || a.getStatus() == AssignmentStatus.ACCEPTED)
+                .findFirst().orElse(null);
+        if (open != null && open.getDriverId().equals(driver.getId())) {
+            return open;
+        }
+
+        DriverAssignment assignment = createAssignment(booking, driver, closeOpenAssignments(booking) + 1);
         DriverAssignment saved = assignmentRepository.save(assignment);
 
         sendAssignmentNotification(saved, booking, driver);
@@ -161,8 +184,18 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment assignNextDriver(Long bookingId) {
         log.info("Assign next driver for booking: {}", bookingId);
 
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
+        if (!isAssignable(booking)) {
+            return null;
+        }
+        // Đã có lượt khác còn hiệu lực (vd. chủ xe vừa phân công tay): không giành đơn của tài xế đó
+        boolean hasOpen = assignmentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId).stream()
+                .anyMatch(a -> a.getStatus() == AssignmentStatus.PENDING || a.getStatus() == AssignmentStatus.ACCEPTED);
+        if (hasOpen) {
+            return null;
+        }
+        userRepository.lockById(booking.getOwnerId());
 
         long attemptCount = assignmentRepository.countByBookingId(bookingId);
 
@@ -266,11 +299,15 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment manualAssignDriver(Long ownerId, Long driverId, Long bookingId, Long carId) {
         log.info("Owner {} manually assigning driver {} to booking {}", ownerId, driverId, bookingId);
 
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
         if (!booking.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Bạn không phải chủ xe của đơn này");
+        }
+        requireAssignable(booking);
+        if (booking.getRentalMode() != com.carrental.car.entity.RentalMode.WITH_DRIVER) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn thuê tự lái không cần gán tài xế");
         }
 
         Driver driver = driverRepository.findById(driverId)
@@ -280,20 +317,36 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Tài xế này không thuộc quyền quản lý của bạn");
         }
 
-        if (carId != null && !booking.getCarId().equals(carId)) {
-            booking.setCarId(carId);
+        boolean carChanged = carId != null && !booking.getCarId().equals(carId);
+        if (carChanged) {
+            changeCar(booking, carId);
         }
 
-        // Hủy các assignment đang chờ trước đó của booking này (nếu có)
-        List<DriverAssignment> existing = assignmentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId);
-        for (DriverAssignment a : existing) {
-            if (a.getStatus() == AssignmentStatus.PENDING) {
-                a.setStatus(AssignmentStatus.CANCELLED);
-                assignmentRepository.save(a);
+        userRepository.lockById(ownerId);
+        if (!isWorking(driver)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Tài xế này hiện không hoạt động");
+        }
+        if (bookingRepository.existsByDriverIdAndTimeOverlapExcludingBooking(
+                driverId, booking.getStartDate(), booking.getEndDate(), bookingId)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Tài xế đã có chuyến trong khoảng thời gian này");
+        }
+
+        // Vẫn là tài xế đã nhận chuyến (vd. chỉ đổi xe): giữ lượt nhận, không bắt xác nhận lại
+        DriverAssignment accepted = assignmentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId).stream()
+                .filter(a -> a.getStatus() == AssignmentStatus.ACCEPTED && a.getDriverId().equals(driverId))
+                .findFirst().orElse(null);
+        if (accepted != null) {
+            bookingRepository.save(booking);
+            if (carChanged) {
+                carRepository.findById(carId).ifPresent(car -> notificationSender.send(driver.getPhone(),
+                        String.format("[MAISON] Chuyen #%d doi sang xe %s %s, bien so %s. Lich chay giu nguyen.",
+                                bookingId, car.getBrand(), car.getModel(), car.getPlate())));
             }
+            return accepted;
         }
 
-        DriverAssignment assignment = createAssignment(booking, driver, existing.size() + 1);
+        int attempt = closeOpenAssignments(booking) + 1;
+        DriverAssignment assignment = createAssignment(booking, driver, attempt);
         DriverAssignment saved = assignmentRepository.save(assignment);
 
         booking.setDriverId(driverId);
@@ -303,111 +356,20 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
         return saved;
     }
 
+    // Tài xế không có tài khoản web: hai API theo contract cũng xác thực bằng token như Magic Link
+
     @Override
     @Transactional
     public DriverAssignment acceptAssignmentByDriver(Long assignmentId, Long driverUserId, String token) {
-        assignmentRepository.lockById(assignmentId);
-        log.info("Accept assignment by driver: id={}, driverUserId={}, token={}", assignmentId, driverUserId, token);
-
-        DriverAssignment assignment = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
-
-        if (token != null && !token.isBlank()) {
-            if (!token.equals(assignment.getToken())) {
-                throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
-            }
-        }
-
-        if (assignment.getStatus() != AssignmentStatus.PENDING) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Assignment đã được xử lý");
-        }
-
-        if (assignment.getDeadlineAt() != null && LocalDateTime.now().isAfter(assignment.getDeadlineAt())) {
-            assignment.setStatus(AssignmentStatus.EXPIRED);
-            assignment.setRespondedAt(LocalDateTime.now());
-            assignmentRepository.save(assignment);
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đã quá hạn phản hồi (3 giờ)");
-        }
-
-        Booking booking = bookingRepository.findById(assignment.getBookingId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
-
-        if (booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng này đã bị hủy, không thể nhận chuyến");
-        }
-
-        assignment.setStatus(AssignmentStatus.ACCEPTED);
-        assignment.setRespondedAt(LocalDateTime.now());
-        assignmentRepository.save(assignment);
-
-        booking.setDriverId(assignment.getDriverId());
-        if (booking.getStatus() == BookingStatus.PAID) {
-            booking.setStatus(BookingStatus.APPROVED);
-        }
-        bookingRepository.save(booking);
-
-        Driver driver = driverRepository.findById(assignment.getDriverId()).orElse(null);
-        if (driver != null) {
-            driver.setStatus(DriverStatus.BUSY);
-            driverRepository.save(driver);
-        }
-
-        return assignment;
+        acceptAssignment(assignmentId, token);
+        return getAssignmentByIdAndToken(assignmentId, token);
     }
 
     @Override
     @Transactional
     public DriverAssignment rejectAssignmentByDriver(Long assignmentId, Long driverUserId, String token, String reason) {
-        assignmentRepository.lockById(assignmentId);
-        log.info("Reject assignment by driver: id={}, reason={}", assignmentId, reason);
-
-        DriverAssignment assignment = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
-
-        if (token != null && !token.isBlank()) {
-            if (!token.equals(assignment.getToken())) {
-                throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
-            }
-        }
-
-        if (assignment.getStatus() != AssignmentStatus.PENDING) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Assignment đã được xử lý");
-        }
-
-        if (assignment.getDeadlineAt() != null && LocalDateTime.now().isAfter(assignment.getDeadlineAt())) {
-            assignment.setStatus(AssignmentStatus.EXPIRED);
-            assignment.setRespondedAt(LocalDateTime.now());
-            assignmentRepository.save(assignment);
-            assignNextDriver(assignment.getBookingId());
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đã quá hạn phản hồi (3 giờ)");
-        }
-
-        assignment.setStatus(AssignmentStatus.REJECTED);
-        assignment.setRejectReason(reason != null ? reason : "Bận việc đột xuất");
-        assignment.setRespondedAt(LocalDateTime.now());
-        assignmentRepository.save(assignment);
-
-        try {
-            Booking booking = bookingRepository.findById(assignment.getBookingId()).orElse(null);
-            if (booking != null) {
-                Driver driver = driverRepository.findById(assignment.getDriverId()).orElse(null);
-                String driverName = driver != null ? driver.getName() : "Tài xế";
-                notificationService.createNotification(
-                        booking.getOwnerId(),
-                        NotificationType.BOOKING_DRIVER_REJECTED,
-                        "Tài xế từ chối chuyến",
-                        String.format("Tài xế %s đã từ chối đơn #%d. Đang tìm tài xế khác.",
-                                driverName, booking.getId()),
-                        booking.getId()
-                );
-            }
-        } catch (Exception e) {
-            log.warn("Failed to notify owner: {}", e.getMessage());
-        }
-
-        assignNextDriver(assignment.getBookingId());
-
-        return assignment;
+        rejectAssignment(assignmentId, token, reason != null ? reason : "Bận việc đột xuất");
+        return getAssignmentByIdAndToken(assignmentId, token);
     }
 
     // ===== ACCEPT / REJECT / EXPIRE =====
@@ -415,7 +377,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public void acceptAssignment(Long assignmentId, String token) {
-        assignmentRepository.lockById(assignmentId);
+        lockAssignment(assignmentId);
         log.info("Accept assignment: id={}", assignmentId);
 
         DriverAssignment assignment = getAssignmentByIdAndToken(assignmentId, token);
@@ -426,10 +388,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
         }
 
         if (assignment.getDeadlineAt() != null && LocalDateTime.now().isAfter(assignment.getDeadlineAt())) {
-            assignment.setStatus(AssignmentStatus.EXPIRED);
-            assignment.setRespondedAt(LocalDateTime.now());
-            assignmentRepository.save(assignment);
-            assignNextDriver(assignment.getBookingId());
+            // AssignmentScheduler đánh dấu EXPIRED và gán tài xế khác trong vòng một phút
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
                     "Đã quá hạn phản hồi (3 giờ)");
         }
@@ -440,34 +399,44 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng này đã bị hủy, không thể nhận chuyến");
         }
+        requireAssignable(booking);
+        // Nhận chuyến sẽ duyệt luôn đơn; duyệt sau giờ nhận xe làm khách mất quyền hoàn 100% cọc
+        if (booking.getStatus() == BookingStatus.PAID
+                && !booking.getStartDate().isAfter(LocalDateTime.now(VN_ZONE))) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đã quá giờ nhận xe mà đơn chưa được duyệt, không thể nhận chuyến");
+        }
+
+        driverRepository.lockById(assignment.getDriverId());
+        // Chuyến xong tài xế BUSY về ACTIVE, nên người chưa được duyệt hoặc đang khóa không được nhận
+        Driver driver = driverRepository.findById(assignment.getDriverId()).orElse(null);
+        if (!isWorking(driver)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Hồ sơ tài xế hiện không hoạt động nên không thể nhận chuyến. "
+                            + "Vui lòng từ chối chuyến để hệ thống tìm tài xế khác");
+        }
 
         assignment.setStatus(AssignmentStatus.ACCEPTED);
         assignment.setRespondedAt(LocalDateTime.now());
         assignmentRepository.save(assignment);
 
-        if (booking.getDriverId() == null) {
-            booking.setDriverId(assignment.getDriverId());
-        }
+        booking.setDriverId(assignment.getDriverId());
 
         if (booking.getStatus() == BookingStatus.PAID) {
             booking.setStatus(BookingStatus.APPROVED);
         }
         bookingRepository.save(booking);
 
-        Driver driver = driverRepository.findById(assignment.getDriverId()).orElse(null);
-        if (driver != null) {
-            driver.setStatus(DriverStatus.BUSY);
-            driverRepository.save(driver);
-        }
+        driver.setStatus(DriverStatus.BUSY);
+        driverRepository.save(driver);
 
         // ★ Thông báo cho Owner + Customer
         try {
-            String driverName = driver != null ? driver.getName() : "Tài xế";
             notificationService.createNotification(
                     booking.getOwnerId(),
                     NotificationType.BOOKING_DRIVER_ACCEPTED,
                     "Tài xế đã nhận chuyến",
-                    String.format("Tài xế %s đã nhận đơn #%d.", driverName, booking.getId()),
+                    String.format("Tài xế %s đã nhận đơn #%d.", driver.getName(), booking.getId()),
                     booking.getId()
             );
             notificationService.createNotification(
@@ -485,7 +454,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public void rejectAssignment(Long assignmentId, String token, String reason) {
-        assignmentRepository.lockById(assignmentId);
+        lockAssignment(assignmentId);
         log.info("Reject assignment: id={}, reason={}", assignmentId, reason);
 
         DriverAssignment assignment = getAssignmentByIdAndToken(assignmentId, token);
@@ -496,10 +465,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
         }
 
         if (assignment.getDeadlineAt() != null && LocalDateTime.now().isAfter(assignment.getDeadlineAt())) {
-            assignment.setStatus(AssignmentStatus.EXPIRED);
-            assignment.setRespondedAt(LocalDateTime.now());
-            assignmentRepository.save(assignment);
-            assignNextDriver(assignment.getBookingId());
+            // AssignmentScheduler đánh dấu EXPIRED và gán tài xế khác trong vòng một phút
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
                     "Đã quá hạn phản hồi (3 giờ)");
         }
@@ -535,6 +501,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Transactional
     public void expireAssignment(Long assignmentId) {
         log.info("Expire assignment: id={}", assignmentId);
+        lockAssignment(assignmentId);
 
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
@@ -554,6 +521,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Transactional
     public void cancelAssignment(Long assignmentId, Long ownerId) {
         log.info("Cancel assignment: id={}, ownerId={}", assignmentId, ownerId);
+        lockAssignment(assignmentId);
 
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
@@ -583,15 +551,6 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
                     "Token không hợp lệ");
         }
 
-        if (assignment.getStatus() == AssignmentStatus.PENDING
-                && assignment.getDeadlineAt() != null
-                && LocalDateTime.now().isAfter(assignment.getDeadlineAt())) {
-            assignment.setStatus(AssignmentStatus.EXPIRED);
-            assignment.setRespondedAt(LocalDateTime.now());
-            assignmentRepository.save(assignment);
-            assignNextDriver(assignment.getBookingId());
-        }
-
         return assignment;
     }
 
@@ -601,6 +560,92 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     }
 
     // ===== HELPER =====
+
+    /** Khóa đơn trước, lượt phân công sau, cùng thứ tự với luồng hủy đơn. */
+    private void lockAssignment(Long assignmentId) {
+        assignmentRepository.findBookingIdById(assignmentId).ifPresent(bookingRepository::lockById);
+        assignmentRepository.lockById(assignmentId);
+    }
+
+    private static boolean isWorking(Driver driver) {
+        return driver != null && driver.getDeletedAt() == null
+                && (driver.getStatus() == DriverStatus.ACTIVE || driver.getStatus() == DriverStatus.BUSY);
+    }
+
+    private static boolean isAssignable(Booking booking) {
+        return booking.getStatus() == BookingStatus.PAID || booking.getStatus() == BookingStatus.APPROVED;
+    }
+
+    private static void requireAssignable(Booking booking) {
+        if (!isAssignable(booking)) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Chỉ phân công tài xế cho đơn đã cọc và chưa giao xe");
+        }
+    }
+
+    /** Đóng các lượt phân công còn hiệu lực (chờ trả lời hoặc đã nhận) trước khi giao cho người khác; trả về tổng số lượt. */
+    private int closeOpenAssignments(Booking booking) {
+        List<DriverAssignment> existing = assignmentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId());
+        for (DriverAssignment a : existing) {
+            boolean accepted = a.getStatus() == AssignmentStatus.ACCEPTED;
+            if (accepted || a.getStatus() == AssignmentStatus.PENDING) {
+                a.setStatus(AssignmentStatus.CANCELLED);
+                assignmentRepository.save(a);
+                if (accepted) {
+                    driverTripService.release(a.getDriverId(), booking.getId());
+                    driverTripService.notifyCancelled(a.getDriverId(), booking.getId());
+                }
+            }
+        }
+        return existing.size();
+    }
+
+    /** Đổi xe cho đơn: xe mới phải của cùng chủ, đang cho thuê và trống lịch. */
+    private void changeCar(Booking booking, Long carId) {
+        if (handoverRepository.existsByBookingIdAndHandoverType(booking.getId(), "PICKUP")) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Đơn đã có biên bản giao xe nên không thể đổi xe");
+        }
+        Car car = carRepository.lockById(carId)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.CAR_NOT_FOUND));
+        if (!car.getOwnerId().equals(booking.getOwnerId())) {
+            throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
+        }
+        boolean usable = car.getDeletedAt() == null
+                && (car.getStatus() == com.carrental.car.entity.CarStatus.AVAILABLE
+                    || car.getStatus() == com.carrental.car.entity.CarStatus.RENTED);
+        boolean taken = bookingRepository.existsActiveBookingExcluding(
+                    carId, booking.getStartDate(), booking.getEndDate(), booking.getId())
+                || carBlockedDateRepository.existsByCarIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                    carId, booking.getEndDate().toLocalDate(), booking.getStartDate().toLocalDate());
+        if (!usable || taken) {
+            throw new BadRequestException(ErrorCode.CAR_NOT_AVAILABLE);
+        }
+        if (car.getRentalMode() != null && car.getRentalMode() != com.carrental.car.entity.RentalMode.BOTH
+                && car.getRentalMode() != booking.getRentalMode()) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Xe thay thế không hỗ trợ hình thức thuê của đơn");
+        }
+        // Giá đơn giữ nguyên nên không được đổi khách sang xe rẻ hơn
+        Car current = carRepository.findById(booking.getCarId()).orElse(null);
+        boolean cheaper = current != null && booking.getStartDate().toLocalDate()
+                .datesUntil(booking.getEndDate().toLocalDate().plusDays(1))
+                .map(java.time.LocalDate::atStartOfDay)
+                .anyMatch(day -> car.dailyRateFor(day) < current.dailyRateFor(day));
+        if (cheaper) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Xe thay thế phải có giá thuê bằng hoặc cao hơn xe khách đã đặt trong mọi ngày thuê");
+        }
+        if (current != null && current.getSeats() != null && car.getSeats() != null
+                && car.getSeats() < current.getSeats()) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Xe thay thế không được ít chỗ hơn xe khách đã đặt");
+        }
+        booking.setCarId(carId);
+        notificationService.createNotification(booking.getCustomerId(), NotificationType.SYSTEM,
+                "Chủ xe đã đổi xe cho đơn của bạn",
+                String.format("Đơn #%d được đổi sang %s %s, biển số %s. Giá thuê giữ nguyên.",
+                        booking.getId(), car.getBrand(), car.getModel(), car.getPlate()),
+                booking.getId());
+    }
 
     private DriverAssignment createAssignment(Booking booking, Driver driver, int attempt) {
         String token = UUID.randomUUID().toString().replace("-", "");

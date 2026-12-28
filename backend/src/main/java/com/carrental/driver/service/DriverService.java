@@ -61,4 +61,10 @@ public interface DriverService {
     Page<DriverResponse> getDriversByStatusPaged(DriverStatus status, Pageable pageable);
 
     long countByStatus(DriverStatus status);
+
+    /** Khóa hồ sơ tài xế đang hoạt động theo tài khoản bị Admin khóa hoặc xóa; bỏ qua nếu còn chuyến đã cọc. */
+    void lockByPhone(String phone);
+
+    /** Mở lại hồ sơ bị khóa theo tài khoản; hồ sơ do chủ xe hoặc Admin khóa trực tiếp giữ nguyên. */
+    void unlockByPhone(String phone);
 }

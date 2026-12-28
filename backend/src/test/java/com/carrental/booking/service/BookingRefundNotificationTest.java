@@ -55,6 +55,7 @@ class BookingRefundNotificationTest {
     static final long ADMIN_ID = 99L;
 
     @Mock BookingRepository bookingRepository;
+    @Mock com.carrental.booking.repository.BookingDetailRepository bookingDetailRepository;
     @Mock CarRepository carRepository;
     @Mock UserRepository userRepository;
     @Mock BookingMapper bookingMapper;
@@ -65,6 +66,7 @@ class BookingRefundNotificationTest {
     @Mock ConfigHelper configHelper;
     @Mock DriverAssignmentRepository driverAssignmentRepository;
     @Mock BookingDelayedQueueService delayedQueueService;
+    @Mock com.carrental.driver.service.DriverTripService driverTripService;
 
     @InjectMocks BookingServiceImpl bookingService;
 
@@ -72,6 +74,9 @@ class BookingRefundNotificationTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(bookingService, "depositRefundService",
+                new com.carrental.payment.service.DepositRefundService(paymentRepository, refundRepository));
+        when(bookingRepository.lockById(BOOKING_ID)).thenAnswer(i -> Optional.of(booking));
         booking = new Booking();
         booking.setId(BOOKING_ID);
         booking.setOwnerId(OWNER_ID);
@@ -96,9 +101,8 @@ class BookingRefundNotificationTest {
     }
 
     private void givenDepositPaymentExists() {
-        Payment payment = mock(Payment.class);
-        when(payment.getId()).thenReturn(7L);
-        when(paymentRepository.findByBookingIdAndStatus(eq(BOOKING_ID), any())).thenReturn(Optional.of(payment));
+        Payment payment = Payment.builder().id(7L).bookingId(BOOKING_ID).amount(600_000L)
+                .status(com.carrental.payment.entity.PaymentStatus.SUCCESS).build();
         when(paymentRepository.findByBookingId(BOOKING_ID)).thenReturn(List.of(payment));
     }
 

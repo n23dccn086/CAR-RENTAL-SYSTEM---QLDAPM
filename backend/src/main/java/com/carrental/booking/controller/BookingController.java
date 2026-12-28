@@ -60,11 +60,7 @@ public class BookingController {
             @PathVariable Long id,
             HttpServletRequest httpRequest) {
         log.info("REST request to get booking: {}", id);
-        Long userId = null;
-        try {
-            userId = extractUserId(httpRequest);
-        } catch (Exception ignored) {
-        }
+        Long userId = extractUserId(httpRequest);
         return ApiResponse.success(bookingService.getBookingById(id, userId));
     }
 
@@ -101,6 +97,7 @@ public class BookingController {
      * GET /api/v1/bookings/status/{status}
      */
     @GetMapping("/status/{status}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<List<BookingResponse>> getBookingsByStatus(@PathVariable BookingStatus status) {
         log.info("REST request to get bookings by status: {}", status);
         return ApiResponse.success(bookingService.getBookingsByStatus(status));
@@ -129,6 +126,16 @@ public class BookingController {
 
         return ApiResponse.success("Hủy đơn thành công",
                 bookingService.cancelBooking(id, customerId, effectiveReason));
+    }
+
+    /**
+     * Xem trước số tiền được hoàn nếu hủy ngay lúc này
+     * GET /api/v1/bookings/{id}/refund-quote
+     */
+    @GetMapping("/{id}/refund-quote")
+    public ApiResponse<BookingService.RefundQuote> getRefundQuote(
+            @PathVariable Long id, HttpServletRequest httpRequest) {
+        return ApiResponse.success(bookingService.getRefundQuote(id, extractUserId(httpRequest)));
     }
 
     /**
@@ -217,18 +224,21 @@ public class BookingController {
     }
 
     /**
-     * Đánh dấu đã thanh toán cọc
+     * Ghi nhận khoản thu ngoài hệ thống: tiền cọc (đơn chờ cọc) hoặc phần còn lại (đơn đã trả xe)
      * PUT /api/v1/bookings/{id}/paid
      */
     @PutMapping("/{id}/paid")
     @PreAuthorize("hasRole('ADMIN')")  // chỉ để Admin đối soát thủ công; luồng thật đi qua /payments
     public ApiResponse<BookingResponse> markAsPaid(@PathVariable Long id) {
         log.info("REST request to mark as paid: {}", id);
-        return ApiResponse.success("Đã ghi nhận thanh toán cọc", bookingService.markAsPaid(id));
+        BookingResponse booking = bookingService.markAsPaid(id);
+        return ApiResponse.success(booking.getStatus() == BookingStatus.COMPLETED
+                ? "Đã ghi nhận thanh toán phần còn lại, đơn hoàn tất"
+                : "Đã ghi nhận thanh toán cọc", booking);
     }
 
     /**
-     * Chủ xe bắt đầu cho thuê
+     * Admin chuyển đơn sang Đang thuê bằng tay (bình thường do biên bản giao xe có hai chữ ký quyết định)
      * PUT /api/v1/bookings/{id}/start
      */
     @PutMapping("/{id}/start")
@@ -236,10 +246,11 @@ public class BookingController {
             @PathVariable Long id,
             HttpServletRequest httpRequest) {
 
-        Long ownerId = extractUserId(httpRequest);
-        log.info("REST request to start rental: id={}, ownerId={}", id, ownerId);
+        Long userId = extractUserId(httpRequest);
+        log.info("REST request to start rental: id={}, userId={}", id, userId);
 
-        return ApiResponse.success("Bắt đầu cho thuê", bookingService.startRental(id, ownerId));
+        return ApiResponse.success("Bắt đầu cho thuê",
+                bookingService.updateStatus(id, userId, "RENTED", null));
     }
 
     /**

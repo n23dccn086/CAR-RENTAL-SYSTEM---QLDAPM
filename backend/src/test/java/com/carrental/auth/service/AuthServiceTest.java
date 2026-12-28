@@ -114,4 +114,20 @@ public class AuthServiceTest {
 
         assertEquals("Tên Mới", mockUser.getName(), "Tên phải được cập nhật thành Tên Mới");
     }
+
+    @Test
+    @DisplayName("TC - Tài khoản bị khóa không gia hạn được phiên đăng nhập")
+    public void testRefreshWithLockedAccount() {
+        User mockUser = new User();
+        mockUser.setId(3L);
+        mockUser.setIsActive(false);
+
+        when(jwtService.extractPhone("rt")).thenReturn("0900000003");
+        when(jwtService.isTokenValid("rt", "0900000003")).thenReturn(true);
+        when(jwtService.extractTokenType("rt")).thenReturn("REFRESH");
+        when(jwtService.extractUserId("rt")).thenReturn(3L);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(mockUser));
+
+        assertThrows(UnauthorizedException.class, () -> authService.refreshToken("rt"));
+    }
 }

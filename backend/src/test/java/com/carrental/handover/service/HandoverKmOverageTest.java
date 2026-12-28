@@ -34,6 +34,7 @@ class HandoverKmOverageTest {
     @Mock ConfigHelper configHelper;
     @Mock com.carrental.common.service.FileStorageService fileStorageService;
 
+    @Mock com.carrental.booking.repository.BookingDetailRepository bookingDetailRepository;
     @InjectMocks HandoverServiceImpl service;
 
     private Booking twoDayBooking;

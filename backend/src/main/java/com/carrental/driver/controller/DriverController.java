@@ -120,8 +120,8 @@ public class DriverController {
     public ApiResponse<Object> acceptAssignment(
             @PathVariable Long id,
             @RequestAttribute(value = "userId", required = false) Long driverUserId,
-            @RequestParam(value = "token", required = false) String token) {
-        log.info("REST: Driver accept assignment: id={}, user={}, token={}", id, driverUserId, token);
+            @RequestParam("token") String token) {
+        log.info("REST: Driver accept assignment: id={}", id);
         assignmentService.acceptAssignmentByDriver(id, driverUserId, token);
         return ApiResponse.success("Tài xế đã nhận chuyến", java.util.Map.of("status", "accepted"));
     }
@@ -133,7 +133,7 @@ public class DriverController {
     public ApiResponse<Object> rejectAssignment(
             @PathVariable Long id,
             @RequestAttribute(value = "userId", required = false) Long driverUserId,
-            @RequestParam(value = "token", required = false) String token,
+            @RequestParam("token") String token,
             @RequestParam(value = "reason", required = false) String queryReason,
             @RequestBody(required = false) java.util.Map<String, String> body) {
         String reason = queryReason;
@@ -146,8 +146,17 @@ public class DriverController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<DriverResponse> getDriverById(@PathVariable Long id) {
-        return ApiResponse.success(driverService.getDriverById(id));
+    public ApiResponse<DriverResponse> getDriverById(
+            @PathVariable Long id,
+            @RequestAttribute("userId") Long userId,
+            @RequestAttribute("role") String role) {
+        DriverResponse driver = driverService.getDriverById(id);
+        // Hồ sơ có CCCD, GPLX, ngày sinh: chỉ chủ xe quản lý tài xế và Admin được xem
+        if (!"ADMIN".equals(role) && !userId.equals(driver.getOwnerId())) {
+            throw new com.carrental.common.exception.UnauthorizedException(
+                    com.carrental.common.constant.ErrorCode.PERMISSION_DENIED);
+        }
+        return ApiResponse.success(driver);
     }
 
     @PutMapping("/{id}")
@@ -194,6 +203,7 @@ public class DriverController {
     }
 
     @PutMapping("/{id}/approve")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<DriverResponse> approveDriver(@PathVariable Long id) {
         log.info("REST: Approve driver id: {}", id);
         return ApiResponse.success("Duyệt tài xế thành công",
@@ -201,6 +211,7 @@ public class DriverController {
     }
 
     @PutMapping("/{id}/reject")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<DriverResponse> rejectDriver(
             @PathVariable Long id,
             @RequestParam(required = false) String reason) {

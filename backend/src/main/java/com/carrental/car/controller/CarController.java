@@ -67,7 +67,13 @@ public class CarController {
             @RequestParam(defaultValue = "pricePerDay,asc") String sort,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "limit", required = false) Integer limit,
-            @RequestParam(value = "size", required = false) Integer size) {
+            @RequestParam(value = "size", required = false) Integer size,
+            HttpServletRequest httpRequest) {
+
+        // Xe chờ duyệt, bị từ chối hoặc bị khóa chỉ dành cho Admin
+        if (!"ADMIN".equals(httpRequest.getAttribute("role"))) {
+            status = null;
+        }
 
         int pageSize = (limit != null && limit > 0) ? limit : (size != null && size > 0 ? size : 20);
         boolean hasFilter = location != null || dateStart != null || dateEnd != null || rentalType != null

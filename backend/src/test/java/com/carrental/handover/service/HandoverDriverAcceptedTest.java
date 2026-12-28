@@ -150,6 +150,30 @@ class HandoverDriverAcceptedTest {
     }
 
     @Test
+    @DisplayName("Phí phát sinh âm bị từ chối ở cả hai API lập biên bản nhận xe")
+    void createRejectsNegativeExtraFees() {
+        booking.setStatus(BookingStatus.RENTED);
+        givenAssignmentsNewestFirst(assignment(DRIVER_A, AssignmentStatus.ACCEPTED));
+
+        HandoverRequest req = new HandoverRequest();
+        req.setBookingId(BOOKING_ID);
+        req.setHandoverType("RETURN");
+        req.setKmReading(1500);
+        req.setExtraFees(java.math.BigDecimal.valueOf(-1));
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> service.createHandover(OWNER_ID, req));
+        assertTrue(ex.getMessage().contains("Phí phát sinh"), ex.getMessage());
+
+        HandoverReturnRequest returnReq = new HandoverReturnRequest();
+        returnReq.setBookingId(BOOKING_ID);
+        returnReq.setKmReading(1500);
+        returnReq.setExtraFees(java.math.BigDecimal.valueOf(-1));
+        ex = assertThrows(BadRequestException.class,
+                () -> service.createReturnHandover(OWNER_ID, returnReq, List.of()));
+        assertTrue(ex.getMessage().contains("Phí phát sinh"), ex.getMessage());
+        verify(handoverRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("createPickupHandover bị chặn khi tài xế chưa nhận đơn")
     void createPickupHandover_blockedWhenDriverPending() {
         givenAssignmentsNewestFirst(assignment(DRIVER_A, AssignmentStatus.PENDING));

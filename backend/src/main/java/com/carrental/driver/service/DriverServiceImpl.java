@@ -27,9 +27,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.carrental.booking.entity.BookingStatus;
 import com.carrental.booking.repository.BookingRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -142,7 +144,17 @@ public class DriverServiceImpl implements DriverService {
                     .toList();
         }
 
-        return driverMapper.toResponseList(drivers);
+        List<DriverResponse> responses = driverMapper.toResponseList(drivers);
+        // Khách nào cũng gọi được API này để chọn tài xế: không trả giấy tờ và thông tin liên hệ
+        responses.forEach(d -> {
+            d.setCccd(null);
+            d.setLicenseNumber(null);
+            d.setDateOfBirth(null);
+            d.setAddress(null);
+            d.setEmail(null);
+            d.setPhone(null);
+        });
+        return responses;
     }
 
     // ===== SEARCH + PHÂN TRANG =====
@@ -172,7 +184,7 @@ public class DriverServiceImpl implements DriverService {
     public DriverResponse updateDriver(Long id, Long ownerId, DriverRequest request) {
         log.info("Update driver id: {} by owner: {}", id, ownerId);
 
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
 
         if (!driver.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
@@ -186,6 +198,10 @@ public class DriverServiceImpl implements DriverService {
                 default -> "Không thể sửa tài xế ở trạng thái này";
             };
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, reason);
+        }
+        // Sửa hồ sơ đưa tài xế về chờ duyệt, tức là cũng ngừng nhận chuyến
+        if (driver.getStatus() == DriverStatus.ACTIVE) {
+            requireNoOpenTrips(id, "sửa hồ sơ");
         }
 
         if (!driver.getPhone().equals(request.getPhone())
@@ -243,7 +259,7 @@ public class DriverServiceImpl implements DriverService {
     public DriverResponse updateDriverStatus(Long id, Long ownerId, String newStatus) {
         log.info("Owner {} update driver {} status to {}", ownerId, id, newStatus);
 
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
 
         if (!driver.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
@@ -276,20 +292,20 @@ public class DriverServiceImpl implements DriverService {
                     "Tài xế đã bị Admin từ chối, không thể đổi trạng thái");
         }
 
+        if (target == DriverStatus.ACTIVE && Boolean.TRUE.equals(driver.getLockedByAdmin())) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Tài xế đã bị Admin khóa, chỉ Admin mở khóa được");
+        }
+        if (target == DriverStatus.INACTIVE) {
+            requireNoOpenTrips(id, "khóa");
+        }
+
         DriverStatus oldStatus = driver.getStatus();
         driver.setStatus(target);
         Driver updated = driverRepository.save(driver);
 
-        // Đồng bộ user nếu có
-        if (userRepository != null && driver.getPhone() != null) {
-            userRepository.findByPhone(driver.getPhone()).ifPresent(user -> {
-                user.setIsActive(target == DriverStatus.ACTIVE);
-                if (target == DriverStatus.ACTIVE) {
-                    user.setDeletedAt(null);
-                }
-                userRepository.save(user);
-            });
-        }
+        // Không đụng tới tài khoản đăng nhập trùng số điện thoại: chủ xe tự nhập số này,
+        // nếu đồng bộ thì chủ xe khóa hoặc mở được tài khoản của người khác
 
         log.info("Driver {} status: {} → {}", id, oldStatus, target);
         return driverMapper.toResponse(updated);
@@ -302,7 +318,7 @@ public class DriverServiceImpl implements DriverService {
     public void deleteDriver(Long id, Long ownerId) {
         log.info("Delete driver id: {} by owner: {}", id, ownerId);
 
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
 
         if (!driver.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
@@ -320,6 +336,8 @@ public class DriverServiceImpl implements DriverService {
                     "Không thể xóa tài xế vì đã có " + assignmentCount +
                     " chuyến được phân công. Vui lòng chuyển sang Tạm nghỉ (INACTIVE).");
         }
+        // Khách đã chọn tài xế nhưng chủ xe chưa duyệt đơn thì chưa có lượt phân công nào
+        requireNoOpenTrips(id, "xóa");
 
         if (driver.getAvatarUrl() != null && !driver.getAvatarUrl().isBlank()) {
             try {
@@ -346,8 +364,14 @@ public class DriverServiceImpl implements DriverService {
     public DriverResponse approveDriver(Long id) {
         log.info("Approve driver id: {}", id);
 
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
+        if (driver.getStatus() == DriverStatus.BUSY) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Tài xế đang có chuyến, không cần duyệt lại");
+        }
         driver.setStatus(DriverStatus.ACTIVE);
+        driver.setLockedByAdmin(false);
+        driver.setLockedWithAccount(false);
         driver.setRejectionReason(null);
         Driver updated = driverRepository.save(driver);
 
@@ -371,7 +395,8 @@ public class DriverServiceImpl implements DriverService {
     public DriverResponse rejectDriver(Long id, String reason) {
         log.info("Reject driver id: {}, reason: {}", id, reason);
 
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
+        requireNoPaidTrips(driver, "từ chối");
         driver.setStatus(DriverStatus.REJECTED);
         driver.setRejectionReason(reason != null && !reason.isBlank()
                 ? reason
@@ -399,7 +424,7 @@ public class DriverServiceImpl implements DriverService {
     @Transactional
     public DriverResponse adminUpdateDriverStatus(Long id, String newStatus) {
         log.info("Admin update driver {} status to {}", id, newStatus);
-        Driver driver = getEntityById(id);
+        Driver driver = lockEntityById(id);
 
         DriverStatus target;
         try {
@@ -419,23 +444,21 @@ public class DriverServiceImpl implements DriverService {
                     "Tài xế đang chạy chuyến, không thể khóa");
         }
 
+        if (target == DriverStatus.INACTIVE) {
+            requireNoPaidTrips(driver, "khóa");
+        }
+
         DriverStatus oldStatus = driver.getStatus();
         driver.setStatus(target);
+        driver.setLockedByAdmin(target == DriverStatus.INACTIVE);
+        // Admin khóa thẳng hồ sơ thì mở khóa tài khoản không được mở theo
+        driver.setLockedWithAccount(false);
         if (target == DriverStatus.ACTIVE) {
             driver.setRejectionReason(null);
         }
         Driver updated = driverRepository.save(driver);
 
-        // Đồng bộ user nếu có tài khoản liên kết với số điện thoại này
-        if (userRepository != null && driver.getPhone() != null) {
-            userRepository.findByPhone(driver.getPhone()).ifPresent(user -> {
-                user.setIsActive(target == DriverStatus.ACTIVE);
-                if (target == DriverStatus.ACTIVE) {
-                    user.setDeletedAt(null);
-                }
-                userRepository.save(user);
-            });
-        }
+        // Không đụng tới tài khoản trùng số điện thoại: số do chủ xe tự nhập, có thể là của người khác
 
         log.info("Admin updated driver {} status: {} → {}", id, oldStatus, target);
         return driverMapper.toResponse(updated);
@@ -490,7 +513,71 @@ public class DriverServiceImpl implements DriverService {
         return driverRepository.countByStatusAndDeletedAtIsNull(status);
     }
 
+    @Override
+    @Transactional
+    public void lockByPhone(String phone) {
+        findIdByPhone(phone).flatMap(driverRepository::lockById).ifPresent(driver -> {
+            // Không ném lỗi: việc khóa tài khoản phải luôn thành công
+            if (hasPaidTrips(driver)) {
+                log.warn("Bỏ qua khóa hồ sơ tài xế {} theo tài khoản: còn chuyến đã cọc hoặc đang chạy", driver.getId());
+                return;
+            }
+            // Trạng thái khác giữ nguyên, nếu không lúc mở khóa tài khoản sẽ thành đang hoạt động
+            if (driver.getStatus() == DriverStatus.ACTIVE) {
+                driver.setStatus(DriverStatus.INACTIVE);
+                driver.setLockedByAdmin(true);
+                driver.setLockedWithAccount(true);
+                driverRepository.save(driver);
+            }
+        });
+    }
+
+    @Override
+    @Transactional
+    public void unlockByPhone(String phone) {
+        findIdByPhone(phone).flatMap(driverRepository::lockById).ifPresent(driver -> {
+            if (driver.getStatus() == DriverStatus.INACTIVE && Boolean.TRUE.equals(driver.getLockedWithAccount())) {
+                driver.setStatus(DriverStatus.ACTIVE);
+                driver.setLockedByAdmin(false);
+                driver.setLockedWithAccount(false);
+                driverRepository.save(driver);
+            }
+        });
+    }
+
     // ===== HELPER =====
+
+    private Optional<Long> findIdByPhone(String phone) {
+        return phone == null ? Optional.empty() : driverRepository.findIdByPhone(phone);
+    }
+
+    /** Đơn chờ cọc không chặn Admin: nếu khách trả cọc, hệ thống sẽ tự tìm tài xế khác. */
+    private void requireNoPaidTrips(Driver driver, String action) {
+        if (hasPaidTrips(driver)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Tài xế còn chuyến đã cọc hoặc đang chạy. Cần gán tài xế khác cho các chuyến này trước khi " + action);
+        }
+    }
+
+    private boolean hasPaidTrips(Driver driver) {
+        return driver.getStatus() == DriverStatus.BUSY || bookingRepository.existsByDriverIdAndStatusIn(driver.getId(),
+                List.of(BookingStatus.PAID, BookingStatus.APPROVED, BookingStatus.RENTED));
+    }
+
+    private Driver lockEntityById(Long id) {
+        driverRepository.lockById(id);
+        return getEntityById(id);
+    }
+
+    /** Đơn chờ cọc cũng tính: khách đã chọn tài xế này và có thể trả cọc bất cứ lúc nào. */
+    private void requireNoOpenTrips(Long driverId, String action) {
+        if (bookingRepository.existsByDriverIdAndStatusIn(driverId, List.of(
+                BookingStatus.PENDING, BookingStatus.PAID, BookingStatus.APPROVED, BookingStatus.RENTED))) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Tài xế còn đơn chưa hoàn tất. Vui lòng gán tài xế khác cho các đơn đã cọc "
+                            + "và chờ các đơn chưa cọc được xử lý xong trước khi " + action);
+        }
+    }
 
     private Driver getEntityById(Long id) {
         return driverRepository.findById(id)

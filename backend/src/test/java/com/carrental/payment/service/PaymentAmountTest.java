@@ -41,6 +41,9 @@ class PaymentAmountTest {
     @Mock com.carrental.car.repository.CarRepository carRepository;
     @Mock com.carrental.booking.service.BookingDelayedQueueService delayedQueueService;
 
+    @Mock DepositRefundService depositRefundService;
+    @Mock com.carrental.booking.service.BookingCompletionService bookingCompletionService;
+
     @InjectMocks PaymentServiceImpl paymentService;
 
     private Long createAndCaptureAmount(Booking booking, PaymentType type, long clientAmount) {
@@ -90,5 +93,26 @@ class PaymentAmountTest {
 
         Long amount = createAndCaptureAmount(b, PaymentType.DEPOSIT, 1L);
         assertEquals(600_000L, amount);
+    }
+
+    @Test
+    @DisplayName("PAY3 - Loại FULL bị từ chối vì số tiền do client tự đặt")
+    void fullPaymentRejected() {
+        Booking b = new Booking();
+        b.setId(3L);
+        b.setCustomerId(7L);
+        b.setStatus(BookingStatus.PENDING);
+        when(bookingRepository.findById(3L)).thenReturn(Optional.of(b));
+
+        PaymentRequest req = new PaymentRequest();
+        req.setBookingId(3L);
+        req.setPaymentType(PaymentType.FULL);
+        req.setPaymentMethod(PaymentMethod.BANKING);
+        req.setAmount(900_000_000L);
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.carrental.common.exception.BadRequestException.class,
+                () -> paymentService.createPayment(7L, req));
+        verify(paymentRepository, never()).save(any());
     }
 }

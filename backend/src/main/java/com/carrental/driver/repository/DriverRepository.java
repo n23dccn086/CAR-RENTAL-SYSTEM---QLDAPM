@@ -15,6 +15,14 @@ import java.util.Optional;
 @Repository
 public interface DriverRepository extends JpaRepository<Driver, Long> {
 
+    /** Khóa dòng tới hết transaction để khóa tài xế và nhận chuyến không chạy chồng nhau. Gọi trước khi đọc dữ liệu. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT d FROM Driver d WHERE d.id = :id")
+    Optional<Driver> lockById(@Param("id") Long id);
+
+    @Query("SELECT d.id FROM Driver d WHERE d.phone = :phone")
+    Optional<Long> findIdByPhone(@Param("phone") String phone);
+
     Optional<Driver> findByPhone(String phone);
 
     boolean existsByPhone(String phone);

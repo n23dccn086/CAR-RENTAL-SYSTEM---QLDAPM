@@ -64,7 +64,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 "    CASE " +
                 "        WHEN CAST(:startDate AS timestamp) IS NOT NULL AND CAST(:endDate AS timestamp) IS NOT NULL THEN NOT EXISTS (" +
                 "            SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
-                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED') " +
+                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED', 'RETURNED') " +
                 "            AND b.start_date < CAST(:endDate AS timestamp) AND b.end_date > CAST(:startDate AS timestamp)" +
                 "        )" +
                 "        ELSE TRUE" +
@@ -90,7 +90,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 "    CASE " +
                 "        WHEN CAST(:startDate AS timestamp) IS NOT NULL AND CAST(:endDate AS timestamp) IS NOT NULL THEN NOT EXISTS (" +
                 "            SELECT 1 FROM bookings b WHERE b.car_id = c.id " +
-                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED') " +
+                "            AND b.status IN ('PENDING', 'PAID', 'APPROVED', 'RENTED', 'RETURNED') " +
                 "            AND b.start_date < CAST(:endDate AS timestamp) AND b.end_date > CAST(:startDate AS timestamp)" +
                 "        )" +
                 "        ELSE TRUE" +

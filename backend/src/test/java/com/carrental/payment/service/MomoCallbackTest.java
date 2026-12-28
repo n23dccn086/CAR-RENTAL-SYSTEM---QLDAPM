@@ -46,6 +46,9 @@ class MomoCallbackTest {
     @Mock com.carrental.car.repository.CarRepository carRepository;
     @Mock com.carrental.booking.service.BookingDelayedQueueService delayedQueueService;
 
+    @Mock DepositRefundService depositRefundService;
+    @Mock com.carrental.booking.service.BookingCompletionService bookingCompletionService;
+
     @InjectMocks PaymentServiceImpl service;
 
     private Payment payment;
@@ -67,9 +70,16 @@ class MomoCallbackTest {
         when(momoGateway.isPaymentSuccess(any())).thenReturn(true);
         when(momoGateway.extractAmount(any())).thenReturn(600_000L);
         when(paymentRepository.findWithLockByTransactionId("TXN_1")).thenReturn(Optional.of(payment));
-        when(paymentRepository.findById(5L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.lockById(5L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findBookingIdByTransactionId("TXN_1")).thenReturn(Optional.of(1L));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(i -> i.getArgument(0));
         when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        doAnswer(i -> {
+            Booking b = i.getArgument(0);
+            b.setStatus(BookingStatus.COMPLETED);
+            b.setRemainingAmount(0L);
+            return null;
+        }).when(bookingCompletionService).complete(any());
         when(paymentMapper.toResponse(any(Payment.class))).thenAnswer(i -> new PaymentResponse());
     }
 
@@ -81,6 +91,16 @@ class MomoCallbackTest {
         assertEquals(BookingStatus.PAID, booking.getStatus());
         verify(delayedQueueService).scheduleCancellation(eq(1L), any());
         verify(notificationService).createNotification(eq(8L), eq(NotificationType.BOOKING_NEW), any(), any(), eq(1L));
+    }
+
+    @Test
+    @DisplayName("Cọc về sau giờ nhận xe: hủy đơn, tạo yêu cầu hoàn, báo khách")
+    void depositAfterPickupIsRefunded() {
+        booking.setStartDate(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(1));
+        service.handleMomoCallback(PAYLOAD);
+        assertEquals(BookingStatus.CANCELLED, booking.getStatus());
+        verify(notificationService).createNotification(eq(7L), eq(NotificationType.REFUND_REQUESTED), any(), any(), eq(1L));
+        verify(depositRefundService).request(eq(payment), eq(600_000L), any());
     }
 
     @Test
@@ -139,17 +159,50 @@ class MomoCallbackTest {
         service.handleMomoCallback(PAYLOAD);
         assertEquals(BookingStatus.CANCELLED, booking.getStatus());
         verify(notificationService).createNotification(eq(99L), any(), any(), any(), eq(1L));
+        verify(depositRefundService).request(eq(payment), eq(600_000L), any());
     }
 
     @Test
-    @DisplayName("Đã nối MoMo thật thì không giả lập được giao dịch MoMo, cổng khác vẫn giả lập được")
+    @DisplayName("Trả cọc lần hai: đơn giữ PAID, khoản thừa có yêu cầu hoàn đủ")
+    void duplicateDepositIsRefunded() {
+        booking.setStatus(BookingStatus.PAID);
+        service.handleMomoCallback(PAYLOAD);
+        assertEquals(BookingStatus.PAID, booking.getStatus());
+        verify(depositRefundService).request(eq(payment), eq(600_000L), any());
+    }
+
+    @Test
+    @DisplayName("Đã nối MoMo thật thì không giả lập được giao dịch của bất kỳ phương thức nào")
     void mockBlockedWhenMomoIsLive() {
         when(momoGateway.isLive()).thenReturn(true);
+        for (PaymentMethod method : PaymentMethod.values()) {
+            payment.setPaymentMethod(method);
+            assertThrows(BadRequestException.class, () -> service.handleMockCallback(5L, "BANKING"));
+            assertEquals(PaymentStatus.PENDING, payment.getStatus());
+        }
+    }
+
+    @Test
+    @DisplayName("Giao dịch đã hoàn tiền hoặc đơn đã hủy: không giả lập thành công được nữa")
+    void mockRejectedForClosedPaymentOrBooking() {
+        payment.setStatus(PaymentStatus.REFUNDED);
+        assertThrows(BadRequestException.class, () -> service.handleMockCallback(5L, "BANKING"));
+        assertEquals(PaymentStatus.REFUNDED, payment.getStatus());
+
+        payment.setStatus(PaymentStatus.PENDING);
+        booking.setStatus(BookingStatus.CANCELLED);
         assertThrows(BadRequestException.class, () -> service.handleMockCallback(5L, "BANKING"));
         assertEquals(PaymentStatus.PENDING, payment.getStatus());
+    }
 
-        payment.setPaymentMethod(PaymentMethod.BANKING);
-        service.handleMockCallback(5L, "BANKING");
-        assertEquals(PaymentStatus.SUCCESS, payment.getStatus());
+    @Test
+    @DisplayName("Người ngoài đơn không xem được giao dịch; khách, chủ xe và Admin xem được")
+    void onlyParticipantsCanReadPayments() {
+        when(paymentRepository.findById(5L)).thenReturn(Optional.of(payment));
+        assertThrows(com.carrental.common.exception.UnauthorizedException.class, () -> service.getPaymentById(5L, 77L, false));
+        assertThrows(com.carrental.common.exception.UnauthorizedException.class, () -> service.getPaymentsByBooking(1L, 77L, false));
+        service.getPaymentById(5L, 7L, false);
+        service.getPaymentById(5L, 8L, false);
+        service.getPaymentById(5L, 77L, true);
     }
 }

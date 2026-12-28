@@ -65,10 +65,11 @@ public class AdminRefundController {
     @PutMapping("/{id}/approve")
     public ApiResponse<RefundResponse> approveRefund(
             @PathVariable Long id,
-            @RequestAttribute("userId") Long adminId) {
+            @RequestAttribute("userId") Long adminId,
+            @RequestParam(required = false) String transactionId) {
         log.info("Admin {} approving refund {}", adminId, id);
         return ApiResponse.success("Đã duyệt hoàn tiền",
-                refundService.approveRefund(id, adminId));
+                refundService.approveRefund(id, adminId, transactionId));
     }
 
     @PutMapping("/{id}/reject")

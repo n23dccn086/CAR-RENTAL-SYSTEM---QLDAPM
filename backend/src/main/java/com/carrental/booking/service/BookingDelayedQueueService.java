@@ -61,21 +61,17 @@ public class BookingDelayedQueueService {
 
     /**
      * Lấy danh sách bookingId đã quá hạn (score <= now) từ Redis.
+     * Lỗi Redis được ném ra ngoài để BookingScheduler chuyển sang quét Database.
      */
     public Set<Long> getExpiredBookingIds() {
-        try {
-            long now = System.currentTimeMillis();
-            Set<String> members = redisTemplate.opsForZSet().rangeByScore(QUEUE_KEY, 0, now);
-            if (members == null || members.isEmpty()) {
-                return Collections.emptySet();
-            }
-            return members.stream()
-                    .map(Long::parseLong)
-                    .collect(Collectors.toSet());
-        } catch (Exception e) {
-            log.warn("[RedisQueue] Failed to query expired bookings from Redis: {}", e.getMessage());
+        long now = System.currentTimeMillis();
+        Set<String> members = redisTemplate.opsForZSet().rangeByScore(QUEUE_KEY, 0, now);
+        if (members == null || members.isEmpty()) {
             return Collections.emptySet();
         }
+        return members.stream()
+                .map(Long::parseLong)
+                .collect(Collectors.toSet());
     }
 
     /**

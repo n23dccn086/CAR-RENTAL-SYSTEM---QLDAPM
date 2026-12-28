@@ -30,6 +30,9 @@ public class AdminWithdrawalServiceImpl implements AdminWithdrawalService {
     WithdrawalMapper withdrawalMapper;
     NotificationService notificationService;
     ConfigHelper configHelper;
+    com.carrental.user.repository.UserRepository userRepository;
+    com.carrental.booking.repository.BookingRepository bookingRepository;
+    BookingRevenueService bookingRevenueService;
 
     @Override
     public List<WithdrawalResponse> getAllWithdrawals() {
@@ -60,9 +63,22 @@ public class AdminWithdrawalServiceImpl implements AdminWithdrawalService {
             throw new BadRequestException(ErrorCode.WITHDRAWAL_ALREADY_PROCESSED);
         }
 
-        // ★ MỚI: Tính fee + netAmount
-        BigDecimal fee = configHelper.getWithdrawalFee();
-        BigDecimal netAmount = w.getAmount().subtract(fee);
+        // Sau khi chủ xe gửi yêu cầu, đơn hoàn tất có thể đã bị hoàn tiền: tính lại trước khi chi
+        userRepository.lockById(w.getOwnerId());
+        BigDecimal income = bookingRevenueService.ownerIncome(bookingRepository.findByOwnerIdAndStatusOrderByCreatedAtDesc(
+                w.getOwnerId(), com.carrental.booking.entity.BookingStatus.COMPLETED));
+        if (withdrawalRepository.sumCompletedAmountByOwner(w.getOwnerId()).add(w.getAmount()).compareTo(income) > 0) {
+            throw new BadRequestException(ErrorCode.WITHDRAWAL_INSUFFICIENT_BALANCE,
+                    "Thu nhập của chủ xe đã giảm do hoàn tiền cho khách, không còn đủ để chi khoản này. Vui lòng từ chối yêu cầu.");
+        }
+
+        // Giữ đúng phí và số thực nhận đã báo cho chủ xe lúc tạo yêu cầu, kể cả khi Admin đổi phí sau đó.
+        // Chỉ yêu cầu cũ chưa lưu phí mới tính theo cấu hình hiện tại.
+        BigDecimal fee = w.getFee() != null ? w.getFee() : configHelper.getWithdrawalFee();
+        BigDecimal netAmount = w.getNetAmount() != null ? w.getNetAmount() : w.getAmount().subtract(fee);
+        if (netAmount.signum() <= 0) {
+            throw new BadRequestException(ErrorCode.WITHDRAWAL_MIN_AMOUNT, "Số tiền thực nhận phải lớn hơn 0đ");
+        }
 
         w.setStatus("COMPLETED");
         w.setProcessedBy(adminId);

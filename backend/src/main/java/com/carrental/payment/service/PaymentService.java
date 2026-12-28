@@ -14,11 +14,11 @@ public interface PaymentService {
 
     // ===== READ =====
 
-    PaymentResponse getPaymentById(Long id);
+    PaymentResponse getPaymentById(Long id, Long requesterId, boolean isAdmin);
 
     Payment getPaymentEntityById(Long id);
 
-    List<PaymentResponse> getPaymentsByBooking(Long bookingId);
+    List<PaymentResponse> getPaymentsByBooking(Long bookingId, Long requesterId, boolean isAdmin);
 
     List<PaymentResponse> getMyPayments(Long customerId);
 
@@ -34,5 +34,5 @@ public interface PaymentService {
 
     // ===== REFUND =====
 
-    PaymentResponse refundPayment(Long paymentId, String reason);
+    PaymentResponse refundPayment(Long paymentId, String reason, String transferReference);
 }

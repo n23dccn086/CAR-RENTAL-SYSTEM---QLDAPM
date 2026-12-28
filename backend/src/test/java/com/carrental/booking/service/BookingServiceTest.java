@@ -25,6 +25,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +37,7 @@ public class BookingServiceTest {
 
     @Mock
     private BookingRepository bookingRepository;
+    @Mock com.carrental.booking.repository.BookingDetailRepository bookingDetailRepository;
 
     @Mock
     private PaymentRepository paymentRepository;
@@ -47,6 +50,12 @@ public class BookingServiceTest {
 
     @Mock
     private com.carrental.car.repository.CarBlockedDateRepository carBlockedDateRepository;
+
+    @Mock
+    private com.carrental.payment.service.DepositRefundService depositRefundService;
+
+    @Mock
+    private com.carrental.driver.service.DriverTripService driverTripService;
 
     @InjectMocks
     private BookingServiceImpl bookingService;
@@ -97,8 +106,9 @@ public class BookingServiceTest {
         mockBooking.setCustomerId(3L);
         mockBooking.setOwnerId(2L);
 
-        when(bookingRepository.findById(101L)).thenReturn(Optional.of(mockBooking));
-        when(paymentRepository.findByBookingId(101L)).thenReturn(java.util.Collections.emptyList());
+        when(bookingRepository.lockById(101L)).thenReturn(Optional.of(mockBooking));
+        when(depositRefundService.requestDepositRefund(any(), anyLong(), any()))
+                .thenReturn(new com.carrental.payment.service.DepositRefundService.Result(300_000L, false));
 
         assertDoesNotThrow(() -> {
             bookingService.autoCancelUnapprovedBooking(101L);
@@ -160,8 +170,8 @@ public class BookingServiceTest {
         BookingRequest request = new BookingRequest();
         request.setRentalMode(RentalMode.SELF_DRIVE);
         request.setCarId(1L);
-        request.setStartDate(LocalDateTime.of(2026, 12, 1, 9, 0));
-        request.setEndDate(LocalDateTime.of(2026, 12, 3, 9, 0));
+        request.setStartDate(LocalDateTime.now().plusDays(3));
+        request.setEndDate(LocalDateTime.now().plusDays(5));
 
         User mockCustomer = new User();
         mockCustomer.setId(customerId);
@@ -176,7 +186,7 @@ public class BookingServiceTest {
         when(carRepository.findById(1L)).thenReturn(Optional.of(mockCar));
         when(bookingRepository.existsActiveBooking(1L, request.getStartDate(), request.getEndDate())).thenReturn(false);
         when(carBlockedDateRepository.existsByCarIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
-                1L, java.time.LocalDate.of(2026, 12, 3), java.time.LocalDate.of(2026, 12, 1))).thenReturn(true);
+                1L, request.getEndDate().toLocalDate(), request.getStartDate().toLocalDate())).thenReturn(true);
 
         assertThrows(BadRequestException.class, () -> {
             bookingService.createBooking(customerId, request);

@@ -69,6 +69,10 @@ public class Booking {
     @Column(name = "remaining_amount", nullable = false)
     Long remainingAmount;
 
+    /** Hoa hồng (%) chốt lúc đơn hoàn tất; null khi đơn chưa hoàn tất. */
+    @Column(name = "commission_rate", precision = 5, scale = 2)
+    java.math.BigDecimal commissionRate;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     @Builder.Default

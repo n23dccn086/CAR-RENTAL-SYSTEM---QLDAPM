@@ -25,6 +25,7 @@ import com.carrental.driver.entity.DriverStatus;
 import com.carrental.driver.repository.DriverAssignmentRepository;
 import com.carrental.driver.repository.DriverRepository;
 import com.carrental.driver.service.DriverAssignmentService;
+import com.carrental.driver.service.DriverTripService;
 import com.carrental.handover.entity.HandoverRecord;
 import com.carrental.handover.entity.HandoverStatus;
 import com.carrental.handover.repository.HandoverRecordRepository;
@@ -32,8 +33,10 @@ import com.carrental.notification.entity.NotificationType;
 import com.carrental.notification.service.NotificationService;
 import com.carrental.payment.entity.Payment;
 import com.carrental.payment.entity.PaymentStatus;
+import com.carrental.payment.entity.PaymentType;
 import com.carrental.payment.entity.Refund;
 import com.carrental.payment.repository.PaymentRepository;
+import com.carrental.payment.service.DepositRefundService;
 import com.carrental.payment.repository.RefundRepository;
 import com.carrental.user.entity.Role;
 import com.carrental.user.entity.User;
@@ -48,8 +51,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 
@@ -75,6 +78,16 @@ public class BookingServiceImpl implements BookingService {
     DriverAssignmentRepository driverAssignmentRepository;
     BookingDelayedQueueService delayedQueueService;
     CarBlockedDateRepository carBlockedDateRepository;
+    DepositRefundService depositRefundService;
+    DriverTripService driverTripService;
+    BookingCompletionService bookingCompletionService;
+
+    /** Ngày nhận/trả xe lưu theo giờ Việt Nam, còn JVM chạy UTC: mọi phép so với ngày thuê phải dùng nowVn(). */
+    static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private static LocalDateTime nowVn() {
+        return LocalDateTime.now(VN_ZONE);
+    }
 
     /** Định dạng tiền cố định kiểu Việt Nam (600.000đ), không phụ thuộc locale mặc định của JVM. */
     static final Locale VN_LOCALE = Locale.forLanguageTag("vi-VN");
@@ -89,6 +102,11 @@ public class BookingServiceImpl implements BookingService {
 
         User customer = userRepository.findById(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
+
+        if (request.getRentalMode() != RentalMode.SELF_DRIVE && request.getRentalMode() != RentalMode.WITH_DRIVER) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Vui lòng chọn một hình thức thuê: tự lái hoặc có tài xế.");
+        }
 
         if (request.getRentalMode() == RentalMode.SELF_DRIVE
                 && customer.getVerificationStatus() != VerificationStatus.VERIFIED) {
@@ -107,6 +125,17 @@ public class BookingServiceImpl implements BookingService {
         if (car.getOwnerId().equals(customerId)) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
                     "Chủ xe không thể tự thuê xe của chính mình.");
+        }
+
+        if (car.getRentalMode() != null && car.getRentalMode() != RentalMode.BOTH
+                && car.getRentalMode() != request.getRentalMode()) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Xe này không hỗ trợ hình thức thuê bạn chọn.");
+        }
+
+        // @Future trong BookingRequest so với giờ UTC nên vẫn lọt giờ nhận đã qua tối đa 7 tiếng
+        if (!request.getStartDate().isAfter(nowVn())) {
+            throw new BadRequestException(ErrorCode.INVALID_BOOKING_DATES, "Ngày nhận xe phải trong tương lai");
         }
 
         if (!request.getEndDate().isAfter(request.getStartDate())) {
@@ -233,9 +262,9 @@ public class BookingServiceImpl implements BookingService {
             boolean isAdmin = requester != null && requester.getRole() == Role.ADMIN;
             boolean isCustomer = booking.getCustomerId().equals(requesterId);
             boolean isOwner = booking.getOwnerId().equals(requesterId);
-            boolean isDriver = booking.getDriverId() != null && booking.getDriverId().equals(requesterId);
 
-            if (!isAdmin && !isCustomer && !isOwner && !isDriver) {
+            // Tài xế không có tài khoản web (dùng Magic Link), nên không so driverId với id người dùng
+            if (!isAdmin && !isCustomer && !isOwner) {
                 throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
             }
         }
@@ -319,8 +348,6 @@ public class BookingServiceImpl implements BookingService {
 
         // Không được bỏ qua kiểm tra trạng thái kể cả khi không có tài xế:
         // nếu bỏ qua, đơn đã CANCELLED/COMPLETED có thể bị hủy lại và sinh thêm refund 100% cọc.
-        boolean isNoDriver = isNoDriverAvailable(booking);
-
         if (booking.getStatus() != BookingStatus.PENDING
                 && booking.getStatus() != BookingStatus.PAID
                 && booking.getStatus() != BookingStatus.APPROVED) {
@@ -329,60 +356,15 @@ public class BookingServiceImpl implements BookingService {
                             + "Đơn đã nhận xe không thể hủy.");
         }
 
-        long refundAmount = calculateRefundAmount(booking);
-        long depositPaid = booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L;
         // Lưu lại trước khi đổi sang CANCELLED: PENDING = khách chưa thanh toán cọc
         boolean depositWasPaid = booking.getStatus() != BookingStatus.PENDING;
+        RefundQuote quote = quoteRefund(booking);
 
-        long hoursUntilStart = Duration.between(
-                LocalDateTime.now(),
-                booking.getStartDate()).toHours();
-
-        int refundPercent = 0;
-        String refundPolicy = "Không hoàn cọc";
-        if (isNoDriver && booking.getStatus() != BookingStatus.PENDING && depositPaid > 0) {
-            refundPercent = 100;
-            refundAmount = depositPaid;
-            refundPolicy = "Hủy do tất cả tài xế đều bận - Hoàn 100% tiền cọc";
-        } else if (booking.getStatus() != BookingStatus.PENDING && depositPaid > 0) {
-            if (hoursUntilStart >= 24) {
-                refundPercent = configHelper.getRefundBefore24hPercent().intValue();
-                refundPolicy = String.format("Hủy trước 24h - hoàn %d%%", refundPercent);
-            } else if (hoursUntilStart >= 4) {
-                refundPercent = configHelper.getRefund4To24hPercent().intValue();
-                refundPolicy = String.format("Hủy trong 4h - 24h - hoàn %d%%", refundPercent);
-            } else if (hoursUntilStart > 0) {
-                refundPercent = configHelper.getRefundBefore4hPercent().intValue();
-                refundPolicy = String.format("Hủy trước 4h - hoàn %d%%", refundPercent);
-            } else {
-                refundPercent = configHelper.getRefundAfterPickupPercent().intValue();
-                refundPolicy = String.format("Hủy sau giờ nhận xe - hoàn %d%%", refundPercent);
-            }
-        }
-
-        log.info("Refund calculation: deposit={}, refund={}", depositPaid, refundAmount);
-
-        // Chỉ khi thực sự tạo bản ghi Refund thì mới báo admin duyệt hoàn tiền
-        // (khách hủy khi chưa cọc → không có gì để hoàn).
-        boolean refundCreated = false;
-        if (refundAmount > 0) {
-            Payment payment = paymentRepository
-                    .findByBookingIdAndStatus(id, PaymentStatus.SUCCESS)
-                    .orElse(null);
-
-            if (payment != null) {
-                Refund refund = Refund.builder()
-                        .paymentId(payment.getId())
-                        .bookingId(id)
-                        .amount(refundAmount)
-                        .reason("Khách hủy đơn: " + (reason != null ? reason : "Không có lý do"))
-                        .status(PaymentStatus.PENDING)
-                        .build();
-                refundRepository.save(refund);
-                refundCreated = true;
-                log.info("Refund created: amount={} for booking {}", refundAmount, id);
-            }
-        }
+        DepositRefundService.Result refund = depositRefundService.requestDepositRefund(id, quote.amount(),
+                "Khách hủy đơn: " + (reason != null ? reason : "Không có lý do"));
+        long refundAmount = refund.amount();
+        boolean refundCreated = refund.created();
+        log.info("Refund for booking {}: quote={}, amount={}, created={}", id, quote, refundAmount, refundCreated);
 
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelReason(reason);
@@ -430,9 +412,19 @@ public class BookingServiceImpl implements BookingService {
         BookingResponse resp = buildResponse(updated, null);
         resp.setRefundRequired(refundAmount > 0);
         resp.setRefundAmount(refundAmount);
-        resp.setRefundPercent(refundPercent);
-        resp.setRefundPolicy(refundPolicy);
+        resp.setRefundPercent(quote.percent());
+        resp.setRefundPolicy(quote.policy());
         return resp;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RefundQuote getRefundQuote(Long id, Long customerId) {
+        Booking booking = getBookingEntityById(id);
+        if (!booking.getCustomerId().equals(customerId)) {
+            throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
+        }
+        return quoteRefund(booking);
     }
 
     @Override
@@ -447,52 +439,29 @@ public class BookingServiceImpl implements BookingService {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Bạn không có quyền thực hiện thao tác này");
         }
 
-        if (booking.getStatus() != BookingStatus.CANCELLED) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Chỉ có thể yêu cầu hoàn cọc cho đơn hàng đã hủy");
+        // Yêu cầu bị từ chối có thể là khoản hoàn cọc, hoặc khoản trả thừa của đơn ở bất kỳ trạng thái nào.
+        // Chưa từng có yêu cầu nghĩa là chính sách hủy cho hoàn 0đ.
+        List<Refund> refunds = refundRepository.findByBookingId(id);
+        Refund rejected = currentRefund(id, refunds);
+        if (rejected == null) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Theo chính sách hủy, đơn này không được hoàn cọc.");
         }
-
-        // Kiểm tra xem đã có refund PENDING chưa
-        List<Refund> existingRefunds = refundRepository.findByBookingId(id);
-        boolean hasPending = existingRefunds.stream().anyMatch(r -> r.getStatus() == PaymentStatus.PENDING);
-        if (hasPending) {
+        if (rejected.getStatus() == PaymentStatus.PENDING) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng đang có yêu cầu hoàn tiền chờ duyệt. Vui lòng đợi quản trị viên xử lý.");
         }
-
-        Payment payment = paymentRepository
-                .findByBookingIdAndStatus(id, PaymentStatus.SUCCESS)
-                .orElse(null);
-
-        if (payment == null) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng chưa có giao dịch thanh toán thành công để hoàn tiền.");
+        if (rejected.getStatus() != PaymentStatus.CANCELLED) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng này đã được hoàn cọc.");
+        }
+        Payment payment = paymentRepository.findById(rejected.getPaymentId())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND));
+        long refundAmount = Math.min(rejected.getAmount(), depositRefundService.refundable(payment));
+        if (refundAmount <= 0) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hàng này đã được hoàn cọc.");
         }
 
-        // Xác định số tiền hoàn (lấy từ refund trước đó nếu có, hoặc tính theo cọc)
-        Long refundAmount = null;
-        for (int i = existingRefunds.size() - 1; i >= 0; i--) {
-            Refund prev = existingRefunds.get(i);
-            if (prev.getAmount() != null && prev.getAmount() > 0) {
-                refundAmount = prev.getAmount();
-                break;
-            }
-        }
-        if (refundAmount == null || refundAmount <= 0) {
-            long depositPaid = (booking.getDepositAmount() != null && booking.getDepositAmount() > 0)
-                    ? booking.getDepositAmount()
-                    : (booking.getTotalPrice() != null ? booking.getTotalPrice() * 30 / 100 : 0L);
-            refundAmount = depositPaid;
-        }
-
-        String effectiveReason = "Khách gửi lại yêu cầu hoàn cọc: " +
-                (reason != null && !reason.isBlank() ? reason.trim() : "Đề nghị xem xét lại");
-
-        Refund refund = Refund.builder()
-                .paymentId(payment.getId())
-                .bookingId(id)
-                .amount(refundAmount)
-                .reason(effectiveReason)
-                .status(PaymentStatus.PENDING)
-                .build();
-        refundRepository.save(refund);
+        depositRefundService.request(payment, refundAmount, "Khách gửi lại yêu cầu hoàn tiền: "
+                + (reason != null && !reason.isBlank() ? reason.trim() : "Đề nghị xem xét lại"));
         log.info("Created re-requested refund for booking {}: amount={}", id, refundAmount);
 
         // Thông báo cho tất cả Admin
@@ -528,6 +497,12 @@ public class BookingServiceImpl implements BookingService {
 
         if (booking.getStatus() != BookingStatus.PAID) {
             throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID);
+        }
+
+        // Duyệt trễ sẽ khiến khách đang được hoàn 100% cọc bị chuyển sang mức hủy sau giờ nhận xe
+        if (pickupPassed(booking)) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đơn đã qua giờ nhận xe nên không thể duyệt. Hệ thống sẽ tự hủy đơn và hoàn 100% cọc cho khách.");
         }
 
         booking.setStatus(BookingStatus.APPROVED);
@@ -583,31 +558,13 @@ public class BookingServiceImpl implements BookingService {
                     "Chủ xe chỉ có thể từ chối đơn khi đơn ở trạng thái Chưa cọc / Đã cọc / Đã duyệt.");
         }
 
-        long refundAmount = 0;
-        boolean refundCreated = false;
         // Lưu lại trước khi đổi sang CANCELLED: PENDING = khách chưa thanh toán cọc
         boolean depositWasPaid = booking.getStatus() != BookingStatus.PENDING;
-
-        if (depositWasPaid) {
-            refundAmount = booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L;
-
-            Payment payment = paymentRepository
-                    .findByBookingIdAndStatus(id, PaymentStatus.SUCCESS)
-                    .orElse(null);
-
-            if (payment != null && refundAmount > 0) {
-                Refund refund = Refund.builder()
-                        .paymentId(payment.getId())
-                        .bookingId(id)
-                        .amount(refundAmount)
-                        .reason("Chủ xe hủy đơn. Lý do: " + reason)
-                        .status(PaymentStatus.PENDING)
-                        .build();
-                refundRepository.save(refund);
-                refundCreated = true;
-                log.info("Refund created for owner cancel: amount={}", refundAmount);
-            }
-        }
+        long deposit = depositWasPaid && booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L;
+        DepositRefundService.Result refund = depositRefundService.requestDepositRefund(id, deposit,
+                "Chủ xe hủy đơn. Lý do: " + reason);
+        long refundAmount = refund.amount();
+        boolean refundCreated = refund.created();
 
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelReason("Chủ xe hủy: " + reason);
@@ -615,6 +572,7 @@ public class BookingServiceImpl implements BookingService {
 
         Booking updated = bookingRepository.save(booking);
 
+        delayedQueueService.removeScheduledCancellation(id);
         releaseCarIfNoActiveBookings(booking.getCarId());
 
         // Hủy toàn bộ biên bản bàn giao của đơn bị hủy
@@ -665,35 +623,119 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse markAsPaid(Long id) {
+        bookingRepository.lockById(id);
         log.info("Mark as paid: id={}", id);
 
         Booking booking = getBookingEntityById(id);
 
+        if (booking.getStatus() == BookingStatus.RETURNED) {
+            return recordRemainingPaid(booking);
+        }
         if (booking.getStatus() != BookingStatus.PENDING) {
-            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID);
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Chỉ ghi nhận thanh toán cho đơn chờ cọc hoặc đơn đã trả xe còn tiền phải thu.");
+        }
+        // Đơn đã cọc mà qua giờ nhận xe sẽ bị tự hủy ngay, chủ xe không duyệt được nữa
+        if (pickupPassed(booking)) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đơn đã qua giờ nhận xe nên không thể ghi nhận tiền cọc. Khách cần tạo đơn mới.");
         }
 
         booking.setStatus(BookingStatus.PAID);
         Booking updated = bookingRepository.save(booking);
+        // Phải có giao dịch cọc thì hủy đơn mới hoàn được, và khoản MoMo tới sau mới bị coi là trả thừa
+        saveManualPayment(booking, PaymentType.DEPOSIT, booking.getDepositAmount());
+        delayedQueueService.scheduleCancellation(id,
+                LocalDateTime.now().plusHours(BookingScheduler.OWNER_APPROVAL_TIMEOUT_HOURS));
+
+        try {
+            notificationService.createNotification(booking.getOwnerId(), NotificationType.BOOKING_NEW,
+                    "Có đơn đặt xe mới",
+                    String.format("Đơn #%d đã được thanh toán cọc. Vui lòng xác nhận.", id),
+                    id);
+        } catch (Exception e) {
+            log.warn("Failed to notify owner: {}", e.getMessage());
+        }
 
         log.info("Booking paid: id={}", id);
         return buildResponse(updated, null);
     }
 
+    /** Khách trả phần còn lại bằng tiền mặt / chuyển khoản ngoài hệ thống. Người gọi đã khóa đơn. */
+    private BookingResponse recordRemainingPaid(Booking booking) {
+        Long id = booking.getId();
+        long amount = booking.getRemainingAmount() != null ? booking.getRemainingAmount() : 0L;
+        boolean alreadyPaid = paymentRepository.findByBookingId(id).stream().anyMatch(p ->
+                p.getPaymentType() == PaymentType.REMAINING && p.getStatus() == PaymentStatus.SUCCESS);
+        if (amount <= 0 || alreadyPaid) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Đơn không còn khoản phải thu, hãy chuyển đơn sang Hoàn tất.");
+        }
+
+        saveManualPayment(booking, PaymentType.REMAINING, amount);
+        bookingCompletionService.complete(booking);
+        if (booking.getActualReturnDate() == null) {
+            booking.setActualReturnDate(nowVn());
+        }
+        Booking updated = bookingRepository.save(booking);
+        releaseCarIfNoActiveBookings(booking.getCarId());
+
+        try {
+            notificationService.createNotification(booking.getCustomerId(), NotificationType.BOOKING_COMPLETED,
+                    "Thanh toán nốt thành công",
+                    String.format(VN_LOCALE, "Đơn #%d đã được ghi nhận thanh toán nốt %,dđ. Đơn hoàn tất.", id, amount),
+                    id);
+            notificationService.createNotification(booking.getOwnerId(), NotificationType.BOOKING_COMPLETED,
+                    "Khách đã thanh toán nốt",
+                    String.format(VN_LOCALE, "Đơn #%d: quản trị viên đã ghi nhận khách thanh toán nốt %,dđ. Đơn hoàn tất.",
+                            id, amount),
+                    id);
+        } catch (Exception e) {
+            log.warn("Failed to notify remaining payment of booking {}: {}", id, e.getMessage());
+        }
+
+        log.info("Remaining amount recorded manually, booking completed: id={}", id);
+        return buildResponse(updated, null);
+    }
+
+    private void saveManualPayment(Booking booking, PaymentType type, Long amount) {
+        paymentRepository.save(Payment.builder()
+                .bookingId(booking.getId())
+                .customerId(booking.getCustomerId())
+                .amount(amount)
+                .paymentMethod(com.carrental.payment.entity.PaymentMethod.BANKING)
+                .paymentType(type)
+                .transactionId("MANUAL_" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                .status(PaymentStatus.SUCCESS)
+                .paidAt(LocalDateTime.now())
+                .build());
+    }
+
     @Override
     @Transactional
     public BookingResponse startRental(Long id, Long ownerId) {
+        bookingRepository.lockById(id);
         log.info("Start rental: id={}, ownerId={}", id, ownerId);
 
         Booking booking = getBookingEntityById(id);
 
-        if (!booking.getOwnerId().equals(ownerId)
-                && (booking.getDriverId() == null || !booking.getDriverId().equals(ownerId))) {
+        if (!booking.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
         }
 
         if (booking.getStatus() != BookingStatus.APPROVED) {
             throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID);
+        }
+
+        if (booking.getRentalMode() == RentalMode.WITH_DRIVER && !hasAcceptedDriver(booking)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Tài xế chưa nhận chuyến nên chưa thể giao xe.");
+        }
+
+        // Đơn đã sang Đang thuê thì biên bản giao xe không ký cũng không hủy được nữa
+        if (hasOpenHandover(id, "PICKUP")) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Đơn có biên bản giao xe chưa ký đủ. Hai bên cần ký, "
+                            + "hoặc quản trị viên hủy biên bản trước nếu một bên từ chối ký.");
         }
 
         booking.setStatus(BookingStatus.RENTED);
@@ -712,6 +754,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse completeRental(Long id, Long ownerId) {
+        bookingRepository.lockById(id);
         log.info("Complete rental: id={}, ownerId={}", id, ownerId);
 
         Booking booking = getBookingEntityById(id);
@@ -720,34 +763,27 @@ public class BookingServiceImpl implements BookingService {
             throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
         }
 
-        if (booking.getStatus() != BookingStatus.RENTED) {
-            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID);
+        // Đơn COMPLETED được cộng vào số dư rút tiền của chủ xe, nên phải trả xe và thu đủ tiền trước
+        if (booking.getStatus() != BookingStatus.RETURNED) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Chỉ hoàn tất đơn sau khi hai bên đã ký biên bản trả xe.");
+        }
+        boolean remainingPaid = (booking.getRemainingAmount() != null && booking.getRemainingAmount() <= 0)
+                || paymentRepository.findByBookingId(id).stream().anyMatch(p ->
+                        p.getPaymentType() == PaymentType.REMAINING && p.getStatus() == PaymentStatus.SUCCESS);
+        if (!remainingPaid) {
+            throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                    "Khách chưa thanh toán phần còn lại nên chưa thể hoàn tất đơn.");
         }
 
-        booking.setStatus(BookingStatus.COMPLETED);
-        booking.setActualReturnDate(LocalDateTime.now());
+        bookingCompletionService.complete(booking);
+        if (booking.getActualReturnDate() == null) {
+            booking.setActualReturnDate(nowVn());
+        }
 
         Booking updated = bookingRepository.save(booking);
 
         releaseCarIfNoActiveBookings(booking.getCarId());
-
-        if (booking.getDriverId() != null) {
-            try {
-                driverRepository.findById(booking.getDriverId()).ifPresent(driver -> {
-                    int trips = driver.getTotalTrips() != null ? driver.getTotalTrips() : 0;
-                    driver.setTotalTrips(trips + 1);
-                    boolean hasOther = bookingRepository.existsByDriverIdAndTimeOverlap(
-                            driver.getId(), LocalDateTime.now(), LocalDateTime.now());
-                    if (!hasOther && driver.getStatus() == DriverStatus.BUSY) {
-                        driver.setStatus(DriverStatus.ACTIVE);
-                    }
-                    driverRepository.save(driver);
-                    log.info("Driver {} totalTrips incremented to {}", driver.getId(), trips + 1);
-                });
-            } catch (Exception e) {
-                log.warn("Failed to update driver trips on completion: {}", e.getMessage());
-            }
-        }
 
         // ★ Thông báo cho Customer
         try {
@@ -768,6 +804,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse updateStatus(Long id, Long requesterId, String statusStr, String note) {
+        bookingRepository.lockById(id);
         log.info("Update booking status: id={}, requesterId={}, targetStatus={}, note={}",
                 id, requesterId, statusStr, note);
 
@@ -779,7 +816,6 @@ public class BookingServiceImpl implements BookingService {
         boolean isAdmin = requester.getRole() == Role.ADMIN;
         boolean isOwner = booking.getOwnerId().equals(requesterId);
         boolean isCustomer = booking.getCustomerId().equals(requesterId);
-        boolean isDriver = booking.getDriverId() != null && booking.getDriverId().equals(requesterId);
 
         return switch (targetStatus) {
             case APPROVED -> {
@@ -797,26 +833,38 @@ public class BookingServiceImpl implements BookingService {
                     throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
                 }
             }
+            // RENTED / RETURNED bình thường do biên bản có chữ ký hai bên quyết định; chỉ Admin được sửa tay
             case RENTED -> {
-                if (!isOwner && !isDriver && !isAdmin) {
-                    throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
+                if (!isAdmin) {
+                    throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
+                            "Đơn chuyển sang Đang thuê khi hai bên ký biên bản giao xe.");
                 }
                 yield startRental(id, booking.getOwnerId());
             }
             case RETURNED -> {
-                if (!isOwner && !isDriver && !isAdmin) {
-                    throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
+                if (!isAdmin) {
+                    throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
+                            "Đơn chuyển sang Đã trả xe khi hai bên ký biên bản nhận xe.");
                 }
                 if (booking.getStatus() != BookingStatus.RENTED) {
                     throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
                             "Chỉ có thể chuyển sang Đã trả xe khi đơn đang trong trạng thái Đang thuê.");
                 }
+                if (hasOpenHandover(id, "RETURN")) {
+                    throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                            "Đơn có biên bản trả xe chưa ký. Hai bên cần ký để phí phát sinh được tính vào đơn, "
+                                    + "hoặc quản trị viên hủy biên bản trước nếu một bên từ chối ký.");
+                }
                 booking.setStatus(BookingStatus.RETURNED);
-                booking.setActualReturnDate(LocalDateTime.now());
+                booking.setActualReturnDate(nowVn());
                 if (note != null && !note.isBlank()) {
                     booking.setOwnerNote(note);
                 }
+                if (booking.getRemainingAmount() != null && booking.getRemainingAmount() <= 0) {
+                    bookingCompletionService.complete(booking);
+                }
                 Booking updated = bookingRepository.save(booking);
+                releaseCarIfNoActiveBookings(booking.getCarId());
                 yield buildResponse(updated, null);
             }
             case COMPLETED -> {
@@ -829,6 +877,11 @@ public class BookingServiceImpl implements BookingService {
                 if (!isAdmin) {
                     throw new UnauthorizedException(ErrorCode.UNAUTHORIZED);
                 }
+                // "PAID" là đã cọc; không để lệnh này vô tình thu nốt và hoàn tất đơn đã trả xe
+                if (booking.getStatus() != BookingStatus.PENDING) {
+                    throw new BadRequestException(ErrorCode.BOOKING_STATUS_INVALID,
+                            "Chỉ có thể chuyển sang Đã cọc khi đơn đang chờ thanh toán cọc.");
+                }
                 yield markAsPaid(id);
             }
             default -> throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
@@ -838,46 +891,83 @@ public class BookingServiceImpl implements BookingService {
 
     // ===== HELPER =====
 
+    private static boolean pickupPassed(Booking booking) {
+        return booking.getStartDate() != null && !nowVn().isBefore(booking.getStartDate());
+    }
+
+    private boolean hasOpenHandover(Long bookingId, String type) {
+        return handoverRepository.findByBookingId(bookingId).stream()
+                .anyMatch(h -> type.equals(h.getHandoverType()) && h.getStatus() == HandoverStatus.PENDING);
+    }
+
+    /** Chỉ xét lượt phân công mới nhất: lượt đã nhận trước đó có thể là của tài xế đã bị thay. */
+    private boolean hasAcceptedDriver(Booking booking) {
+        return driverAssignmentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId()).stream().findFirst()
+                .map(a -> a.getStatus() == AssignmentStatus.ACCEPTED && a.getDriverId().equals(booking.getDriverId()))
+                .orElse(false);
+    }
+
     /**
      * Đơn thuê kèm tài xế nhưng hiện không có tài xế (chưa / không điều phối được) → hoàn 100% cọc khi hủy.
      * Lưu ý: driverId == null cũng đúng với đơn WITH_DRIVER chưa điều phối lần nào.
+     * Đã gán nhưng tài xế chưa nhận thì chỉ tính là không có khi đã tới giờ nhận xe; trước đó hoàn theo mốc giờ.
      */
     private boolean isNoDriverAvailable(Booking booking) {
-        return booking.getRentalMode() == RentalMode.WITH_DRIVER && booking.getDriverId() == null;
+        return booking.getRentalMode() == RentalMode.WITH_DRIVER
+                && (booking.getDriverId() == null || (pickupPassed(booking) && !hasAcceptedDriver(booking)));
     }
 
-    private long calculateRefundAmount(Booking booking) {
-        if (booking.getStatus() == BookingStatus.PENDING) {
-            return 0;
-        }
-
+    /** Mức hoàn cọc theo chính sách nếu khách hủy ngay lúc này. Dùng chung cho xem trước và hủy thật. */
+    private RefundQuote quoteRefund(Booking booking) {
         long deposit = booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L;
-        if (deposit <= 0)
-            return 0;
-
+        if (booking.getStatus() == BookingStatus.PENDING || deposit <= 0) {
+            return new RefundQuote(deposit, 0, 0L, "Chưa thanh toán cọc", booking.getStatus() != BookingStatus.PENDING);
+        }
         if (isNoDriverAvailable(booking)) {
-            return deposit; // Hoàn 100% nếu đã điều phối nhưng không có tài xế nhận chuyến
+            return new RefundQuote(deposit, 100, deposit, "Hủy do tất cả tài xế đều bận - Hoàn 100% tiền cọc", true);
         }
 
-        long hoursUntilStart = Duration.between(
-                LocalDateTime.now(),
-                booking.getStartDate()).toHours();
-
+        LocalDateTime now = nowVn();
+        LocalDateTime start = booking.getStartDate();
+        if (booking.getStatus() == BookingStatus.PAID && !now.isBefore(start)) {
+            return new RefundQuote(deposit, 100, deposit, "Chủ xe không duyệt đơn trước giờ nhận xe - hoàn 100%", true);
+        }
         BigDecimal percent;
-        if (hoursUntilStart >= 24) {
+        String window;
+        if (!now.isAfter(start.minusHours(24))) {
             percent = configHelper.getRefundBefore24hPercent();
-        } else if (hoursUntilStart >= 4) {
+            window = "Hủy trước 24h";
+        } else if (!now.isAfter(start.minusHours(4))) {
             percent = configHelper.getRefund4To24hPercent();
-        } else if (hoursUntilStart > 0) {
+            window = "Hủy trong 4h - 24h";
+        } else if (now.isBefore(start)) {
             percent = configHelper.getRefundBefore4hPercent();
+            window = "Hủy trước 4h";
         } else {
             percent = configHelper.getRefundAfterPickupPercent();
+            window = "Hủy sau giờ nhận xe";
         }
-
-        return BigDecimal.valueOf(deposit)
+        long amount = BigDecimal.valueOf(deposit)
                 .multiply(percent)
                 .divide(new BigDecimal("100"), 0, RoundingMode.DOWN)
                 .longValue();
+        return new RefundQuote(deposit, percent.intValue(), amount,
+                String.format("%s - hoàn %d%%", window, percent.intValue()), true);
+    }
+
+    /**
+     * Yêu cầu hoàn tiền đại diện cho đơn: yêu cầu mới nhất của từng giao dịch, ưu tiên cái bị từ chối
+     * (khách cần gửi lại), rồi tới khoản hoàn cọc, rồi khoản trả thừa. null nếu đơn chưa có yêu cầu nào.
+     */
+    private Refund currentRefund(Long bookingId, List<Refund> refunds) {
+        java.util.Map<Long, Refund> latest = new java.util.HashMap<>();
+        refunds.forEach(r -> latest.merge(r.getPaymentId(), r, (a, b) -> a.getId() > b.getId() ? a : b));
+        Long depositPaymentId = depositRefundService.findDepositPayment(bookingId).map(Payment::getId).orElse(null);
+        return latest.values().stream()
+                .min(java.util.Comparator.comparing((Refund r) -> r.getStatus() != PaymentStatus.CANCELLED)
+                        .thenComparing(r -> !r.getPaymentId().equals(depositPaymentId))
+                        .thenComparing(Refund::getId, java.util.Comparator.reverseOrder()))
+                .orElse(null);
     }
 
     /** Trả xe về AVAILABLE nếu không còn đơn nào đang giữ xe thực tế (RENTED). */
@@ -900,12 +990,16 @@ public class BookingServiceImpl implements BookingService {
 
     private BookingResponse buildResponse(Booking booking, BookingDetail detail) {
         BookingResponse response = bookingMapper.toResponse(booking);
+        BookingDetail agreed = detail != null ? detail
+                : bookingDetailRepository.findByBookingId(booking.getId()).orElse(null);
 
         Car car = carRepository.findById(booking.getCarId()).orElse(null);
         if (car != null) {
             response.setCarName(car.getBrand() + " " + car.getModel());
             response.setCarPlate(car.getPlate());
-            response.setPricePerDay(car.dailyRateFor(booking.getStartDate()));
+            // Giá chốt lúc đặt, cùng số với phí trả muộn trên biên bản
+            response.setPricePerDay(agreed != null && agreed.getPricePerDay() != null && agreed.getPricePerDay() > 0
+                    ? agreed.getPricePerDay() : car.dailyRateFor(booking.getStartDate()));
             if (car.getImages() != null && !car.getImages().isEmpty()) {
                 response.setCarThumbnail(car.getImages().get(0).getImageUrl());
             }
@@ -928,8 +1022,11 @@ public class BookingServiceImpl implements BookingService {
         }
 
         try {
-            response.setDepositPercent(
-                    configHelper.getDefaultDepositPercent().intValue());
+            // Tính từ chính đơn: Admin đổi tỷ lệ cọc sau này không làm đổi đơn cũ
+            long bookedTotal = agreed != null ? pricingService.calculateTotal(agreed) : 0L;
+            response.setDepositPercent(bookedTotal > 0 && booking.getDepositAmount() != null
+                    ? (int) Math.round(booking.getDepositAmount() * 100.0 / bookedTotal)
+                    : configHelper.getDefaultDepositPercent().intValue());
         } catch (Exception e) {
             log.warn("Failed to load depositPercent: {}", e.getMessage());
             response.setDepositPercent(30);
@@ -965,7 +1062,7 @@ public class BookingServiceImpl implements BookingService {
         try {
             List<Refund> refunds = refundRepository.findByBookingId(booking.getId());
             if (!refunds.isEmpty()) {
-                Refund latestRefund = refunds.get(refunds.size() - 1);
+                Refund latestRefund = currentRefund(booking.getId(), refunds);
                 response.setRefundAmount(latestRefund.getAmount());
                 response.setRefundStatus(latestRefund.getStatus().name());
                 response.setRefundReason(latestRefund.getReason());
@@ -1009,7 +1106,10 @@ public class BookingServiceImpl implements BookingService {
         try {
             List<DriverAssignment> assignments = driverAssignmentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId());
             for (DriverAssignment da : assignments) {
-                if (da.getStatus() == AssignmentStatus.PENDING) {
+                if (da.getStatus() == AssignmentStatus.PENDING || da.getStatus() == AssignmentStatus.ACCEPTED) {
+                    if (da.getStatus() == AssignmentStatus.ACCEPTED) {
+                        driverTripService.notifyCancelled(da.getDriverId(), booking.getId());
+                    }
                     da.setStatus(AssignmentStatus.CANCELLED);
                     da.setRespondedAt(LocalDateTime.now());
                     driverAssignmentRepository.save(da);
@@ -1020,20 +1120,7 @@ public class BookingServiceImpl implements BookingService {
             log.warn("Failed to cancel driver assignments for booking {}: {}", booking.getId(), e.getMessage());
         }
 
-        if (booking.getDriverId() != null) {
-            try {
-                driverRepository.findById(booking.getDriverId()).ifPresent(driver -> {
-                    boolean hasOther = bookingRepository.existsByDriverIdAndTimeOverlap(
-                            driver.getId(), LocalDateTime.now(), LocalDateTime.now());
-                    if (!hasOther && driver.getStatus() == DriverStatus.BUSY) {
-                        driver.setStatus(DriverStatus.ACTIVE);
-                        driverRepository.save(driver);
-                    }
-                });
-            } catch (Exception e) {
-                log.warn("Failed to reset driver status: {}", e.getMessage());
-            }
-        }
+        driverTripService.release(booking.getDriverId(), booking.getId());
     }
 
     /**
@@ -1094,37 +1181,21 @@ public class BookingServiceImpl implements BookingService {
     public void autoCancelUnapprovedBooking(Long id) {
         log.info("[AutoCancel] Processing unapproved booking #{}", id);
 
-        Booking booking = bookingRepository.findById(id).orElse(null);
+        Booking booking = bookingRepository.lockById(id).orElse(null);
         if (booking == null || booking.getStatus() != BookingStatus.PAID) {
             log.warn("[AutoCancel] Booking #{} not found or not in PAID status", id);
             return;
         }
 
-        long refundAmount = booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L;
-
-        Payment payment = paymentRepository
-                .findByBookingId(id).stream()
-                .filter(p -> (p.getPaymentType() == null || p.getPaymentType() == com.carrental.payment.entity.PaymentType.DEPOSIT)
-                        && p.getStatus() == PaymentStatus.SUCCESS)
-                .findFirst()
-                .orElseGet(() -> paymentRepository.findByBookingIdAndStatus(id, PaymentStatus.SUCCESS).orElse(null));
-
-        boolean refundCreated = false;
-        if (payment != null && refundAmount > 0) {
-            Refund refund = Refund.builder()
-                    .paymentId(payment.getId())
-                    .bookingId(id)
-                    .amount(refundAmount)
-                    .reason("Hệ thống tự động hủy: Chủ xe không phản hồi / duyệt đơn trong vòng 4 tiếng. Hoàn 100% tiền cọc.")
-                    .status(PaymentStatus.PENDING)
-                    .build();
-            refundRepository.save(refund);
-            refundCreated = true;
-            log.info("[AutoCancel] Refund created for booking #{}: amount={}", id, refundAmount);
-        }
+        String deadline = pickupPassed(booking) ? "trước giờ nhận xe" : "trong vòng 4 tiếng";
+        DepositRefundService.Result refund = depositRefundService.requestDepositRefund(id,
+                booking.getDepositAmount() != null ? booking.getDepositAmount() : 0L,
+                "Hệ thống tự động hủy: Chủ xe không phản hồi / duyệt đơn " + deadline + ". Hoàn 100% tiền cọc.");
+        long refundAmount = refund.amount();
+        boolean refundCreated = refund.created();
 
         booking.setStatus(BookingStatus.CANCELLED);
-        booking.setCancelReason("Tự động hủy: Chủ xe không phản hồi / duyệt đơn trong vòng 4 tiếng. Hệ thống hoàn 100% cọc cho khách.");
+        booking.setCancelReason("Tự động hủy: Chủ xe không phản hồi / duyệt đơn " + deadline + ". Hệ thống hoàn 100% cọc cho khách.");
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
         delayedQueueService.removeScheduledCancellation(id);
@@ -1155,8 +1226,9 @@ public class BookingServiceImpl implements BookingService {
                     NotificationType.BOOKING_REJECTED,
                     "Đơn đặt xe đã tự động hủy và hoàn cọc",
                     String.format(
-                            "Do chủ xe không duyệt đơn #%d trong vòng 4 tiếng, hệ thống đã tự động hủy đơn và tạo yêu cầu HOÀN 100%% TIỀN CỌC (%sđ) cho bạn.",
+                            "Do chủ xe không duyệt đơn #%d %s, hệ thống đã tự động hủy đơn và tạo yêu cầu HOÀN 100%% TIỀN CỌC (%sđ) cho bạn.",
                             id,
+                            deadline,
                             df.format(refundAmount)
                     ),
                     id
@@ -1172,8 +1244,9 @@ public class BookingServiceImpl implements BookingService {
                     NotificationType.BOOKING_CANCELLED,
                     "Đơn đặt xe đã bị tự động hủy do quá hạn duyệt",
                     String.format(
-                            "Đơn #%d đã tự động hủy và hoàn cọc lại cho khách hàng do bạn không phản hồi / duyệt đơn trong vòng 4 tiếng.",
-                            id
+                            "Đơn #%d đã tự động hủy và hoàn cọc lại cho khách hàng do bạn không phản hồi / duyệt đơn %s.",
+                            id,
+                            deadline
                     ),
                     id
             );
@@ -1184,9 +1257,38 @@ public class BookingServiceImpl implements BookingService {
         // 3. Thông báo cho ADMIN: Cần xử lý hoàn tiền (chỉ khi có khoản cần hoàn)
         notifyAdminsAboutRefund(id, refundAmount, refundCreated,
                 "Yêu cầu hoàn tiền tự động do quá hạn duyệt",
-                String.format("Đơn #%d quá hạn 4h chủ xe không duyệt đã tự động hủy. Cần hoàn %sđ cho khách. Vui lòng duyệt.",
-                        id, df.format(refundAmount)));
+                String.format("Đơn #%d đã tự động hủy do chủ xe không duyệt %s. Cần hoàn %sđ cho khách. Vui lòng duyệt.",
+                        id, deadline, df.format(refundAmount)));
 
         log.info("[AutoCancel] Successfully auto-cancelled unapproved booking #{}", id);
+    }
+
+    @Override
+    @Transactional
+    public void autoCancelUnpaidBooking(Long id, String reason) {
+        // Khóa rồi mới đọc: khách có thể vừa trả cọc xong
+        Booking booking = bookingRepository.lockById(id).orElse(null);
+        if (booking == null || booking.getStatus() != BookingStatus.PENDING) {
+            return;
+        }
+        booking.setStatus(BookingStatus.CANCELLED);
+        booking.setCancelReason("Tự động hủy: " + reason);
+        booking.setCancelledAt(LocalDateTime.now());
+        bookingRepository.save(booking);
+
+        try {
+            notificationService.createNotification(booking.getCustomerId(), NotificationType.BOOKING_CANCELLED,
+                    "Đơn đã tự động hủy",
+                    String.format("Đơn #%d đã tự động hủy: %s. "
+                            + "Bạn có thể tạo đơn mới nếu vẫn muốn thuê xe.", id, reason),
+                    id);
+            notificationService.createNotification(booking.getOwnerId(), NotificationType.BOOKING_CANCELLED,
+                    "Đơn đã tự động hủy",
+                    String.format("Đơn #%d đã tự động hủy: %s.", id, reason),
+                    id);
+        } catch (Exception e) {
+            log.warn("Failed to notify about auto-cancelled booking {}: {}", id, e.getMessage());
+        }
+        log.info("Auto-cancelled unpaid booking #{}", id);
     }
 }

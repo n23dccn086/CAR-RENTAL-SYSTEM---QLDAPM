@@ -140,7 +140,8 @@ public class CarServiceImpl implements CarService {
         List<Map<String, Object>> blockedList = new ArrayList<>();
         try {
             List<Booking> activeBookings = bookingRepository.findByCarIdAndStatusIn(
-                    id, List.of(BookingStatus.PENDING, BookingStatus.PAID, BookingStatus.APPROVED, BookingStatus.RENTED));
+                    id, List.of(BookingStatus.PENDING, BookingStatus.PAID, BookingStatus.APPROVED, BookingStatus.RENTED,
+                            BookingStatus.RETURNED));
             for (Booking b : activeBookings) {
                 Map<String, Object> map = new LinkedHashMap<>();
                 map.put("start_date", b.getStartDate().toLocalDate().toString());

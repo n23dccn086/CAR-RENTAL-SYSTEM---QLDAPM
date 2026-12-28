@@ -24,7 +24,18 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByStatus(PaymentStatus status);
 
-    Optional<Payment> findByBookingIdAndStatus(Long bookingId, PaymentStatus status);
+    List<Payment> findByBookingIdIn(java.util.Collection<Long> bookingIds);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from Payment e where e.id = :id")
+    Optional<Payment> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
+    /** Chỉ lấy mã đơn để khóa đơn trước, chưa nạp giao dịch vào phiên làm việc (nạp trước khi khóa sẽ đọc dữ liệu cũ). */
+    @org.springframework.data.jpa.repository.Query("select e.bookingId from Payment e where e.id = :id")
+    Optional<Long> findBookingIdById(@org.springframework.data.repository.query.Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Query("select e.bookingId from Payment e where e.transactionId = :txn")
+    Optional<Long> findBookingIdByTransactionId(@org.springframework.data.repository.query.Param("txn") String txn);
 
     long countByBookingIdAndStatus(Long bookingId, PaymentStatus status);
 }

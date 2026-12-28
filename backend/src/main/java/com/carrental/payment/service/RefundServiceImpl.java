@@ -7,6 +7,7 @@ import com.carrental.notification.entity.NotificationType;
 import com.carrental.notification.service.NotificationService;
 import com.carrental.payment.dto.RefundMapper;
 import com.carrental.payment.dto.RefundResponse;
+import com.carrental.payment.entity.Payment;
 import com.carrental.payment.entity.PaymentStatus;
 import com.carrental.payment.entity.Refund;
 import com.carrental.payment.repository.PaymentRepository;
@@ -35,6 +36,9 @@ public class RefundServiceImpl implements RefundService {
     RefundMapper refundMapper;
     NotificationService notificationService;
     BookingRepository bookingRepository;
+    PaymentRepository paymentRepository;
+    com.carrental.payment.gateway.MomoGateway momoGateway;
+    com.carrental.user.repository.UserRepository userRepository;
 
     @Override
     public List<RefundResponse> getAllRefunds() {
@@ -72,7 +76,8 @@ public class RefundServiceImpl implements RefundService {
 
     @Override
     @Transactional
-    public RefundResponse approveRefund(Long refundId, Long adminId) {
+    public RefundResponse approveRefund(Long refundId, Long adminId, String transferReference) {
+        refundRepository.findBookingIdById(refundId).ifPresent(bookingRepository::lockById);
         refundRepository.lockById(refundId);
         log.info("Admin {} approving refund {}", adminId, refundId);
 
@@ -83,9 +88,27 @@ public class RefundServiceImpl implements RefundService {
             throw new BadRequestException(ErrorCode.PAYMENT_FAILED, "Refund đã xử lý");
         }
 
+        String reference = requireReference(transferReference, momoGateway.isLive());
+        lockOwnerIncome(bookingRepository, userRepository, refund.getBookingId());
+
+        Payment payment = paymentRepository.lockById(refund.getPaymentId())
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND));
+        long refundedTotal = refund.getAmount() + refundRepository.findByPaymentId(payment.getId()).stream()
+                .filter(r -> r.getStatus() == PaymentStatus.SUCCESS)
+                .mapToLong(Refund::getAmount)
+                .sum();
+        if (refundedTotal > payment.getAmount()) {
+            throw new BadRequestException(ErrorCode.PAYMENT_FAILED,
+                    "Tổng tiền hoàn vượt quá số khách đã thanh toán");
+        }
+        if (refundedTotal == payment.getAmount()) {
+            payment.setStatus(PaymentStatus.REFUNDED);
+            paymentRepository.save(payment);
+        }
+
         refund.setStatus(PaymentStatus.SUCCESS);
         refund.setProcessedAt(LocalDateTime.now());
-        refund.setRefundTransactionId("RF_" + System.currentTimeMillis());
+        refund.setRefundTransactionId(reference);
 
         Refund updated = refundRepository.save(refund);
 
@@ -98,7 +121,7 @@ public class RefundServiceImpl implements RefundService {
                         "Hoàn tiền thành công",
                         String.format("Yêu cầu hoàn tiền %sđ cho đơn #%d đã được duyệt.",
                                 formatMoney(refund.getAmount()), refund.getBookingId()),
-                        refund.getId()
+                        booking.getId()
                 );
             }
         } catch (Exception e) {
@@ -111,6 +134,7 @@ public class RefundServiceImpl implements RefundService {
     @Override
     @Transactional
     public RefundResponse rejectRefund(Long refundId, Long adminId, String reason) {
+        refundRepository.findBookingIdById(refundId).ifPresent(bookingRepository::lockById);
         refundRepository.lockById(refundId);
         log.info("Admin {} rejecting refund {}", adminId, refundId);
 
@@ -145,6 +169,27 @@ public class RefundServiceImpl implements RefundService {
         }
 
         return refundMapper.toResponse(updated);
+    }
+
+    /** Hoàn tiền đơn hoàn tất làm giảm thu nhập của chủ xe: chờ yêu cầu rút tiền đang xử lý xong (cùng khóa dòng chủ xe). */
+    static void lockOwnerIncome(com.carrental.booking.repository.BookingRepository bookings,
+                                com.carrental.user.repository.UserRepository users, Long bookingId) {
+        bookings.findById(bookingId)
+                .filter(b -> b.getStatus() == com.carrental.booking.entity.BookingStatus.COMPLETED)
+                .ifPresent(b -> users.lockById(b.getOwnerId()));
+    }
+
+    /** Hệ thống không tự chuyển tiền: với cổng thật, Admin chuyển trước rồi nhập mã giao dịch để đối soát. */
+    static String requireReference(String transferReference, boolean live) {
+        String reference = transferReference == null ? "" : transferReference.trim();
+        if (reference.isEmpty() && live) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Vui lòng chuyển tiền cho khách rồi nhập mã giao dịch hoàn tiền");
+        }
+        if (reference.length() > 100) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Mã giao dịch không quá 100 ký tự");
+        }
+        return reference.isEmpty() ? "RF_" + System.currentTimeMillis() : reference;
     }
 
     @Override

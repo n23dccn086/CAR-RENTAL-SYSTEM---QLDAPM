@@ -17,6 +17,12 @@ public interface RefundRepository extends JpaRepository<Refund, Long> {
     @org.springframework.data.jpa.repository.Query("select e from Refund e where e.id = :id")
     java.util.Optional<Refund> lockById(@org.springframework.data.repository.query.Param("id") Long id);
 
+    /** Chỉ lấy mã đơn để khóa theo thứ tự đơn → giao dịch → hoàn tiền. */
+    @org.springframework.data.jpa.repository.Query("select e.bookingId from Refund e where e.id = :id")
+    java.util.Optional<Long> findBookingIdById(@org.springframework.data.repository.query.Param("id") Long id);
+
+    List<Refund> findByBookingIdInAndStatus(java.util.Collection<Long> bookingIds, PaymentStatus status);
+
     List<Refund> findByPaymentId(Long paymentId);
 
     List<Refund> findByBookingId(Long bookingId);

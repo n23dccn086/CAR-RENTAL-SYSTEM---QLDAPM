@@ -3,8 +3,6 @@ package com.carrental.booking.service;
 import com.carrental.booking.entity.Booking;
 import com.carrental.booking.entity.BookingStatus;
 import com.carrental.booking.repository.BookingRepository;
-import com.carrental.notification.entity.NotificationType;
-import com.carrental.notification.service.NotificationService;
 import com.carrental.payment.entity.Payment;
 import com.carrental.payment.entity.PaymentStatus;
 import com.carrental.payment.entity.PaymentType;
@@ -17,7 +15,6 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,7 +24,8 @@ import java.util.Set;
  * Scheduler định kỳ kết hợp Redis Delayed Queue (lưu trên disk):
  * 1. Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ.
  * 2. Quét hàng đợi Redis mỗi phút: xử lý các đơn PAID quá 4 giờ chủ xe không duyệt -> Hủy đơn + Hoàn 100% cọc.
- * 3. Khi web sập và khởi động lại: Tự động phục hồi và xử lý toàn bộ các job tồn đọng từ Redis/DB.
+ * 3. Tự động hủy đơn PAID đã tới giờ nhận xe mà chủ xe chưa duyệt -> Hoàn 100% cọc.
+ * 4. Khi web sập và khởi động lại: Tự động phục hồi và xử lý toàn bộ các job tồn đọng từ Redis/DB.
  */
 @Component
 @RequiredArgsConstructor
@@ -38,7 +36,6 @@ public class BookingScheduler {
     BookingRepository bookingRepository;
     BookingService bookingService;
     PaymentRepository paymentRepository;
-    NotificationService notificationService;
     BookingDelayedQueueService delayedQueueService;
 
     /** Số giờ tối đa chờ thanh toán cọc */
@@ -63,16 +60,7 @@ public class BookingScheduler {
 
     public void recoverAndProcessQueue() {
         // 1. Quét ngay các job đã quá hạn trong Redis
-        Set<Long> expiredFromRedis = delayedQueueService.getExpiredBookingIds();
-        log.info("[Scheduler] Found {} overdue unapproved bookings in Redis on startup", expiredFromRedis.size());
-        for (Long bookingId : expiredFromRedis) {
-            try {
-                delayedQueueService.removeScheduledCancellation(bookingId);
-                bookingService.autoCancelUnapprovedBooking(bookingId);
-            } catch (Exception e) {
-                log.error("[Scheduler] Startup error cancelling unapproved booking #{}", bookingId, e);
-            }
-        }
+        processDelayedCancellationQueue();
 
         // 2. Đối chiếu với Database để đảm bảo tính toàn vẹn (Dual Recovery)
         List<Booking> paidBookings = bookingRepository.findByStatus(BookingStatus.PAID);
@@ -112,8 +100,9 @@ public class BookingScheduler {
 
             for (Long bookingId : expiredBookingIds) {
                 try {
-                    delayedQueueService.removeScheduledCancellation(bookingId);
                     bookingService.autoCancelUnapprovedBooking(bookingId);
+                    // Chỉ xóa job khi đã xử lý xong; lỗi thì phút sau thử lại
+                    delayedQueueService.removeScheduledCancellation(bookingId);
                 } catch (Exception e) {
                     log.error("[Scheduler] Error auto-cancelling unapproved booking #{}", bookingId, e);
                 }
@@ -125,9 +114,10 @@ public class BookingScheduler {
     }
 
     /**
-     * Fallback quét Database nếu Redis tạm thời mất kết nối
+     * Quét Database mỗi 5 phút, độc lập với Redis: job có thể chưa từng được ghi nếu Redis dừng đúng lúc khách trả cọc.
      */
-    private void fallbackDatabaseScan() {
+    @Scheduled(fixedDelay = 5 * 60 * 1000, initialDelay = 5 * 60 * 1000)
+    public void fallbackDatabaseScan() {
         LocalDateTime cutoff = LocalDateTime.now().minusHours(OWNER_APPROVAL_TIMEOUT_HOURS);
         List<Booking> paidBookings = bookingRepository.findByStatus(BookingStatus.PAID);
         for (Booking booking : paidBookings) {
@@ -149,9 +139,9 @@ public class BookingScheduler {
     private LocalDateTime getDepositTime(Booking booking) {
         Payment depositPayment = paymentRepository.findByBookingId(booking.getId()).stream()
                 .filter(p -> (p.getPaymentType() == null || p.getPaymentType() == PaymentType.DEPOSIT)
-                        && p.getStatus() == PaymentStatus.SUCCESS)
-                .findFirst()
-                .orElseGet(() -> paymentRepository.findByBookingIdAndStatus(booking.getId(), PaymentStatus.SUCCESS).orElse(null));
+                        && p.getStatus() == PaymentStatus.SUCCESS && p.getPaidAt() != null)
+                .min(java.util.Comparator.comparing(Payment::getPaidAt))
+                .orElse(null);
 
         return (depositPayment != null && depositPayment.getPaidAt() != null)
                 ? depositPayment.getPaidAt()
@@ -159,69 +149,39 @@ public class BookingScheduler {
     }
 
     /**
-     * Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ.
+     * Tự động hủy đơn PENDING (chờ cọc) quá 12 giờ, hoặc đã tới giờ nhận xe mà chưa cọc.
      */
     @Scheduled(fixedDelay = 5 * 60 * 1000)  // Quét mỗi 5 phút
-    @Transactional
     public void autoCancelExpiredBookings() {
         LocalDateTime cutoff = LocalDateTime.now().minusHours(PENDING_TIMEOUT_HOURS);
 
         List<Booking> expiredBookings = bookingRepository
                 .findByStatusAndCreatedAtBefore(BookingStatus.PENDING, cutoff);
 
-        if (expiredBookings.isEmpty()) {
-            return;
-        }
+        cancelUnpaid(expiredBookings, "không thanh toán cọc trong " + PENDING_TIMEOUT_HOURS + " giờ");
+        cancelUnpaid(bookingRepository.findByStatusAndStartDateBefore(
+                        BookingStatus.PENDING, LocalDateTime.now(BookingServiceImpl.VN_ZONE)),
+                "đã tới giờ nhận xe nhưng chưa thanh toán cọc");
+    }
 
-        log.info("[Scheduler] Found {} expired PENDING bookings", expiredBookings.size());
-
-        for (Booking booking : expiredBookings) {
+    /** Hủy đơn đã cọc nhưng tới giờ nhận xe chủ xe vẫn chưa duyệt, không chờ hết 4 giờ. */
+    @Scheduled(fixedDelay = 5 * 60 * 1000)  // Quét mỗi 5 phút
+    public void autoCancelUnapprovedAtPickup() {
+        for (Booking booking : bookingRepository.findByStatusAndStartDateBefore(
+                BookingStatus.PAID, LocalDateTime.now(BookingServiceImpl.VN_ZONE))) {
             try {
-                booking.setStatus(BookingStatus.CANCELLED);
-                booking.setCancelReason(
-                        "Tự động hủy: Khách không thanh toán cọc trong " +
-                        PENDING_TIMEOUT_HOURS + " giờ"
-                );
-                booking.setCancelledAt(LocalDateTime.now());
-                bookingRepository.save(booking);
+                bookingService.autoCancelUnapprovedBooking(booking.getId());
+            } catch (Exception e) {
+                log.error("[Scheduler] Failed to auto-cancel unapproved booking #{} after pickup time",
+                        booking.getId(), e);
+            }
+        }
+    }
 
-                // Gửi thông báo cho KHÁCH
-                try {
-                    notificationService.createNotification(
-                            booking.getCustomerId(),
-                            NotificationType.BOOKING_CANCELLED,
-                            "Đơn đã tự động hủy",
-                            String.format(
-                                    "Đơn #%d đã tự động hủy do không thanh toán cọc trong %d giờ. " +
-                                    "Bạn có thể tạo đơn mới nếu vẫn muốn thuê xe.",
-                                    booking.getId(),
-                                    PENDING_TIMEOUT_HOURS
-                            ),
-                            booking.getId()
-                    );
-                } catch (Exception e) {
-                    log.warn("Failed to notify customer: {}", e.getMessage());
-                }
-
-                // Gửi thông báo cho CHỦ XE
-                try {
-                    notificationService.createNotification(
-                            booking.getOwnerId(),
-                            NotificationType.BOOKING_CANCELLED,
-                            "Đơn đã tự động hủy",
-                            String.format(
-                                    "Đơn #%d đã tự động hủy do khách không thanh toán cọc trong %d giờ.",
-                                    booking.getId(),
-                                    PENDING_TIMEOUT_HOURS
-                            ),
-                            booking.getId()
-                    );
-                } catch (Exception e) {
-                    log.warn("Failed to notify owner: {}", e.getMessage());
-                }
-
-                log.info("[Scheduler] Auto-cancelled PENDING booking #{}", booking.getId());
-
+    private void cancelUnpaid(List<Booking> bookings, String reason) {
+        for (Booking booking : bookings) {
+            try {
+                bookingService.autoCancelUnpaidBooking(booking.getId(), reason);
             } catch (Exception e) {
                 log.error("[Scheduler] Failed to auto-cancel PENDING booking #{}",
                         booking.getId(), e);

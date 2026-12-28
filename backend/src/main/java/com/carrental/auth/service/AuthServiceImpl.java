@@ -137,6 +137,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND));
 
+        if (user.getDeletedAt() != null || Boolean.FALSE.equals(user.getIsActive())) {
+            throw new UnauthorizedException(ErrorCode.ACCOUNT_DISABLED);
+        }
+
         String newAccessToken = jwtService.generateAccessToken(
                 user.getId(), user.getPhone(), user.getRole().name());
 

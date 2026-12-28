@@ -41,6 +41,7 @@ class HandoverLateFeeTest {
     @Mock ConfigHelper configHelper;
     @Mock com.carrental.common.service.FileStorageService fileStorageService;
 
+    @Mock com.carrental.booking.repository.BookingDetailRepository bookingDetailRepository;
     @InjectMocks HandoverServiceImpl service;
 
     private static final LocalDateTime END = LocalDateTime.of(2026, 11, 13, 10, 0); // thứ Sáu
@@ -117,7 +118,8 @@ class HandoverLateFeeTest {
         lenient().when(configHelper.getMaxKmOveragePerDay()).thenReturn(500);
         lenient().when(configHelper.getMaxTotalKmOverage()).thenReturn(2000);
         booking.setRentalMode(RentalMode.WITH_DRIVER);
-        HandoverRecord pickup = HandoverRecord.builder().bookingId(18L).handoverType("PICKUP").kmReading(10_000).build();
+        HandoverRecord pickup = HandoverRecord.builder().bookingId(18L).handoverType("PICKUP").kmReading(10_000)
+                .status(com.carrental.handover.entity.HandoverStatus.SIGNED).build();
         when(handoverRepository.findByBookingIdAndHandoverType(18L, "PICKUP")).thenReturn(Optional.of(pickup));
 
         // 1 ngày → định mức 300 km; chạy 420 km → vượt 120 km → 50×5000 + 50×8000 + 20×12000

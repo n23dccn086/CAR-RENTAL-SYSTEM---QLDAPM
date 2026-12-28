@@ -39,6 +39,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     ConfigHelper configHelper;
     com.carrental.payment.repository.PaymentRepository paymentRepository;
     com.carrental.payment.repository.RefundRepository refundRepository;
+    BookingRevenueService bookingRevenueService;
 
     @Override
     public DashboardStatsResponse getStats() {
@@ -55,18 +56,22 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 .filter(b -> b.getStatus() == BookingStatus.CANCELLED)
                 .count();
 
-        // Doanh thu sàn = TỔNG totalPrice của đơn COMPLETED (chưa trích hoa hồng)
-        long totalRevenue = allBookings.stream()
+        // Doanh thu sàn = tổng tiền các đơn COMPLETED trừ phần đã hoàn cho khách (chưa trích hoa hồng)
+        List<Booking> completedBookings = allBookings.stream()
                 .filter(b -> b.getStatus() == BookingStatus.COMPLETED)
-                .mapToLong(b -> b.getTotalPrice() != null ? b.getTotalPrice() : 0L)
-                .sum();
+                .toList();
+        java.util.Map<Long, Long> netRevenue = bookingRevenueService.netRevenue(completedBookings);
+        long totalRevenue = netRevenue.values().stream().mapToLong(Long::longValue).sum();
 
         // % hoa hồng từ config
         BigDecimal commissionRate = configHelper.getCommissionRate();
 
         // Số nền tảng thực nhận = commission_rate% × totalRevenue
-        long platformRevenue = BigDecimal.valueOf(totalRevenue)
-                .multiply(commissionRate)
+        // (đơn đã hoàn tất dùng hoa hồng chốt lúc hoàn tất)
+        long platformRevenue = completedBookings.stream()
+                .map(b -> BigDecimal.valueOf(netRevenue.get(b.getId()))
+                        .multiply(b.getCommissionRate() != null ? b.getCommissionRate() : commissionRate))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .divide(new BigDecimal("100"), 0, RoundingMode.DOWN)
                 .longValue();
 
@@ -130,28 +135,10 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                         || b.getStatus() == BookingStatus.COMPLETED)
                 .count();
 
-        // 3. Tiền cọc đã hoàn trả: đơn CANCELLED có cọc thực tế đã thanh toán/hoàn trả
-        java.util.Set<Long> bookingIdsWithPaidDeposit = paymentRepository.findAll().stream()
-                .filter(p -> (p.getPaymentType() == null || p.getPaymentType() == com.carrental.payment.entity.PaymentType.DEPOSIT)
-                        && (p.getStatus() == com.carrental.payment.entity.PaymentStatus.SUCCESS
-                                || p.getStatus() == com.carrental.payment.entity.PaymentStatus.REFUNDED))
-                .map(com.carrental.payment.entity.Payment::getBookingId)
-                .collect(java.util.stream.Collectors.toSet());
-
-        java.util.Set<Long> bookingIdsWithRefund = refundRepository.findAll().stream()
-                .map(com.carrental.payment.entity.Refund::getBookingId)
-                .collect(java.util.stream.Collectors.toSet());
-
-        long refundedDepositAmount = allBookings.stream()
-                .filter(b -> b.getStatus() == BookingStatus.CANCELLED
-                        && (bookingIdsWithPaidDeposit.contains(b.getId()) || bookingIdsWithRefund.contains(b.getId())))
-                .mapToLong(b -> b.getDepositAmount() != null ? b.getDepositAmount() : 0L)
-                .sum();
-        long refundedDepositCount = allBookings.stream()
-                .filter(b -> b.getStatus() == BookingStatus.CANCELLED
-                        && b.getDepositAmount() != null && b.getDepositAmount() > 0
-                        && (bookingIdsWithPaidDeposit.contains(b.getId()) || bookingIdsWithRefund.contains(b.getId())))
-                .count();
+        // 3. Tiền cọc đã hoàn trả: số tiền Admin đã duyệt hoàn, không phải toàn bộ cọc của đơn hủy
+        java.util.Map<Long, Long> refundedByBooking = cancelledDeposits(allBookings, com.carrental.payment.entity.PaymentStatus.SUCCESS);
+        long refundedDepositAmount = refundedByBooking.values().stream().mapToLong(Long::longValue).sum();
+        long refundedDepositCount = refundedByBooking.values().stream().filter(v -> v > 0).count();
 
         return DashboardStatsResponse.builder()
                 .totalRevenue(totalRevenue)
@@ -201,20 +188,11 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
         java.util.Map<Long, com.carrental.user.entity.User> userMap = userRepository.findAll().stream()
                 .collect(java.util.stream.Collectors.toMap(com.carrental.user.entity.User::getId, u -> u, (a, b) -> a));
 
-        java.util.Set<Long> bookingIdsWithPaidDeposit = paymentRepository.findAll().stream()
-                .filter(p -> (p.getPaymentType() == null || p.getPaymentType() == com.carrental.payment.entity.PaymentType.DEPOSIT)
-                        && (p.getStatus() == com.carrental.payment.entity.PaymentStatus.SUCCESS
-                                || p.getStatus() == com.carrental.payment.entity.PaymentStatus.REFUNDED))
-                .map(com.carrental.payment.entity.Payment::getBookingId)
-                .collect(java.util.stream.Collectors.toSet());
-
-        java.util.Set<Long> bookingIdsWithRefund = refundRepository.findAll().stream()
-                .map(com.carrental.payment.entity.Refund::getBookingId)
-                .collect(java.util.stream.Collectors.toSet());
+        java.util.Map<Long, Long> refundedByBooking = cancelledDeposits(allBookings, com.carrental.payment.entity.PaymentStatus.SUCCESS);
+        java.util.Map<Long, Long> pendingByBooking = cancelledDeposits(allBookings, com.carrental.payment.entity.PaymentStatus.PENDING);
 
         for (Booking b : allBookings) {
             long dep = b.getDepositAmount() != null ? b.getDepositAmount() : 0L;
-            boolean hasPaidDeposit = bookingIdsWithPaidDeposit.contains(b.getId()) || bookingIdsWithRefund.contains(b.getId());
             if (b.getStatus() == BookingStatus.PAID) {
                 holdingAmount += dep;
                 holdingCount++;
@@ -228,11 +206,19 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 mergedCount++;
                 mergedList.add(toDepositItem(b, carMap, userMap,
                         "Chủ xe đã duyệt đơn — Tiền cọc đã chính thức sáp nhập vào dòng tiền Doanh thu sàn."));
-            } else if (b.getStatus() == BookingStatus.CANCELLED && dep > 0 && hasPaidDeposit) {
-                refundedAmount += dep;
-                refundedCount++;
-                refundedList.add(toDepositItem(b, carMap, userMap,
-                        "Đơn đã hủy — Tiền cọc đã được hoàn trả lại cho khách hàng."));
+            } else if (refundedByBooking.containsKey(b.getId())) {
+                long refunded = refundedByBooking.get(b.getId());
+                long pending = pendingByBooking.getOrDefault(b.getId(), 0L);
+                refundedAmount += refunded;
+                if (refunded > 0) {
+                    refundedCount++;
+                }
+                com.carrental.admin.dto.AdminDepositSummaryResponse.DepositBookingItem item = toDepositItem(b, carMap, userMap,
+                        String.format(java.util.Locale.forLanguageTag("vi-VN"),
+                                "Đơn đã hủy — Đã hoàn %,dđ, chờ duyệt %,dđ, không hoàn %,dđ.",
+                                refunded, pending, Math.max(0L, dep - refunded - pending)));
+                item.setRefundedAmount(refunded);
+                refundedList.add(item);
             }
         }
 
@@ -254,6 +240,27 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
                 .mergedBookings(mergedList)
                 .refundedBookings(refundedList)
                 .build();
+    }
+
+    /** Đơn hủy đã trả cọc → tiền cọc đã hoàn (SUCCESS) hoặc chờ hoàn (PENDING); bỏ qua khoản hoàn của giao dịch trả thừa. */
+    private java.util.Map<Long, Long> cancelledDeposits(List<Booking> bookings,
+                                                        com.carrental.payment.entity.PaymentStatus refundStatus) {
+        java.util.Set<Long> cancelled = bookings.stream()
+                .filter(b -> b.getStatus() == BookingStatus.CANCELLED)
+                .map(Booking::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        java.util.Map<Long, List<com.carrental.payment.entity.Payment>> paid = paymentRepository.findAll().stream()
+                .filter(p -> cancelled.contains(p.getBookingId()))
+                .collect(java.util.stream.Collectors.groupingBy(com.carrental.payment.entity.Payment::getBookingId));
+        java.util.Map<Long, Long> refundByPayment = refundRepository.findAll().stream()
+                .filter(r -> r.getStatus() == refundStatus)
+                .collect(java.util.stream.Collectors.groupingBy(com.carrental.payment.entity.Refund::getPaymentId,
+                        java.util.stream.Collectors.summingLong(com.carrental.payment.entity.Refund::getAmount)));
+
+        java.util.Map<Long, Long> result = new java.util.HashMap<>();
+        paid.forEach((bookingId, payments) -> com.carrental.payment.service.DepositRefundService.depositPaymentOf(payments)
+                .ifPresent(p -> result.put(bookingId, refundByPayment.getOrDefault(p.getId(), 0L))));
+        return result;
     }
 
     private com.carrental.admin.dto.AdminDepositSummaryResponse.DepositBookingItem toDepositItem(

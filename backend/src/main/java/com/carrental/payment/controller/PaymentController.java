@@ -72,15 +72,18 @@ public class PaymentController {
      * Contract 5.3: GET /payments/:id
      */
     @GetMapping("/{id}")
-    public ApiResponse<PaymentResponse> getPaymentById(@PathVariable Long id) {
+    public ApiResponse<PaymentResponse> getPaymentById(@PathVariable Long id, HttpServletRequest httpRequest) {
         log.info("REST request to get payment: {}", id);
-        return ApiResponse.success(paymentService.getPaymentById(id));
+        return ApiResponse.success(paymentService.getPaymentById(
+                id, extractUserId(httpRequest), isAdmin(httpRequest)));
     }
 
     @GetMapping("/booking/{bookingId}")
-    public ApiResponse<List<PaymentResponse>> getPaymentsByBooking(@PathVariable Long bookingId) {
+    public ApiResponse<List<PaymentResponse>> getPaymentsByBooking(
+            @PathVariable Long bookingId, HttpServletRequest httpRequest) {
         log.info("REST request to get payments by booking: {}", bookingId);
-        return ApiResponse.success(paymentService.getPaymentsByBooking(bookingId));
+        return ApiResponse.success(paymentService.getPaymentsByBooking(
+                bookingId, extractUserId(httpRequest), isAdmin(httpRequest)));
     }
 
     /**
@@ -176,8 +179,7 @@ public class PaymentController {
         log.info("MOCK: Simulating payment success for payment: {}, method: {}", id, method);
         // Chỉ chính khách tạo giao dịch (hoặc Admin) mới được giả lập thanh toán thành công
         Long userId = extractUserId(httpRequest);
-        boolean isAdmin = "ADMIN".equals(httpRequest.getAttribute("role"));
-        if (!isAdmin && !userId.equals(paymentService.getPaymentEntityById(id).getCustomerId())) {
+        if (!isAdmin(httpRequest) && !userId.equals(paymentService.getPaymentEntityById(id).getCustomerId())) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED);
         }
         return ApiResponse.success("Thanh toán thành công (demo)",
@@ -190,14 +192,19 @@ public class PaymentController {
     @PreAuthorize("hasRole('ADMIN')")  // hoàn tiền thủ công chỉ dành cho Admin
     public ApiResponse<PaymentResponse> refundPayment(
             @PathVariable Long id,
-            @RequestParam(required = false) String reason) {
+            @RequestParam(required = false) String reason,
+            @RequestParam(required = false) String transactionId) {
 
         log.info("REST request to refund payment: id={}, reason={}", id, reason);
         return ApiResponse.success("Hoàn tiền thành công",
-                paymentService.refundPayment(id, reason));
+                paymentService.refundPayment(id, reason, transactionId));
     }
 
     // ===== HELPER =====
+
+    private static boolean isAdmin(HttpServletRequest request) {
+        return "ADMIN".equals(request.getAttribute("role"));
+    }
 
     private Long extractUserId(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");

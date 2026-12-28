@@ -3,6 +3,7 @@ package com.carrental.driver.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -72,6 +73,21 @@ public class Driver {
     // ★ MỚI: Lý do từ chối
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     String rejectionReason;
+
+    /**
+     * Admin khóa thì chỉ Admin mở lại được; chủ xe tự khóa thì tự mở.
+     * Cần giá trị mặc định ở DB vì Hibernate tạo bảng trước khi Flyway chèn dữ liệu mẫu (V32).
+     */
+    @Column(name = "locked_by_admin", nullable = false)
+    @ColumnDefault("false")
+    @Builder.Default
+    Boolean lockedByAdmin = false;
+
+    /** Bị khóa theo tài khoản trùng số điện thoại: mở khóa tài khoản thì mở theo. */
+    @Column(name = "locked_with_account", nullable = false)
+    @ColumnDefault("false")
+    @Builder.Default
+    Boolean lockedWithAccount = false;
 
     @Column
     @Builder.Default

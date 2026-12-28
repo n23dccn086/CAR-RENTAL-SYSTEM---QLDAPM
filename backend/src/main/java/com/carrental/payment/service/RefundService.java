@@ -10,7 +10,7 @@ public interface RefundService {
 
     List<RefundResponse> getAllRefunds();
     List<RefundResponse> getRefundsByStatus(String status);
-    RefundResponse approveRefund(Long refundId, Long adminId);
+    RefundResponse approveRefund(Long refundId, Long adminId, String transferReference);
     RefundResponse rejectRefund(Long refundId, Long adminId, String reason);
     long countPending();
 

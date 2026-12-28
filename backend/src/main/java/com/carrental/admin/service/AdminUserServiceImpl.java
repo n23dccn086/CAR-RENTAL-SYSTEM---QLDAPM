@@ -29,7 +29,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     UserRepository userRepository;
     com.carrental.user.repository.UserDocumentRepository documentRepository;
-    com.carrental.driver.repository.DriverRepository driverRepository;
+    com.carrental.driver.service.DriverService driverService;
     OwnerRequestRepository ownerRequestRepository;
 
     // ===== READ — CHỈ LẤY USER CHƯA XÓA MỀM =====
@@ -86,14 +86,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         user.setIsActive(false);
         User updated = userRepository.save(user);
 
-        // Đồng bộ tài xế nếu user này là tài xế
-        if (driverRepository != null && user.getPhone() != null) {
-            driverRepository.findByPhone(user.getPhone()).ifPresent(driver -> {
-                driver.setStatus(com.carrental.driver.entity.DriverStatus.INACTIVE);
-                driverRepository.save(driver);
-                log.info("Synced driver {} to INACTIVE after user {} locked", driver.getId(), id);
-            });
-        }
+        driverService.lockByPhone(user.getPhone());
 
         return toResponse(updated);
     }
@@ -110,16 +103,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         user.setDeletedAt(null);
         User updated = userRepository.save(user);
 
-        // Đồng bộ tài xế nếu user này là tài xế
-        if (driverRepository != null && user.getPhone() != null) {
-            driverRepository.findByPhone(user.getPhone()).ifPresent(driver -> {
-                if (driver.getStatus() == com.carrental.driver.entity.DriverStatus.INACTIVE) {
-                    driver.setStatus(com.carrental.driver.entity.DriverStatus.ACTIVE);
-                    driverRepository.save(driver);
-                    log.info("Synced driver {} to ACTIVE after user {} unlocked", driver.getId(), id);
-                }
-            });
-        }
+        driverService.unlockByPhone(user.getPhone());
 
         return toResponse(updated);
     }
@@ -138,13 +122,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         user.setIsActive(false);
         userRepository.save(user);
 
-        // Đồng bộ tài xế nếu có
-        if (driverRepository != null && user.getPhone() != null) {
-            driverRepository.findByPhone(user.getPhone()).ifPresent(driver -> {
-                driver.setStatus(com.carrental.driver.entity.DriverStatus.INACTIVE);
-                driverRepository.save(driver);
-            });
-        }
+        driverService.lockByPhone(user.getPhone());
 
         log.info("User soft-deleted: {}", id);
     }

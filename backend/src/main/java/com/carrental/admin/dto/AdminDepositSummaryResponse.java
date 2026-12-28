@@ -43,6 +43,7 @@ public class AdminDepositSummaryResponse {
         String ownerName;
         String ownerPhone;
         Long depositAmount;
+        Long refundedAmount;           // Số đã hoàn thực tế (chỉ có ở đơn hủy)
         Long totalPrice;
         String status;
         String statusDescription;
