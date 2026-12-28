@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { clickable } from "../utils/clickable";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import api from "../services/api";
@@ -587,7 +588,8 @@ export default function OwnerCarsPage() {
               return (
                 <div
                   key={car.id}
-                  onClick={() => openDetail(car)}
+                  {...clickable(() => openDetail(car), 'group')}
+                  className="list-row"
                   style={{
                     display: "grid",
                     gridTemplateColumns: "100px 1.5fr auto 200px auto",

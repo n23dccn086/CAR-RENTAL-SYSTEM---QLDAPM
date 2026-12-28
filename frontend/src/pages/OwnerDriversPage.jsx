@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { clickable } from "../utils/clickable";
 import { createPortal } from "react-dom";
 import api from "../services/api";
 import { useDialog } from "../context/dialogCore";
@@ -587,7 +588,8 @@ export default function OwnerDriversPage() {
               return (
                 <div
                   key={d.id}
-                  onClick={() => openDetail(d)}
+                  {...clickable(() => openDetail(d), 'group')}
+                  className="list-row"
                   style={{
                     display: "grid",
                     gridTemplateColumns: "60px 1fr auto auto auto",

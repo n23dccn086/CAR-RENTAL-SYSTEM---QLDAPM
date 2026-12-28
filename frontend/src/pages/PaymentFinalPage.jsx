@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../services/api'
+import { clickable } from '../utils/clickable'
 import { getBookingById } from '../services/bookingService'
 import PaymentSuccessModal from '../components/PaymentSuccessModal'
 
@@ -14,7 +15,8 @@ export default function PaymentFinalPage() {
   const [successData, setSuccessData] = useState(null)
 
   useEffect(() => {
-    getBookingById(bookingId).then(res => setBooking(res.data)).catch(console.error)
+    getBookingById(bookingId).then(res => setBooking(res.data))
+      .catch(err => setError(err.response?.data?.message || 'Không tải được đơn thuê'))
   }, [bookingId])
 
   const formatPrice = (p) => new Intl.NumberFormat('vi-VN').format(p || 0)
@@ -38,7 +40,13 @@ export default function PaymentFinalPage() {
         amount: remaining,
       })
 
-      const paymentId = res.data.data?.id
+      const payment = res.data.data
+      if (payment?.simulated === false && payment.payment_url) {
+        window.location.assign(payment.payment_url)
+        return
+      }
+
+      const paymentId = payment?.id
       if (paymentId) {
         await api.post(`/payments/${paymentId}/mock-success?method=${method}`)
       }
@@ -57,6 +65,7 @@ export default function PaymentFinalPage() {
     }
   }
 
+  if (!booking && error) return <div role="alert" style={{ padding: '120px 24px', textAlign: 'center', color: 'var(--do)' }}>{error}</div>
   if (!booking) return <div style={{ padding: '120px', textAlign: 'center' }}>Đang tải...</div>
 
   // Trang này chỉ dùng khi đơn RETURNED: lúc ký biên bản trả xe, backend đã cộng phí trễ / vượt km / phát sinh
@@ -142,7 +151,7 @@ export default function PaymentFinalPage() {
       <h3 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '20px' }}>Chọn cổng thanh toán</h3>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '40px' }}>
         {methods.map(m => (
-          <div key={m.id} onClick={() => setMethod(m.id)} style={{
+          <div key={m.id} {...clickable(() => setMethod(m.id))} aria-pressed={method === m.id} style={{
             padding: '20px',
             background: method === m.id ? 'var(--muc)' : 'var(--kem-dam)',
             color: method === m.id ? 'var(--kem)' : 'var(--muc)',

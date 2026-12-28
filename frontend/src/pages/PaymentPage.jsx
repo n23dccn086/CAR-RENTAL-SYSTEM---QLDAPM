@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getBookingById, createPayment } from "../services/bookingService";
 import api from "../services/api";
+import { clickable } from "../utils/clickable";
 import PaymentSuccessModal from "../components/PaymentSuccessModal";
 
 export default function PaymentPage() {
@@ -11,11 +12,12 @@ export default function PaymentPage() {
   const [method, setMethod] = useState("MOMO");
   const [loading, setLoading] = useState(false);
   const [successData, setSuccessData] = useState(null);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     getBookingById(bookingId)
       .then((res) => setBooking(res.data))
-      .catch(console.error);
+      .catch((err) => setLoadError(err.response?.data?.message || "Không tải được đơn thuê"));
   }, [bookingId]);
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0);
@@ -40,7 +42,13 @@ export default function PaymentPage() {
 
       const paymentId = res.data?.id;
 
-      // 2. Gọi MOCK callback để chuyển trạng thái
+      // 2. Cổng đã kết nối thật (MoMo): sang trang của cổng, kết quả quay về /payment/result
+      if (res.data?.simulated === false && res.data.payment_url) {
+        window.location.assign(res.data.payment_url);
+        return;
+      }
+
+      // 3. Cổng chưa kết nối: xác nhận giả lập
       if (paymentId) {
         await api.post(`/payments/${paymentId}/mock-success?method=${method}`);
       }
@@ -60,6 +68,14 @@ export default function PaymentPage() {
       setLoading(false);
     }
   };
+
+  if (loadError) {
+    return (
+      <div role="alert" style={{ padding: "120px 24px", textAlign: "center", color: "var(--do)" }}>
+        {loadError}
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto", padding: "60px 48px" }}>
@@ -170,7 +186,8 @@ export default function PaymentPage() {
         {methods.map((m) => (
           <div
             key={m.id}
-            onClick={() => setMethod(m.id)}
+            {...clickable(() => setMethod(m.id))}
+            aria-pressed={method === m.id}
             style={{
               padding: "20px",
               background: method === m.id ? "var(--muc)" : "var(--kem-dam)",

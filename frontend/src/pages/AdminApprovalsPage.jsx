@@ -1,3 +1,5 @@
+import CarDocuments from "../components/CarDocuments";
+import { clickable } from "../utils/clickable";
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import api from '../services/api'
@@ -209,7 +211,8 @@ export default function AdminApprovalsPage() {
             {currentCars.map(car => (
               <div
                 key={car.id}
-                onClick={() => openDetail(car)}
+                {...clickable(() => openDetail(car), 'group')}
+                className="list-row"
                 style={{
                   display: 'grid', gridTemplateColumns: '80px 1fr auto auto',
                   gap: '24px', alignItems: 'center', padding: '24px 0',
@@ -675,6 +678,9 @@ function CarDetailModal({ car, onClose, onApprove, onReject }) {
             </div>
           </div>
         </div>
+
+        <h3 style={sectionTitleStyle}>Giấy tờ xe</h3>
+        <CarDocuments carId={car.id} admin />
 
         {car.status === "PENDING" && (
           <div style={{ display: "flex", gap: "12px", marginTop: "32px", paddingTop: "24px", borderTop: "1px solid rgba(15,14,12,0.15)" }}>

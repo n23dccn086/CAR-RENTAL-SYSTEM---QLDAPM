@@ -1,13 +1,22 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { sendChatMessage } from '../services/aiService'
 
+// Đổi tài khoản thì mở phiên chat mới, không để người sau thấy hội thoại của người trước
 export default function Concierge() {
+  const { user } = useAuth()
+  return <ChatWidget key={user?.id ?? 'guest'} role={user?.role} />
+}
+
+function ChatWidget({ role }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([
     { role: 'bot', content: 'Xin chào! Tôi là trợ lý AI của MAISON. Bạn cần gì ạ?' }
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [sessionId, setSessionId] = useState(null)
 
   const handleSend = async () => {
     if (!input.trim() || loading) return
@@ -18,8 +27,14 @@ export default function Concierge() {
     setLoading(true)
 
     try {
-      const response = await sendChatMessage(input)
-      setMessages(prev => [...prev, { role: 'bot', content: response.reply || 'Xin lỗi, tôi không hiểu.' }])
+      const response = await sendChatMessage(input, sessionId)
+      setSessionId(response.session_id || null)
+      setMessages(prev => [...prev, {
+        role: 'bot',
+        content: response.reply || 'Xin lỗi, tôi không hiểu.',
+        cars: response.cars || [],
+        emergency: response.intent === 'emergency',
+      }])
     } catch {
       setMessages(prev => [...prev, { role: 'bot', content: 'Xin lỗi, AI đang bận. Thử lại sau ạ.' }])
     } finally {
@@ -78,10 +93,25 @@ export default function Concierge() {
                   fontFamily: 'var(--serif-2)',
                   fontSize: '15px',
                   maxWidth: '80%',
-                  textAlign: 'left'
+                  textAlign: 'left',
+                  whiteSpace: 'pre-line'
                 }}>
                   {msg.content}
                 </div>
+                {msg.cars?.map(car => (
+                  <Link key={car.id} to={`/cars/${car.id}`} style={cardStyle}>
+                    {car.thumbnail && <img src={car.thumbnail} alt="" style={{ width: '64px', height: '48px', objectFit: 'cover' }} />}
+                    <span>
+                      <strong>{car.name}</strong><br />
+                      {new Intl.NumberFormat('vi-VN').format(car.price_per_day)}đ/ngày
+                    </span>
+                  </Link>
+                ))}
+                {msg.emergency && role === 'CUSTOMER' && (
+                  <Link to="/my-bookings" style={{ ...cardStyle, borderColor: 'var(--do)', color: 'var(--do)' }}>
+                    Báo sự cố cho chuyến đi
+                  </Link>
+                )}
               </div>
             ))}
             {loading && <div style={{ fontStyle: 'italic', color: 'var(--muc-mo)' }}>Đang trả lời...</div>}
@@ -119,4 +149,10 @@ export default function Concierge() {
       )}
     </>
   )
+}
+
+const cardStyle = {
+  display: 'flex', gap: '10px', alignItems: 'center', maxWidth: '80%', marginTop: '8px', padding: '8px 10px',
+  border: '1px solid rgba(15,14,12,0.2)', color: 'var(--muc)', textDecoration: 'none',
+  fontFamily: 'var(--serif-2)', fontSize: '14px',
 }

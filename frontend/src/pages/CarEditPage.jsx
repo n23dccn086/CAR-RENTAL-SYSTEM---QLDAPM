@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import FormInput from '../components/FormInput'
 import { getCarById } from '../services/carService'
 import api from '../services/api'
+import CarDocuments from '../components/CarDocuments'
 
 export default function CarEditPage() {
   const { id } = useParams()
@@ -391,6 +392,12 @@ export default function CarEditPage() {
           </button>
         </div>
       </form>
+
+      {/* ★ GIẤY TỜ XE (UC-O03) */}
+      <div style={{ marginTop: '48px', paddingTop: '32px', borderTop: '1px solid rgba(15,14,12,0.15)' }}>
+        <span style={labelStyle}>Giấy tờ xe (ảnh hoặc PDF)</span>
+        <CarDocuments carId={id} />
+      </div>
 
       {/* ★ LỊCH CHẶN */}
       <div style={{ marginTop: '48px', paddingTop: '32px', borderTop: '1px solid rgba(15,14,12,0.15)' }}>

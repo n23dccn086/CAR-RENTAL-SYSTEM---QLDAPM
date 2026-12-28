@@ -5,6 +5,7 @@ import Footer from "./components/Footer";
 import Ticker from "./components/Ticker";
 import Concierge from "./components/Concierge";
 import CarDecor from "./components/CarDecor";
+import NetworkBanner from "./components/NetworkBanner";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import HomePage from "./pages/HomePage";
@@ -36,6 +37,7 @@ import AdminWithdrawalsPage from "./pages/AdminWithdrawalsPage";
 import AdminConfigPage from "./pages/AdminConfigPage"; // ★ MỚI: UC-AD03
 import BookingDetailPage from "./pages/BookingDetailPage";
 import PaymentFinalPage from "./pages/PaymentFinalPage";
+import PaymentResultPage from "./pages/PaymentResultPage";
 import OwnerRegisterPage from "./pages/OwnerRegisterPage";
 import AdminOwnerRequestsPage from "./pages/AdminOwnerRequestsPage";
 import OwnerCarsPage from "./pages/OwnerCarsPage";
@@ -48,6 +50,7 @@ function App() {
   return (
     <>
       <Cursor />
+      <NetworkBanner />
       <CarDecor />
       <Ticker />
       <Header />
@@ -146,6 +149,15 @@ function App() {
           />
 
           <Route
+            path="/payment/result"
+            element={
+              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+                <PaymentResultPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/payment/:bookingId"
             element={
               <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
@@ -212,7 +224,7 @@ function App() {
           <Route
             path="/owner/dashboard"
             element={
-              <ProtectedRoute allowedRoles={["OWNER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["OWNER"]}>
                 <OwnerDashboard />
               </ProtectedRoute>
             }
@@ -249,7 +261,7 @@ function App() {
           <Route
             path="/owner/withdrawals"
             element={
-              <ProtectedRoute allowedRoles={["OWNER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["OWNER"]}>
                 <OwnerWithdrawalsPage />
               </ProtectedRoute>
             }

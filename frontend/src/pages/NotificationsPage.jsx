@@ -58,6 +58,10 @@ const TYPE_MAP = {
   DISPUTE_DEADLINE_WARNING: { label: "Sắp hết hạn", color: "var(--do)", group: "DISPUTE" },
   DISPUTE_RESOLVED: { label: "TC giải quyết", color: "var(--xanh-reu)", group: "DISPUTE" },
 
+  // ===== INCIDENT =====
+  INCIDENT_REPORTED: { label: "Báo sự cố", color: "var(--do)", group: "BOOKING" },
+  INCIDENT_RESOLVED: { label: "Sự cố đã xử lý", color: "var(--xanh-reu)", group: "BOOKING" },
+
   // ===== WITHDRAWAL =====
   WITHDRAWAL_REQUESTED: { label: "YC rút tiền", color: "var(--dong)", group: "WITHDRAWAL" },
   WITHDRAWAL_APPROVED: { label: "Rút được duyệt", color: "var(--xanh-reu)", group: "WITHDRAWAL" },

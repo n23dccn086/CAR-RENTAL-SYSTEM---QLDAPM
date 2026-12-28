@@ -30,20 +30,25 @@ export default function BookingPage() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   // ★ MỚI: % cọc đọc từ config
   const [depositPercent, setDepositPercent] = useState(30)
+  const [driverFeePerDay, setDriverFeePerDay] = useState(0)
 
   useEffect(() => {
-    getCarById(carId).then(res => setCar(res.data)).catch(console.error)
+    getCarById(carId).then(res => setCar(res.data))
+      .catch(err => setLoadError(err.response?.data?.message || 'Không tải được thông tin xe'))
   }, [carId])
 
   // ★ MỚI: Load % cọc từ public config
   useEffect(() => {
-    api.get('/public/config/default_deposit_percent')
+    api.get('/public/config')
       .then(res => {
-        const pct = parseInt(res.data.data)
+        const config = res.data.data || {}
+        const pct = parseInt(config.default_deposit_percent)
         if (!isNaN(pct) && pct > 0) setDepositPercent(pct)
+        setDriverFeePerDay(parseInt(config.driver_fee_per_day) || 0)
       })
       .catch(() => setDepositPercent(30))
   }, [])
@@ -131,6 +136,7 @@ export default function BookingPage() {
       const dow = new Date(start.getTime() + i * 24 * 60 * 60 * 1000).getDay()
       total += (dow === 0 || dow === 6) ? weekend : weekday
     }
+    if (form.rentalMode === 'WITH_DRIVER') total += driverFeePerDay * days
     return total
   }
 
@@ -200,6 +206,8 @@ export default function BookingPage() {
   // RENTED = xe đang ở chỗ khách khác, vẫn đặt được cho khoảng ngày không trùng (server kiểm tra trùng lịch)
   const isCarUnavailable = car && car.status !== 'AVAILABLE' && car.status !== 'RENTED'
   const selectedDriver = drivers.find(d => String(d.id) === String(form.driverId))
+
+  if (loadError) return <div role="alert" style={{ padding: '120px 24px', textAlign: 'center', color: 'var(--do)' }}>{loadError}</div>
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '60px 48px' }}>
@@ -631,6 +639,13 @@ export default function BookingPage() {
                 <span>Giá thuê</span>
                 <span style={{ fontFamily: 'var(--mono)' }}>{formatPrice(car.pricePerDay)}đ/ngày</span>
               </div>
+
+              {form.rentalMode === 'WITH_DRIVER' && driverFeePerDay > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontFamily: 'var(--serif-2)', fontSize: '16px' }}>
+                  <span>Phí tài xế</span>
+                  <span style={{ fontFamily: 'var(--mono)' }}>{formatPrice(driverFeePerDay)}đ/ngày</span>
+                </div>
+              )}
 
               {/* ★ MỚI: Tiền cọc */}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontFamily: 'var(--serif-2)', fontSize: '16px' }}>

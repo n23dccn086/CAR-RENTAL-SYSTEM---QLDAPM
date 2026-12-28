@@ -54,12 +54,20 @@ const clearAuthAndRedirect = () => {
   }
 }
 
+// Báo cho NetworkBanner biết có tới được máy chủ hay không
+const announceConnection = (online) =>
+  window.dispatchEvent(new CustomEvent('api-connection', { detail: online }))
+
 // Response interceptor: Bắt 401 (hoặc 403 do token hết hạn) và tự động gọi refresh token
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    announceConnection(true)
+    return response
+  },
   async (error) => {
     const originalRequest = error.config
     const status = error.response?.status
+    if (!axios.isCancel(error)) announceConnection(!!error.response)
 
     // Bỏ qua nếu không có response hoặc là các endpoint xác thực (để tránh lặp vô tận)
     const url = originalRequest?.url || ''

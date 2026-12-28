@@ -72,7 +72,9 @@ export default function LoginPage() {
         navigate('/')
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Số điện thoại hoặc mật khẩu không đúng')
+      setError(err.response
+        ? err.response.data?.message || 'Số điện thoại hoặc mật khẩu không đúng'
+        : 'Không kết nối được máy chủ. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }

@@ -1,0 +1,42 @@
+/* Các trang dùng style inline với lưới cố định nhiều cột, nên phải ghi đè bằng !important ở màn hình hẹp. */
+
+/* Viền focus cho người dùng bàn phím (nhiều ô nhập đặt outline: none trong style inline) */
+:focus-visible {
+  outline: 2px solid var(--do) !important;
+  outline-offset: 2px;
+}
+label:focus-within:has(input[type='file']) { outline: 2px solid var(--do); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  main .car-row { grid-template-columns: 40px 200px minmax(0, 1fr) !important; }
+  main .car-row > :nth-child(n + 4) { grid-column: 3; }
+  main .car-title em { white-space: normal; }
+  main [style*='repeat(4, 1fr)'], main [style*='repeat(5, 1fr)'] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  main [style*='70px 1fr 140px 130px 240px'] { grid-template-columns: 70px minmax(0, 1fr) 130px !important; }
+  main .list-row { grid-template-columns: 100px minmax(0, 1fr) !important; }
+  main .list-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
+}
+
+@media (max-width: 768px) {
+  /* Đồng hồ và hotline nhường chỗ cho logo và nút menu */
+  .header-inner { grid-template-columns: 1fr !important; }
+  .header-inner > :first-child { display: none !important; }
+  .header-inner > :last-child { justify-content: space-between !important; }
+}
+
+@media (max-width: 1100px) {
+  .hero-visual { width: 100%; }
+}
+
+@media (max-width: 640px) {
+  /* gồm cả hộp thoại gắn vào body, trừ thanh đầu trang */
+  [style*='grid-template-columns']:not(header, header *) { grid-template-columns: minmax(0, 1fr) !important; }
+  main [style*='grid-template-columns'] > * { min-width: 0; grid-column: auto; justify-self: stretch; }
+  main .car-row > :nth-child(n) { grid-column: 1; text-align: left; }
+  main [style*='display: flex'] { flex-wrap: wrap; }
+  main [style*='padding: 60px 48px'] { padding: 40px 20px !important; }
+  main [style*='padding: 48px'], main [style*='padding: 40px'] { padding: 24px !important; }
+  main [style*='position: sticky'] { position: static !important; }
+  main [style*='white-space: nowrap'] { white-space: normal !important; }
+  main { overflow-wrap: anywhere; }
+}
