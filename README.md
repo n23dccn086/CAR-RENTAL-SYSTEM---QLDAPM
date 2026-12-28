@@ -118,7 +118,7 @@ CAR-RENTAL-SYSTEM---QLDAPM/
 │   │   ├── review/                # Hệ thống đánh giá xe, CSAT, phản hồi
 │   │   └── user/                  # Quản lý tài khoản, hồ sơ GPLX/CCCD
 │   ├── src/main/resources/
-│   │   ├── db/migration/          # 43 Flyway SQL Migration scripts (25 bảng)
+│   │   ├── db/migration/          # 42 Flyway SQL Migration scripts (25 bảng)
 │   │   └── application.yml        # Cấu hình Database, Redis, JWT, MoMo, upload
 │   ├── pom.xml                    # Maven dependencies
 │   └── mvnw / mvnw.cmd            # Maven wrapper
