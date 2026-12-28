@@ -37,4 +37,4 @@ Chủ xe có 2 cách thêm xe:
 ## Bước 4: Quản lý trạng thái và bảo trì xe
 1. **Khóa xe**: Chủ xe có thể tạm khóa xe khi cần bảo dưỡng, sửa chữa (xe bị khóa sẽ ẩn khỏi Bộ sưu tập)
 2. **Mở khóa xe**: Chuyển trạng thái xe về "Sẵn sàng" khi xe hoàn tất bảo dưỡng
-3. **Xe đang được thuê**: Khi khách bắt đầu chuyến đi, xe tự động mang nhãn "Đang được thuê". Khách khác vẫn tìm thấy và đặt được xe cho khoảng thời gian không trùng lịch
+3. **Xe đang được thuê**: Khi có khách đặt, xe tự động mang nhãn "Đang được thuê" và tạm ẩn khỏi danh sách tìm kiếm. Khách khác chỉ đặt được sau khi khách trước trả xe xong hoặc đơn bị hủy
