@@ -34,6 +34,9 @@ public class PaymentResponse {
     String paymentUrl;
     String gatewayResponse;
 
+    /** true: cổng chưa kết nối thật, frontend xác nhận qua mock-success */
+    Boolean simulated;
+
     LocalDateTime paidAt;
     LocalDateTime createdAt;
     LocalDateTime updatedAt;

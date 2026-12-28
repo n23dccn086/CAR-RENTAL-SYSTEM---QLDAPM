@@ -12,6 +12,11 @@ import java.util.Optional;
 @Repository
 public interface DriverAssignmentRepository extends JpaRepository<DriverAssignment, Long> {
 
+    /** Khóa dòng tới hết transaction để các yêu cầu đồng thời phải xử lý lần lượt. Gọi trước khi đọc dữ liệu. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from DriverAssignment e where e.id = :id")
+    java.util.Optional<DriverAssignment> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<DriverAssignment> findByTokenAndStatus(String token, AssignmentStatus status);
 
     Optional<DriverAssignment> findByToken(String token);
@@ -21,6 +26,8 @@ public interface DriverAssignmentRepository extends JpaRepository<DriverAssignme
     List<DriverAssignment> findByBookingIdOrderByCreatedAtDesc(Long bookingId);
 
     List<DriverAssignment> findByDriverIdAndStatus(Long driverId, AssignmentStatus status);
+
+    List<DriverAssignment> findByDriverIdAndStatusIn(Long driverId, List<AssignmentStatus> statuses);
 
     List<DriverAssignment> findByStatusAndDeadlineAtBefore(AssignmentStatus status, LocalDateTime deadline);
 

@@ -53,13 +53,10 @@ public class PricingService {
                 ? configHelper.getInsuranceFeePerDay() * rentalDays
                 : 0L;
 
-        long driverFee = 0L;
-        if (request.getRentalMode() == RentalMode.WITH_DRIVER
-                || request.getRentalMode() == RentalMode.BOTH) {
-            if (Boolean.TRUE.equals(request.getHasDriver())) {
-                driverFee = configHelper.getDriverFeePerDay() * rentalDays;
-            }
-        }
+        // BR-05: thuê có tài xế luôn tính phí tài xế, không phụ thuộc client có gửi cờ hasDriver
+        boolean withDriver = request.getRentalMode() == RentalMode.WITH_DRIVER
+                || (request.getRentalMode() == RentalMode.BOTH && Boolean.TRUE.equals(request.getHasDriver()));
+        long driverFee = withDriver ? configHelper.getDriverFeePerDay() * rentalDays : 0L;
 
         long discount = 0L;
         long extraFee = 0L;

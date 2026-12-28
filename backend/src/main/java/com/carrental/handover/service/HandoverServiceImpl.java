@@ -96,6 +96,7 @@ public class HandoverServiceImpl implements HandoverService {
     @Override
     @Transactional
     public HandoverResponse createHandover(Long userId, HandoverRequest request) {
+        bookingRepository.lockById(request.getBookingId());
         log.info("User {} creating handover for booking {}, type {}",
                 userId, request.getBookingId(), request.getHandoverType());
 
@@ -284,6 +285,8 @@ public class HandoverServiceImpl implements HandoverService {
     @Transactional
     public HandoverResponse signHandover(Long id, Long userId, String role, String signatureUrl) {
         log.info("User {} signing handover {} as {}", userId, id, role);
+        // Khách và chủ xe có thể ký cùng lúc: bên ký sau phải thấy chữ ký của bên ký trước
+        handoverRepository.lockById(id);
 
         if (signatureUrl == null || signatureUrl.isBlank()) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Chữ ký không hợp lệ");
@@ -794,6 +797,7 @@ public class HandoverServiceImpl implements HandoverService {
             Long userId,
             com.carrental.handover.dto.HandoverPickupRequest request,
             List<org.springframework.web.multipart.MultipartFile> imageFiles) {
+        bookingRepository.lockById(request.getBookingId());
 
         log.info("createPickupHandover: user={}, booking={}", userId, request.getBookingId());
 
@@ -917,6 +921,7 @@ public class HandoverServiceImpl implements HandoverService {
             Long userId,
             com.carrental.handover.dto.HandoverReturnRequest request,
             List<org.springframework.web.multipart.MultipartFile> imageFiles) {
+        bookingRepository.lockById(request.getBookingId());
 
         log.info("createReturnHandover: user={}, booking={}", userId, request.getBookingId());
 
@@ -1076,6 +1081,7 @@ public class HandoverServiceImpl implements HandoverService {
     @Transactional
     public void confirmHandover(Long id, Long userId, String signature) {
         log.info("confirmHandover: id={}, user={}", id, userId);
+        handoverRepository.lockById(id);
 
         HandoverRecord record = getEntityById(id);
         Booking booking = bookingRepository.findById(record.getBookingId())

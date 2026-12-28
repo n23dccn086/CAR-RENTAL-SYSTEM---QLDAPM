@@ -58,6 +58,12 @@ public interface CarService {
     // ============================================================
     List<Map<String, Object>> uploadDocuments(Long carId, Long ownerId, Map<String, MultipartFile> docFiles) throws IOException;
 
+    /** Giấy tờ của xe: chỉ chủ xe hoặc Admin được xem. */
+    List<Map<String, Object>> getDocuments(Long carId, Long userId, boolean isAdmin);
+
+    /** Admin xác nhận (hoặc bỏ xác nhận) một giấy tờ. */
+    Map<String, Object> verifyDocument(Long carId, Long documentId, boolean verified);
+
     // ============================================================
     // 3.8 CẤU HÌNH GIÁ XE (PUT /cars/:id/pricing)
     // ============================================================

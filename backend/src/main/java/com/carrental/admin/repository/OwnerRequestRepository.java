@@ -10,6 +10,11 @@ import java.util.Optional;
 @Repository
 public interface OwnerRequestRepository extends JpaRepository<OwnerRequest, Long> {
 
+    /** Khóa dòng tới hết transaction để các yêu cầu đồng thời phải xử lý lần lượt. Gọi trước khi đọc dữ liệu. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from OwnerRequest e where e.id = :id")
+    java.util.Optional<OwnerRequest> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
     /** Tìm request mới nhất của 1 user (chưa bị xóa) */
     Optional<OwnerRequest> findFirstByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 

@@ -84,6 +84,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse createBooking(Long customerId, BookingRequest request) {
+        carRepository.lockById(request.getCarId());
         log.info("Create booking: customerId={}, carId={}", customerId, request.getCarId());
 
         User customer = userRepository.findById(customerId)
@@ -129,6 +130,8 @@ public class BookingServiceImpl implements BookingService {
 
         Long driverId = request.getDriverId();
         if (request.getRentalMode() == RentalMode.WITH_DRIVER) {
+            // Hai đơn khác xe vẫn có thể giành cùng một tài xế của chủ xe này
+            userRepository.lockById(car.getOwnerId());
             List<Driver> activeDrivers = driverRepository.findByOwnerIdAndStatusInAndDeletedAtIsNull(
                     car.getOwnerId(), List.of(DriverStatus.ACTIVE, DriverStatus.BUSY));
 
@@ -305,6 +308,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse cancelBooking(Long id, Long customerId, String reason) {
+        bookingRepository.lockById(id);
         log.info("Cancel booking: id={}, customerId={}, reason={}", id, customerId, reason);
 
         Booking booking = getBookingEntityById(id);
@@ -434,6 +438,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse reRequestRefund(Long id, Long customerId, String reason) {
+        bookingRepository.lockById(id);
         log.info("Customer {} re-requesting refund for booking {}: reason={}", customerId, id, reason);
 
         Booking booking = getBookingEntityById(id);
@@ -512,6 +517,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse approveBooking(Long id, Long ownerId, String note) {
+        bookingRepository.lockById(id);
         log.info("Approve booking: id={}, ownerId={}", id, ownerId);
 
         Booking booking = getBookingEntityById(id);
@@ -561,6 +567,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse rejectBooking(Long id, Long ownerId, String reason) {
+        bookingRepository.lockById(id);
         log.info("Reject booking: id={}, ownerId={}", id, ownerId);
 
         Booking booking = getBookingEntityById(id);

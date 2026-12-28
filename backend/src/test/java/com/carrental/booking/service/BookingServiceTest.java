@@ -181,5 +181,10 @@ public class BookingServiceTest {
         assertThrows(BadRequestException.class, () -> {
             bookingService.createBooking(customerId, request);
         }, "Không được đặt xe vào ngày chủ xe đã chặn lịch");
+
+        // Phải khóa xe trước khi kiểm tra trùng lịch, nếu không hai đơn đồng thời cùng lọt qua
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(carRepository, bookingRepository);
+        order.verify(carRepository).lockById(1L);
+        order.verify(bookingRepository).existsActiveBooking(1L, request.getStartDate(), request.getEndDate());
     }
 }

@@ -13,6 +13,11 @@ import java.util.List;
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
+    /** Khóa dòng tới hết transaction để các yêu cầu đồng thời phải xử lý lần lượt. Gọi trước khi đọc dữ liệu. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from Booking e where e.id = :id")
+    java.util.Optional<Booking> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
     List<Booking> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
 
     List<Booking> findByCustomerIdAndStatusOrderByCreatedAtDesc(Long customerId, BookingStatus status);

@@ -39,13 +39,14 @@ public class PublicConfigController {
         // ★ MỚI: Thêm % cọc mặc định
         result.put("default_deposit_percent",
                 configHelper.getDefaultDepositPercent().toPlainString());
+        result.put("driver_fee_per_day", String.valueOf(configHelper.getDriverFeePerDay()));
         return ApiResponse.success(result);
     }
 
     /**
      * Lấy 1 config theo key.
      * GET /api/v1/public/config/{key}
-     * Whitelist: support_hotline, support_email, default_deposit_percent
+     * Whitelist: support_hotline, support_email, default_deposit_percent, driver_fee_per_day
      */
     @GetMapping("/{key}")
     public ApiResponse<String> getConfig(@PathVariable String key) {
@@ -54,6 +55,7 @@ public class PublicConfigController {
             case "support_email" -> configHelper.getSupportEmail();
             case "default_deposit_percent" ->
                     configHelper.getDefaultDepositPercent().toPlainString();
+            case "driver_fee_per_day" -> String.valueOf(configHelper.getDriverFeePerDay());
             default -> null;
         };
 

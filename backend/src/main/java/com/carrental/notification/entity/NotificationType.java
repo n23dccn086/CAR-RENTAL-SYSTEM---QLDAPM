@@ -58,6 +58,10 @@ public enum NotificationType {
     DISPUTE_DEADLINE_WARNING("Sắp hết hạn tranh chấp"),
     DISPUTE_RESOLVED("Tranh chấp đã giải quyết"),
 
+    // ===== INCIDENT FLOW =====
+    INCIDENT_REPORTED("Báo sự cố chuyến đi"),
+    INCIDENT_RESOLVED("Sự cố đã xử lý"),
+
     // ===== WITHDRAWAL FLOW =====
     WITHDRAWAL_REQUESTED("Yêu cầu rút tiền mới"),
     WITHDRAWAL_APPROVED("Yêu cầu rút tiền đã duyệt"),

@@ -73,6 +73,7 @@ public class RefundServiceImpl implements RefundService {
     @Override
     @Transactional
     public RefundResponse approveRefund(Long refundId, Long adminId) {
+        refundRepository.lockById(refundId);
         log.info("Admin {} approving refund {}", adminId, refundId);
 
         Refund refund = refundRepository.findById(refundId)
@@ -110,6 +111,7 @@ public class RefundServiceImpl implements RefundService {
     @Override
     @Transactional
     public RefundResponse rejectRefund(Long refundId, Long adminId, String reason) {
+        refundRepository.lockById(refundId);
         log.info("Admin {} rejecting refund {}", adminId, refundId);
 
         Refund refund = refundRepository.findById(refundId)

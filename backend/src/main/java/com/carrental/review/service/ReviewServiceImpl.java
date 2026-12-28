@@ -56,6 +56,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional
     public ReviewResponse createReview(Long customerId, ReviewRequest request) {
+        bookingRepository.lockById(request.getBookingId());
         log.info("Create review for booking: {} by customer: {}", request.getBookingId(), customerId);
 
         Booking booking = bookingRepository.findById(request.getBookingId())

@@ -50,6 +50,7 @@ public class OwnerRegistrationServiceImpl implements OwnerRegistrationService {
     @Override
     @Transactional
     public OwnerRequestResponse submitRequest(Long userId, OwnerRequestDto dto) {
+        userRepository.lockById(userId);
         log.info("User {} submitting owner request", userId);
 
         User user = userRepository.findById(userId)
@@ -217,6 +218,7 @@ public class OwnerRegistrationServiceImpl implements OwnerRegistrationService {
     @Override
     @Transactional
     public OwnerRequestResponse approveRequest(Long requestId, Long adminId) {
+        ownerRequestRepository.lockById(requestId);
         log.info("Admin {} approving owner request {}", adminId, requestId);
 
         OwnerRequest request = getEntityById(requestId);
@@ -278,6 +280,7 @@ public class OwnerRegistrationServiceImpl implements OwnerRegistrationService {
     @Override
     @Transactional
     public OwnerRequestResponse rejectRequest(Long requestId, Long adminId, String reason) {
+        ownerRequestRepository.lockById(requestId);
         log.info("Admin {} rejecting owner request {}", adminId, requestId);
 
         if (reason == null || reason.isBlank()) {

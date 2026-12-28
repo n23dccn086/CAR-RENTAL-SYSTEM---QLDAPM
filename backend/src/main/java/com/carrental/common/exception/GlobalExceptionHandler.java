@@ -140,6 +140,38 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 
+    /** Hai yêu cầu đồng thời cùng ghi một giá trị duy nhất (SĐT, email, biển số): yêu cầu tới sau bị từ chối. */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleDataIntegrity(
+            org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest request) {
+
+        String traceId = UUID.randomUUID().toString();
+        log.warn("[{}] Vi phạm ràng buộc dữ liệu tại {}: {}", traceId, request.getRequestURI(),
+                ex.getMostSpecificCause().getMessage());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(
+                ErrorCode.VALIDATION_ERROR.getCode(),
+                "Dữ liệu bị trùng hoặc không hợp lệ",
+                request.getRequestURI(),
+                traceId));
+    }
+
+    /** Tham số sai kiểu trên URL (ví dụ /cars/abc) là lỗi của người gọi, không phải lỗi máy chủ. */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Object>> handleTypeMismatch(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+
+        String traceId = UUID.randomUUID().toString();
+        log.warn("[{}] Tham số {} không hợp lệ tại {}", traceId, ex.getName(), request.getRequestURI());
+
+        return ResponseEntity.badRequest().body(ApiResponse.error(
+                ErrorCode.VALIDATION_ERROR.getCode(),
+                "Tham số " + ex.getName() + " không hợp lệ",
+                request.getRequestURI(),
+                traceId));
+    }
+
     // ===== Xử lý tất cả exception còn lại =====
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Object>> handleGenericException(

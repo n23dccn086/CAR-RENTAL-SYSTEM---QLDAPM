@@ -13,6 +13,11 @@ import java.util.Optional;
 @Repository
 public interface HandoverRecordRepository extends JpaRepository<HandoverRecord, Long> {
 
+    /** Khóa dòng tới hết transaction để các yêu cầu đồng thời phải xử lý lần lượt. Gọi trước khi đọc dữ liệu. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from HandoverRecord e where e.id = :id")
+    java.util.Optional<HandoverRecord> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
     List<HandoverRecord> findByBookingId(Long bookingId);
 
     Optional<HandoverRecord> findByBookingIdAndHandoverType(Long bookingId, String handoverType);

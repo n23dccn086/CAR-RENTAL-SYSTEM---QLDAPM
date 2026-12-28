@@ -45,6 +45,7 @@ public class OwnerWithdrawalServiceImpl implements OwnerWithdrawalService {
     @Override
     @Transactional
     public WithdrawalResponse createWithdrawal(Long ownerId, CreateWithdrawalRequest request) {
+        userRepository.lockById(ownerId);
         log.info("Owner {} creating withdrawal: amount={}", ownerId, request.getAmount());
 
         // ===== ĐỌC CONFIG TỪ DB =====

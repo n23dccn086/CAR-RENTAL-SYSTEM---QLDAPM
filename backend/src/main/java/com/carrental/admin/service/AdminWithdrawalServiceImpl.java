@@ -51,6 +51,7 @@ public class AdminWithdrawalServiceImpl implements AdminWithdrawalService {
     @Override
     @Transactional
     public WithdrawalResponse approveWithdrawal(Long withdrawalId, Long adminId, String transactionId) {
+        withdrawalRepository.lockById(withdrawalId);
         log.info("Admin {} approving withdrawal {}", adminId, withdrawalId);
 
         Withdrawal w = getEntityById(withdrawalId);
@@ -96,6 +97,7 @@ public class AdminWithdrawalServiceImpl implements AdminWithdrawalService {
     @Override
     @Transactional
     public WithdrawalResponse rejectWithdrawal(Long withdrawalId, Long adminId, String reason) {
+        withdrawalRepository.lockById(withdrawalId);
         log.info("Admin {} rejecting withdrawal {}", adminId, withdrawalId);
 
         Withdrawal w = getEntityById(withdrawalId);

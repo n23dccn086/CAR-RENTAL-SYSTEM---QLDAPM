@@ -792,6 +792,15 @@ public class CarServiceImpl implements CarService {
             throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
         }
 
+        if (docFiles.values().stream().allMatch(f -> f == null || f.isEmpty())) {
+            throw new BadRequestException(ErrorCode.FILE_EMPTY, "Vui lòng chọn ít nhất một giấy tờ");
+        }
+        for (String type : docFiles.keySet()) {
+            if (!CAR_DOCUMENT_TYPES.contains(type)) {
+                throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Loại giấy tờ không hợp lệ: " + type);
+            }
+        }
+
         List<Map<String, Object>> result = new ArrayList<>();
 
         for (Map.Entry<String, MultipartFile> entry : docFiles.entrySet()) {
@@ -799,7 +808,12 @@ public class CarServiceImpl implements CarService {
             MultipartFile file = entry.getValue();
             if (file == null || file.isEmpty()) continue;
 
-            String fileUrl = fileStorageService.storeFile(file, "cars/" + carId + "/documents");
+            // storeFile chấp nhận mọi image/* theo Content-Type client khai, nên ảnh phải qua storeImage
+            String dir = "cars/" + carId + "/documents";
+            String name = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase() : "";
+            String fileUrl = name.endsWith(".pdf")
+                    ? fileStorageService.storeFile(file, dir)
+                    : fileStorageService.storeImage(file, dir);
 
             carDocumentRepository.findByCarIdAndDocumentType(carId, docType).ifPresent(old -> {
                 fileStorageService.deleteFile(old.getDocumentUrl());
@@ -814,14 +828,42 @@ public class CarServiceImpl implements CarService {
                     .build();
             CarDocument saved = carDocumentRepository.save(doc);
 
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("id", saved.getId());
-            map.put("doc_type", saved.getDocumentType());
-            map.put("file_url", saved.getDocumentUrl());
-            result.add(map);
+            result.add(documentToMap(saved));
         }
 
         return result;
+    }
+
+    private static final java.util.Set<String> CAR_DOCUMENT_TYPES = java.util.Set.of(
+            "registration", "inspection", "insurance_liability", "insurance_physical");
+
+    @Override
+    public List<Map<String, Object>> getDocuments(Long carId, Long userId, boolean isAdmin) {
+        Car car = getCarEntityById(carId);
+        if (!isAdmin && !car.getOwnerId().equals(userId)) {
+            throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
+        }
+        return carDocumentRepository.findByCarId(carId).stream().map(this::documentToMap).toList();
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> verifyDocument(Long carId, Long documentId, boolean verified) {
+        CarDocument doc = carDocumentRepository.findById(documentId)
+                .filter(d -> d.getCar().getId().equals(carId))
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.CAR_NOT_FOUND, "Không tìm thấy giấy tờ"));
+        doc.setVerified(verified);
+        return documentToMap(carDocumentRepository.save(doc));
+    }
+
+    private Map<String, Object> documentToMap(CarDocument doc) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", doc.getId());
+        map.put("doc_type", doc.getDocumentType());
+        map.put("file_url", doc.getDocumentUrl());
+        map.put("verified", Boolean.TRUE.equals(doc.getVerified()));
+        map.put("created_at", doc.getCreatedAt());
+        return map;
     }
 
     // ============================================================

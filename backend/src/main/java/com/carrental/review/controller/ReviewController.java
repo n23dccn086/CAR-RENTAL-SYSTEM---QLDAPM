@@ -106,6 +106,7 @@ public class ReviewController {
     }
 
     @GetMapping("/all")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ApiResponse<List<ReviewResponse>> getAllReviews() {
         return ApiResponse.success(reviewService.getAllReviews());
     }

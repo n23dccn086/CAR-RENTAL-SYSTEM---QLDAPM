@@ -11,7 +11,9 @@ import java.util.Optional;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    Optional<Payment> findByTransactionId(String transactionId);
+    /** Khóa dòng: IPN và trang quay về của MoMo có thể tới cùng lúc cho một giao dịch. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Payment> findWithLockByTransactionId(String transactionId);
 
     List<Payment> findByBookingId(Long bookingId);
 

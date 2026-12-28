@@ -99,7 +99,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         String paymentUrl = switch (request.getPaymentMethod()) {
             case MOMO -> momoGateway.createPaymentUrl(saved);
-            case VNPAY, ZALOPAY, BANKING -> "https://demo-payment-gateway.com/pay?txn=" + transactionId;
+            case VNPAY, ZALOPAY, BANKING -> null; // chưa tích hợp: xác nhận qua mock-success
         };
 
         saved.setPaymentUrl(paymentUrl);
@@ -148,7 +148,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentResponse handleMomoCallback(String callbackData) {
-        log.info("Handle Momo callback: {}", callbackData);
+        log.info("Handle Momo callback");
 
         if (!momoGateway.verifySignature(callbackData)) {
             throw new BadRequestException(ErrorCode.PAYMENT_INVALID_SIGNATURE);
@@ -160,7 +160,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (callbackData != null) {
             String orderId = extractOrderIdFromCallback(callbackData);
             if (orderId != null && !orderId.isBlank()) {
-                payment = paymentRepository.findByTransactionId(orderId).orElse(null);
+                payment = paymentRepository.findWithLockByTransactionId(orderId).orElse(null);
             }
         }
 
@@ -170,41 +170,21 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND);
         }
 
+        // MoMo gửi cả IPN lẫn redirect, và có thể gửi lại nhiều lần → chỉ xử lý một lần
+        if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.REFUNDED) {
+            return buildResponse(payment);
+        }
+        if (!payment.getAmount().equals(momoGateway.extractAmount(callbackData))) {
+            log.warn("Momo amount mismatch: paymentId={}", payment.getId());
+            throw new BadRequestException(ErrorCode.PAYMENT_FAILED, "Số tiền MoMo báo không khớp giao dịch");
+        }
+
         if (isSuccess) {
             payment.setStatus(PaymentStatus.SUCCESS);
             payment.setPaidAt(LocalDateTime.now());
             payment.setGatewayTransactionId(momoGateway.extractGatewayTransactionId(callbackData));
-
-            Booking booking = bookingRepository.findById(payment.getBookingId()).orElse(null);
-            if (booking != null) {
-                if (payment.getPaymentType() == PaymentType.DEPOSIT
-                        && booking.getStatus() == BookingStatus.PENDING) {
-                    booking.setStatus(BookingStatus.PAID);
-                    bookingRepository.save(booking);
-                    // Đưa job hủy tự động sau 4 tiếng vào Redis Delayed Queue (lưu trên disk)
-                    delayedQueueService.scheduleCancellation(booking.getId(), LocalDateTime.now().plusHours(4));
-                    log.info("Booking updated to PAID: id={}, scheduled auto-cancel in Redis", booking.getId());
-                } else if (payment.getPaymentType() == PaymentType.REMAINING
-                        && booking.getStatus() == BookingStatus.RETURNED) {
-                    booking.setStatus(BookingStatus.COMPLETED);
-                    booking.setRemainingAmount(0L);
-                    bookingRepository.save(booking);
-                    boolean hasOtherActive = bookingRepository.existsByCarIdAndStatusIn(
-                            booking.getCarId(),
-                            List.of(BookingStatus.RENTED)
-                    );
-                    if (!hasOtherActive) {
-                        carRepository.findById(booking.getCarId()).ifPresent(c -> {
-                            if (c.getStatus() == com.carrental.car.entity.CarStatus.RENTED) {
-                                c.setStatus(com.carrental.car.entity.CarStatus.AVAILABLE);
-                                carRepository.save(c);
-                            }
-                        });
-                    }
-                    log.info("Booking updated to COMPLETED: id={}", booking.getId());
-                }
-            }
-        } else {
+            applySuccess(payment);
+        } else if (!momoGateway.isPaymentPending(callbackData)) {
             payment.setStatus(PaymentStatus.FAILED);
         }
 
@@ -230,12 +210,27 @@ public class PaymentServiceImpl implements PaymentService {
             return buildResponse(payment);
         }
 
+        // Đã nối MoMo thật thì chỉ callback có chữ ký mới được xác nhận giao dịch MoMo
+        if (payment.getPaymentMethod() == PaymentMethod.MOMO && momoGateway.isLive()) {
+            throw new BadRequestException(ErrorCode.PAYMENT_FAILED,
+                    "Giao dịch MoMo phải được thanh toán trên trang MoMo");
+        }
+
         payment.setStatus(PaymentStatus.SUCCESS);
         payment.setPaidAt(LocalDateTime.now());
         payment.setGatewayTransactionId("MOCK_" + method + "_" + System.currentTimeMillis());
         payment.setGatewayResponse("{\"mock\": true, \"method\": \"" + method + "\"}");
         Payment savedPayment = paymentRepository.save(payment);
 
+        applySuccess(payment);
+
+        log.info("Mock callback processed: paymentId={}, status=SUCCESS", paymentId);
+        return buildResponse(savedPayment);
+    }
+
+    /** Cập nhật đơn và gửi thông báo sau khi giao dịch thành công, dùng chung cho MoMo và giả lập. */
+    private void applySuccess(Payment payment) {
+        bookingRepository.lockById(payment.getBookingId());
         Booking booking = bookingRepository.findById(payment.getBookingId()).orElse(null);
         if (booking != null) {
             // ===== DEPOSIT: PENDING → PAID =====
@@ -302,10 +297,20 @@ public class PaymentServiceImpl implements PaymentService {
                     log.warn("Failed to send notification: {}", e.getMessage());
                 }
             }
+            // Tiền về sau khi đơn đã đổi trạng thái (vd. đơn bị hủy, hoặc khách trả hai lần)
+            else {
+                log.warn("Payment {} succeeded but booking {} is {}",
+                        payment.getId(), booking.getId(), booking.getStatus());
+                for (User admin : userRepository.findByRole(com.carrental.user.entity.Role.ADMIN)) {
+                    notificationService.createNotification(admin.getId(), NotificationType.PAYMENT_SUCCESS,
+                            "Cần kiểm tra hoàn tiền",
+                            String.format("Đơn #%d nhận %sđ khi đơn đang ở trạng thái %s (giao dịch %s).",
+                                    booking.getId(), formatMoney(payment.getAmount()), booking.getStatus(),
+                                    payment.getTransactionId()),
+                            booking.getId());
+                }
+            }
         }
-
-        log.info("Mock callback processed: paymentId={}, status=SUCCESS", paymentId);
-        return buildResponse(savedPayment);
     }
 
     // ===== REFUND =====
@@ -369,6 +374,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         response.setBookingCode("BK-" + payment.getBookingId());
+        response.setSimulated(!(payment.getPaymentMethod() == PaymentMethod.MOMO && momoGateway.isLive()));
 
         return response;
     }

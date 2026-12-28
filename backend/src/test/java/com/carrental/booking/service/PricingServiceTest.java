@@ -77,6 +77,24 @@ public class PricingServiceTest {
     }
 
     @Test
+    @DisplayName("BR-05: thuê có tài xế cộng phí tài xế theo ngày dù client không gửi hasDriver; tự lái thì không")
+    public void testDriverFeeAlwaysChargedWithDriver() {
+        when(configHelper.getDriverFeePerDay()).thenReturn(500_000L);
+        com.carrental.car.entity.Car car = com.carrental.car.entity.Car.builder().pricePerDay(700_000L).build();
+        com.carrental.booking.dto.BookingRequest request = new com.carrental.booking.dto.BookingRequest();
+        request.setStartDate(java.time.LocalDateTime.of(2026, 11, 16, 10, 0));
+        request.setEndDate(java.time.LocalDateTime.of(2026, 11, 18, 10, 0));
+
+        request.setRentalMode(com.carrental.car.entity.RentalMode.WITH_DRIVER);
+        BookingDetail withDriver = pricingService.calculatePricing(car, request);
+        assertEquals(1_000_000L, withDriver.getDriverFee());
+        assertEquals(2_400_000L, pricingService.calculateTotal(withDriver));
+
+        request.setRentalMode(com.carrental.car.entity.RentalMode.SELF_DRIVE);
+        assertEquals(0L, pricingService.calculatePricing(car, request).getDriverFee());
+    }
+
+    @Test
     @DisplayName("Xe không cấu hình giá cuối tuần thì mọi ngày dùng giá thường")
     public void testRentalFeeWithoutWeekendPrice() {
         com.carrental.car.entity.Car car = com.carrental.car.entity.Car.builder().pricePerDay(500_000L).build();

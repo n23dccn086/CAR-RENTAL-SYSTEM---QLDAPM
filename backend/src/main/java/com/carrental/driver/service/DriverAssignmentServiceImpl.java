@@ -306,6 +306,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public DriverAssignment acceptAssignmentByDriver(Long assignmentId, Long driverUserId, String token) {
+        assignmentRepository.lockById(assignmentId);
         log.info("Accept assignment by driver: id={}, driverUserId={}, token={}", assignmentId, driverUserId, token);
 
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
@@ -357,6 +358,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public DriverAssignment rejectAssignmentByDriver(Long assignmentId, Long driverUserId, String token, String reason) {
+        assignmentRepository.lockById(assignmentId);
         log.info("Reject assignment by driver: id={}, reason={}", assignmentId, reason);
 
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
@@ -413,6 +415,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public void acceptAssignment(Long assignmentId, String token) {
+        assignmentRepository.lockById(assignmentId);
         log.info("Accept assignment: id={}", assignmentId);
 
         DriverAssignment assignment = getAssignmentByIdAndToken(assignmentId, token);
@@ -482,6 +485,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public void rejectAssignment(Long assignmentId, String token, String reason) {
+        assignmentRepository.lockById(assignmentId);
         log.info("Reject assignment: id={}, reason={}", assignmentId, reason);
 
         DriverAssignment assignment = getAssignmentByIdAndToken(assignmentId, token);

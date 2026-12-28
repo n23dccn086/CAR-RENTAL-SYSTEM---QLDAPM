@@ -9,7 +9,7 @@ import com.carrental.payment.entity.Payment;
 public interface PaymentGateway {
 
     /**
-     * Tạo URL thanh toán để redirect khách hàng đến cổng.
+     * Tạo URL thanh toán để redirect khách hàng đến cổng; null nếu cổng chạy ở chế độ giả lập.
      */
     String createPaymentUrl(Payment payment);
 
