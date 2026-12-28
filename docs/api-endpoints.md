@@ -1,7 +1,7 @@
 # Danh mục REST API (sinh tự động từ mã nguồn)
 
 > Sinh bằng `node scripts/gen-api-endpoints.js` (đọc annotation `@Get/Post/Put/Patch/DeleteMapping` trong `backend/src/main/java/**/*Controller.java`). Context path: `/api/v1`. Chạy lại script sau khi thêm/sửa endpoint.
-> Tổng: **187** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
+> Tổng: **186** phương thức xử lý trong **29** controller (một số đường dẫn có 2 biến thể JSON / multipart, hoặc alias tương thích ngược).
 > `openapi.yaml` là hợp đồng API chi tiết (request/response mẫu) cho các luồng chính; Swagger UI khi chạy backend (`/api/v1/swagger-ui.html`) sinh đặc tả đầy đủ theo code.
 > Cột "Quyền": `@PreAuthorize` ở controller/method; để trống = theo SecurityConfig (đa số yêu cầu JWT; nhóm `/auth`, `/public`, `/health`, `/files`, `/payments/callback`, `/driver/assignments` là public; `GET /cars/**` và `GET /reviews/cars|owner/**` công khai).
 
@@ -174,7 +174,7 @@
 | POST | `/api/v1/owner/drivers/import` | OwnerDriverController.importDrivers | OWNER, ADMIN |
 | POST | `/api/v1/owner/drivers/upload-avatar` | OwnerDriverController.uploadAvatar | OWNER, ADMIN |
 
-## handover (14)
+## handover (13)
 
 | Method | Path | Handler | Quyền |
 |---|---|---|---|
@@ -189,7 +189,6 @@
 | GET | `/api/v1/handovers/{id}` | HandoverController.getHandoverById |  |
 | GET | `/api/v1/handovers/booking/{bookingId}` | HandoverController.getHandoversByBooking |  |
 | POST | `/api/v1/handovers/{id}/sign` | HandoverController.signHandover |  |
-| PUT | `/api/v1/handovers/{id}/void` | HandoverController.voidHandover | ADMIN |
 | POST | `/api/v1/handovers/upload-signature` | HandoverController.uploadSignature |  |
 | POST | `/api/v1/handovers/upload-image` | HandoverController.uploadImage |  |
 

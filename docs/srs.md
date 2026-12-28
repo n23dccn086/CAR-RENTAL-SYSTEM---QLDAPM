@@ -53,7 +53,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 | Thành phần | Công nghệ | Ghi chú |
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.0.8, Spring Security + JWT (JJWT), Spring Data JPA, Flyway, MapStruct, Lombok | 28 controller, **174** phương thức xử lý REST (`docs/api-endpoints.md`); context path `/api/v1`; Swagger UI qua springdoc |
-| CSDL | PostgreSQL 15 | 43 migration (V1–V43), **25 bảng** |
+| CSDL | PostgreSQL 15 | 42 migration (V1–V43), **25 bảng** |
 | Redis | Redis 7 | (1) Hàng đợi trễ (Sorted Set) cho tự hủy đơn đã cọc mà chủ xe chưa duyệt; (2) blacklist JWT khi đăng xuất (`TokenBlacklistService`, lưu SHA-256 của token với TTL bằng thời gian sống còn lại; Redis lỗi thì fail-open). Cấu hình nền tảng **không** cache bằng Redis mà cache trong bộ nhớ 60 giây |
 | Thư viện | Apache POI, Apache PDFBox | Nhập xe/tài xế từ Excel; xuất biên bản phán xử tranh chấp PDF |
 | Lưu trữ file | Ổ đĩa server, thư mục `uploads` | Phục vụ qua `/api/v1/files/**` |

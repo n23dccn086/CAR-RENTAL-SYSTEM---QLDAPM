@@ -13,25 +13,25 @@ Cách đọc nhanh: xem mục 1 để biết tổng số, mục 2–6 để hi�
 | 3 | 5 | 7 | 12 | 12 |
 | 4 | 5 | 7 | 12 | 12 |
 | 5 | 7 | 5 | 12 | 12 |
-| 6 | 1 | 9 | 10 | 10 |
+| 6 | 1 | 9 | 10 | 8 |
 | 7 | 4 | 6 | 10 | 9 |
 | 8 | 2 | 1 | 3 | 3 |
-| **Tổng** | **32** | **64** | **96** | **95** |
+| **Tổng** | **32** | **64** | **96** | **93** |
 
 - **Important**: lỗi do phần code đang review gây ra hoặc làm nặng thêm.
 - **Có sẵn từ trước**: lỗi đã nằm trong code cũ, review phát hiện thêm. Mức này không có nghĩa là nhẹ, nhiều lỗi bảo mật và lỗi tiền nằm ở đây.
-- Lỗi còn lại chưa sửa là một câu hỏi về chính sách, xem mục 9.
+- 3 lỗi chưa sửa vì muốn sửa phải thêm luồng mới hoặc đổi chính sách, xem mục 9. Đợt sửa này chỉ sửa lỗi trên luồng cũ, không thêm bước nào.
 - Các bản sửa của vòng 8 đã qua test nhưng chưa có vòng review nào soát lại.
 
-Kiểm tra sau vòng 8:
+Kiểm tra sau khi sửa xong:
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Test backend (đơn vị và tích hợp) | 189/189 đạt |
+| Test backend (đơn vị và tích hợp) | 180/180 đạt |
 | Test chatbot | 59/59 đạt |
 | ESLint và build web | Không lỗi |
 | Chạy thật 3 luồng tiền trên CSDL mới | 63/63 đạt |
-| Chạy thật các bản sửa vòng 6–8 (biên bản, tiền mặt, khóa tài xế, phiên đăng nhập) | Đạt |
+| Chạy thật các bản sửa vòng 6–8 (biên bản, khóa tài xế, phiên đăng nhập) | Đạt |
 | Mở 8 màn hình bị ảnh hưởng trên Chrome | 8/8 đạt |
 
 ## 2. Luồng đặt xe
@@ -40,9 +40,9 @@ Kiểm tra sau vòng 8:
 stateDiagram-v2
     [*] --> PENDING: Khách đặt xe
     PENDING --> PAID: Trả cọc
-    PENDING --> CANCELLED: Quá 12 giờ hoặc tới giờ nhận xe mà chưa cọc
+    PENDING --> CANCELLED: Quá 12 giờ chưa cọc
     PAID --> APPROVED: Chủ xe duyệt hoặc tài xế nhận chuyến
-    PAID --> CANCELLED: Quá 4 giờ hoặc tới giờ nhận xe mà chưa duyệt (hoàn 100%)
+    PAID --> CANCELLED: Quá 4 giờ chưa duyệt (hoàn 100%)
     APPROVED --> RENTED: Hai bên ký biên bản giao xe
     APPROVED --> CANCELLED: Khách hủy hoặc chủ xe từ chối
     RENTED --> RETURNED: Hai bên ký biên bản trả xe
@@ -67,8 +67,7 @@ Code chính: `BookingServiceImpl.createBooking`, `PaymentServiceImpl.createPayme
 Code chính: `BookingServiceImpl.approveBooking`, `BookingScheduler`.
 
 - Chủ xe có 4 giờ để duyệt. Lịch hủy lưu trong Redis; mỗi 5 phút hệ thống quét thêm CSDL, nên Redis dừng thì đơn vẫn được hủy đúng.
-- Tới giờ nhận xe mà chưa duyệt thì hệ thống tự hủy và hoàn 100%.
-- Chủ xe không duyệt trễ được nữa. Trước đây duyệt trễ làm khách từ mức hoàn 100% rơi xuống 0%.
+- Qua giờ nhận xe thì chủ xe không duyệt được nữa, đơn chờ hệ thống tự hủy ở mốc 4 giờ và hoàn 100%. Trước đây duyệt trễ làm khách từ mức hoàn 100% rơi xuống 0%.
 
 ### Bước 3: Phân công tài xế (đơn có tài xế)
 
@@ -85,7 +84,7 @@ Code chính: `DriverAssignmentServiceImpl`, `DriverTripService`.
 Code chính: `HandoverServiceImpl`.
 
 - Biên bản cần đủ chữ ký hai bên. Ký xong biên bản giao, đơn sang `RENTED`; ký xong biên bản trả, đơn sang `RETURNED`.
-- Một bên không chịu ký thì Admin bấm **Hủy biên bản** để lập lại. Nếu vẫn không ký, Admin bấm **Xác nhận đã trả xe** để đóng chuyến. Trước đây đơn kẹt ở `RENTED` mãi.
+- Biên bản đã ký đủ hai bên thì không sửa hay hủy được, giữ như luồng cũ.
 - Không cho bắt đầu hoặc kết thúc chuyến khi còn biên bản chưa ký.
 - Phí vượt km chỉ tính từ số km trên biên bản giao **đã ký**.
 - Phí phát sinh không được âm.
@@ -95,7 +94,7 @@ Code chính: `HandoverServiceImpl`.
 Code chính: `BookingCompletionService.complete`, dùng chung cho mọi đường hoàn tất đơn.
 
 - Đơn chỉ hoàn tất khi đã trả xe và thu đủ tiền. Trước đây chủ xe tự hoàn tất đơn chưa thu đủ rồi rút tiền được.
-- Khách trả tiền mặt thì Admin bấm **Ghi nhận đã thu tiền mặt**.
+- Khách trả nốt qua trang thanh toán như luồng cũ, không có hình thức tiền mặt.
 - Tỷ lệ hoa hồng được chốt vào đơn ngay lúc hoàn tất. Admin đổi hoa hồng sau đó không làm đổi thu nhập cũ.
 
 ## 3. Luồng hoàn cọc
@@ -280,11 +279,11 @@ Cột mức độ: **I** là Important, **C** là có sẵn từ trước. Dấu
 
 | # | Mức | Lỗi |
 |---|---|---|
-| 1 | I | Một bên không ký biên bản trả xe thì đơn kẹt ở "Đang thuê" |
+| 1 | I | Một bên không ký biên bản trả xe thì đơn kẹt ở "Đang thuê". **Chưa sửa, xem mục 9** |
 | 2 | C | Chủ xe duyệt trễ sau giờ nhận xe làm khách mất cọc |
 | 3 | C | 🔒 Tài xế chưa duyệt, bị từ chối hoặc bị khóa nhận chuyến là thành hoạt động |
 | 4 | C | Chủ xe khóa được tài xế đang gắn với đơn chờ cọc |
-| 5 | C | Khách trả nốt bằng tiền mặt thì không ghi nhận được |
+| 5 | C | Khách trả nốt bằng tiền mặt thì không ghi nhận được. **Không sửa, hệ thống không nhận tiền mặt** |
 | 6 | C | Khách sau khi thành chủ xe không trả tiền hoặc hủy được đơn mình đi thuê |
 | 7 | C | Chatbot ghi cứng phần trăm hoàn cọc |
 | 8 | C | Mức rút tối thiểu ghi cứng 100.000đ |
@@ -321,7 +320,6 @@ Các lỗi này không nằm trong kết quả review nên không tính vào b�
 - 🔒 Chủ xe tự mở khóa được tài xế mà Admin đã khóa.
 - 🔒 Tài khoản bị khóa vẫn gia hạn được phiên đăng nhập.
 - Mở khóa tài khoản làm tài xế chưa duyệt thành đã duyệt.
-- Ràng buộc trong CSDL không cho lập lại biên bản đã hủy.
 - Form trả xe chặn nhầm số km dựa trên biên bản giao chưa ký.
 - Backend không khởi động được trên CSDL mới, do cột khóa tài xế vừa thêm ở vòng 6.
 
@@ -332,8 +330,7 @@ Flyway tự chạy khi khởi động backend.
 | Migration | Nội dung |
 |---|---|
 | V41 | Lưu hoa hồng theo từng đơn; lý do từ chối rút tiền không giới hạn 255 ký tự; sửa liên kết đơn trong thông báo hoàn tiền cũ; xe nghi là nhập từ Excel chuyển sang nhận cả tự lái và có tài xế |
-| V42 | Cho lập lại biên bản sau khi Admin hủy, vẫn đảm bảo mỗi đơn chỉ có một biên bản hiệu lực cho mỗi loại |
-| V43 | Đánh dấu tài xế bị Admin khóa |
+| V43 | Đánh dấu tài xế bị Admin khóa (không có V42) |
 
 Các class mới, tách ra để nhiều luồng dùng chung một quy tắc:
 
@@ -346,6 +343,8 @@ Các class mới, tách ra để nhiều luồng dùng chung một quy tắc:
 
 ## 9. Cần lưu ý
 
+- **Một bên không chịu ký biên bản trả xe thì đơn vẫn ở "Đang thuê".** Đây là cách chạy của luồng cũ, nhóm chọn giữ nguyên. Hai bên phải ký thì đơn mới sang "Đã trả xe".
+- **Không có thanh toán tiền mặt.** Phần còn lại phải trả qua trang thanh toán.
 - **Cọc khách mất khi hủy muộn đang không thuộc về ai.** Ví dụ khách cọc 1.000.000đ, hủy trước 2 giờ, được hoàn 500.000đ. 500.000đ còn lại không vào số dư chủ xe và cũng không vào doanh thu sàn. Code đang đúng với SRS (FR-OW-02 chỉ tính đơn `COMPLETED`), nên nhóm cần chốt chính sách trước khi sửa.
 - **Xe chuyển hình thức thuê (V41):** hệ thống không phân biệt được xe nhập từ Excel với xe chủ cố ý chọn chỉ tự lái mà để phí mặc định. Chủ xe nên xem lại; form sửa xe đã có ô chọn.
 - **Sửa hồ sơ tài xế:** chủ xe không sửa được hồ sơ tài xế đang hoạt động khi còn đơn chưa xong, vì sửa là phải duyệt lại.

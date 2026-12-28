@@ -29,7 +29,7 @@ Dự án xây dựng một nền tảng trung gian (marketplace) giải quyết 
 | G1 | Xây dựng hệ thống 3 thành phần (backend, frontend, AI service) chạy được trên máy phát triển trước hạn nộp đồ án | Cả 3 dịch vụ khởi động được theo `docs/user-manual.md`; luồng đặt xe → cọc → duyệt → giao xe → trả xe → quyết toán → đánh giá chạy đầu-cuối | Đạt. Backend 28 controller / 173 phương thức REST, frontend 38 trang / 40 route, AI service FastAPI |
 | G2 | Hiện thực các Use Case cốt lõi của 5 tác nhân (Khách, Chủ xe, Tài xế, Admin, AI) | ≥ 39 UC được đặc tả; mỗi UC có trạng thái kiểm chứng bằng code | 52 UC: 52 Hoàn thiện (28/12/2026; thanh toán ở mức MoMo sandbox / giả lập) (xem `docs/srs.md` mục 4) |
 | G3 | Tự động hóa các quy tắc tiền bạc để giảm tranh cãi | Cọc 30%, hoàn cọc theo bậc, phí trễ giờ theo mốc, phí vượt km 3 bậc đều tính bằng code và cấu hình được | Đạt; có unit test cho phí trễ, phí km, giá cuối tuần, hoàn cọc |
-| G4 | Quản lý lược đồ dữ liệu có phiên bản | Toàn bộ thay đổi CSDL qua Flyway | Đạt: 43 migration, 25 bảng (`docs/database-schema.sql`) |
+| G4 | Quản lý lược đồ dữ liệu có phiên bản | Toàn bộ thay đổi CSDL qua Flyway | Đạt: 42 migration, 25 bảng (`docs/database-schema.sql`) |
 | G5 | Có kiểm thử tự động cho nghiệp vụ quan trọng | Unit test JUnit chạy được bằng `mvnw test` | 108 lượt test backend và 23 test AI đều đạt; 480 kịch bản giao diện: 451 đạt, 29 không áp dụng (28/12/2026) |
 | G6 | Có trợ lý AI trả lời theo vai trò, dựa trên tài liệu nghiệp vụ của chính hệ thống | RAG trên bộ tài liệu nội bộ; nhận diện 4 vai trò từ JWT | Đạt: 13 tài liệu, Gemini 2.5 Flash, vai trò GUEST/CUSTOMER/OWNER/ADMIN |
 

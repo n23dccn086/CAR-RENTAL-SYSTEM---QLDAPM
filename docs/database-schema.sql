@@ -432,13 +432,12 @@ CREATE TABLE handover_records (
     km_allowed         INT,                                     -- V24 = default_km_per_day × số ngày
     km_overage         INT DEFAULT 0,                           -- V24
     km_overage_fee     NUMERIC(12,0) DEFAULT 0,                 -- V24 phí vượt km 3 bậc
-    CONSTRAINT fk_handover_booking FOREIGN KEY (booking_id) REFERENCES bookings(id)
+    CONSTRAINT fk_handover_booking FOREIGN KEY (booking_id) REFERENCES bookings(id),
+    CONSTRAINT uk_booking_type UNIQUE (booking_id, handover_type)
 );
 CREATE INDEX idx_handover_booking ON handover_records(booking_id);
 CREATE INDEX idx_handover_type    ON handover_records(handover_type);
 CREATE INDEX idx_handover_status  ON handover_records(status);
--- V42: thay uk_booking_type, bỏ qua biên bản đã hủy để lập lại được
-CREATE UNIQUE INDEX uk_handover_active ON handover_records(booking_id, handover_type) WHERE status <> 'CANCELLED';
 
 -- 5.2 handover_images — Ảnh hiện trạng xe kèm biên bản (V7)
 CREATE TABLE handover_images (
