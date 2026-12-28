@@ -78,18 +78,18 @@ Tiền cọc: {_policy_value(config, "default_deposit_percent"):g}% tổng tiề
 Phí tài xế (đơn thuê kèm tài xế): {_policy_value(config, "driver_fee_per_day"):,.0f}đ/ngày
 Liên hệ hỗ trợ: {contact}
 
-Quy định vượt km:
-- Sedan: 300km/ngày, phí vượt 5,000đ/km
-- SUV: 350km/ngày, phí vượt 7,000đ/km
-- MPV: 400km/ngày, phí vượt 8,000đ/km
-- Xe cao cấp: 250km/ngày, phí vượt 10,000đ/km
+Quy định vượt km (mọi loại xe, cả tự lái và có tài xế):
+- Giới hạn: 300km/ngày × số ngày thuê
+- 50km vượt đầu tiên: 5,000đ/km
+- Từ km vượt thứ 51 đến 100: 8,000đ/km
+- Từ km vượt thứ 101 trở đi: 12,000đ/km
 
 Quy định vượt thời gian:
 - Vượt dưới 15 phút: miễn phí
-- Vượt 15p - 1h: 100,000đ/giờ
+- Vượt 15p - 1h: 100,000đ
 - Vượt 1h - 4h: 50% giá thuê ngày
 - Vượt 4h - 24h: 100% giá thuê ngày
-- Vượt trên 24h: theo ngày + phạt 20%
+- Vượt từ 24h: mỗi 24h trọn = 120% giá thuê ngày, phần giờ lẻ cộng thêm theo các mốc trên
 
 ===== QUY TẮC BẮT BUỘC =====
 1. **ƯU TIÊN TÀI LIỆU THAM KHẢO**: Khi có "TÀI LIỆU THAM KHẢO" trong context, BẮT BUỘC dùng thông tin đó để trả lời. Không tự bịa. NGOẠI LỆ: mức hoàn cọc, tỉ lệ cọc, phí tài xế và hotline LUÔN lấy theo "CẤU HÌNH HIỆN HÀNH"; nếu tài liệu ghi số khác thì bỏ qua số trong tài liệu và không nhắc tới sự khác biệt.

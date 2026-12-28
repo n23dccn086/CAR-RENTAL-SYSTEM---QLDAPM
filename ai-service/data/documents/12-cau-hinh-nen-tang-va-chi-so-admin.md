@@ -13,16 +13,16 @@ Admin theo dõi hiệu quả kinh doanh của toàn sàn qua các chỉ số c�
 
 ## Bước 2: Thiết lập Cấu hình Phí Nền tảng (Platform Config)
 Admin truy cập mục "Cấu hình" để điều chỉnh các tham số tài chính:
-1. **Phần trăm hoa hồng nền tảng**: Tỉ lệ sàn thu trên mỗi đơn thuê xe hoàn thành (ví dụ: 10% - 15%)
+1. **Phần trăm hoa hồng nền tảng**: Tỉ lệ sàn thu trên mỗi đơn thuê xe hoàn thành (mặc định 15%)
 2. **Phí rút tiền của chủ xe**: Mức phí cố định trừ trên mỗi lượt chủ xe rút tiền về ngân hàng
 3. **Tỉ lệ tiền đặt cọc**: Tỉ lệ cọc mặc định khi khách tạo đơn (mặc định 30% tổng tiền thuê)
 
-## Bước 3: Cấu hình Phí Vượt Kilomet (Chỉ áp dụng cho Xe tự lái)
-Hệ thống cho phép cấu hình giới hạn km/ngày và đơn giá phạt khi đi vượt:
-- **Sedan**: Giới hạn 300 km/ngày, phí vượt 5,000 đ/km
-- **SUV**: Giới hạn 350 km/ngày, phí vượt 7,000 đ/km
-- **MPV**: Giới hạn 400 km/ngày, phí vượt 8,000 đ/km
-- **Xe sang / cao cấp**: Giới hạn 250 km/ngày, phí vượt 10,000 đ/km
+## Bước 3: Cấu hình Phí Vượt Kilomet (Áp dụng cả Tự lái và Có tài xế)
+Hệ thống dùng một giới hạn km/ngày chung cho mọi loại xe và đơn giá vượt theo 3 bậc. Mức mặc định:
+- **Giới hạn**: 300 km/ngày
+- **Bậc 1 (50 km vượt đầu tiên)**: 5,000 đ/km
+- **Bậc 2 (từ km vượt thứ 51 đến 100)**: 8,000 đ/km
+- **Bậc 3 (từ km vượt thứ 101 trở đi)**: 12,000 đ/km
 
 ## Bước 4: Cấu hình Phí Trả xe Quá giờ (Áp dụng cả Tự lái và Có tài xế)
 Hệ thống hỗ trợ 5 bậc xử lý trễ hạn giao xe:
@@ -30,4 +30,4 @@ Hệ thống hỗ trợ 5 bậc xử lý trễ hạn giao xe:
 - **Từ 15 phút đến 1 giờ**: Tính phí trễ theo giờ (mặc định 100,000 đ/giờ)
 - **Từ 1 giờ đến 4 giờ**: Phạt 50% đơn giá thuê 1 ngày của xe
 - **Từ 4 giờ đến 24 giờ**: Phạt 100% đơn giá thuê 1 ngày của xe
-- **Vượt quá 24 giờ**: Tính theo số ngày thực tế cộng thêm phí phạt vi phạm 20%
+- **Từ 24 giờ trở lên**: Mỗi 24 giờ trọn tính 120% đơn giá thuê 1 ngày, phần giờ lẻ còn lại tính thêm theo các bậc trên

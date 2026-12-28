@@ -12,7 +12,7 @@
 ## Bước 2: Xét duyệt Hồ sơ Đăng ký Chủ xe (Owner Request)
 1. Truy cập mục "Duyệt chủ xe" trên thanh điều hướng
 2. Xem thông tin hồ sơ của khách hàng gửi yêu cầu nâng cấp tài khoản
-3. Kiểm tra các giấy tờ tùy thân, giấy tờ sở hữu xe hoặc hợp đồng ủy quyền
+3. Kiểm tra ảnh CCCD 2 mặt và giấy phép kinh doanh (GPKD) hoặc GPLX 2 mặt
 4. Thực hiện quyết định:
    - **Chấp thuận**: Hệ thống tự động cập nhật Role tài khoản người dùng từ `CUSTOMER` lên `OWNER`. Người dùng nhận thông báo nâng quyền thành công và đăng nhập lại để cập nhật giao diện chủ xe
    - **Từ chối**: Nhập lý do từ chối gửi thông báo cho khách hàng để khách bổ sung hồ sơ nếu cần

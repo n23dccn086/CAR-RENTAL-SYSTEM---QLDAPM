@@ -1,9 +1,9 @@
 # Quy trình Giải quyết Tranh chấp và Khiếu nại dành cho Admin
 
 ## Bước 1: Tiếp nhận Đơn tranh chấp
-1. Khi có sự cố chuyến đi (hư hại xe, thái độ phục vụ, tranh chấp tiền cọc, phụ phí), Khách hàng hoặc Chủ xe tạo đơn tranh chấp
-2. Bên khởi kiện điền thông tin mô tả sự cố, số tiền yêu cầu bồi thường và tải lên các tệp chứng cứ (hình ảnh, video, hóa đơn)
-3. Đơn xuất hiện trong mục "Tranh chấp" của Admin với trạng thái "Đang mở"
+1. Khi có sự cố chuyến đi (hư hại xe, thái độ phục vụ, tranh chấp tiền cọc, phụ phí), Khách hàng hoặc Chủ xe tạo đơn tranh chấp (chỉ áp dụng cho đơn thuê đã "Hoàn thành")
+2. Bên khởi kiện điền thông tin mô tả sự cố, số tiền yêu cầu bồi thường và tải lên các tệp chứng cứ (hình ảnh, file PDF hoặc Word)
+3. Đơn xuất hiện trong mục "Tranh chấp" của Admin với trạng thái "Chờ xử lý"
 
 ## Bước 2: Thời hạn Phản bác của Bên bị khiếu nại (48 giờ)
 1. Hệ thống tự động gửi thông báo cho bên bị kiện

@@ -16,12 +16,13 @@
 - Phí: 100% giá thuê 1 ngày
 - Ví dụ: Giá thuê 1,000,000đ/ngày → Phí 1,000,000đ
 
-## Vượt trên 24 giờ
-- Tính theo ngày thuê mới + phạt 20%
-- Ví dụ: Vượt 30 giờ (1 ngày + 6 giờ)
-  - Ngày thuê mới: 1,000,000đ
-  - Phạt 20%: 200,000đ
-  - Tổng: 1,200,000đ
+## Vượt từ 24 giờ trở lên
+- Mỗi 24 giờ trễ trọn vẹn: 120% giá thuê 1 ngày
+- Phần giờ lẻ còn lại: tính thêm theo các mốc dưới 24 giờ ở trên
+- Ví dụ: Giá thuê 1,000,000đ/ngày, vượt 30 giờ (24 giờ + 6 giờ)
+  - 24 giờ trọn: 120% × 1,000,000 = 1,200,000đ
+  - 6 giờ lẻ (mốc 4 - 24 giờ): 100% × 1,000,000 = 1,000,000đ
+  - Tổng: 2,200,000đ
 
 ## Cách ghi nhận thời gian
 - Thời gian trả xe ghi trong hợp đồng

@@ -19,7 +19,7 @@ Chủ xe có 2 cách thêm xe:
      - Cột B: Hãng xe (Toyota, Ford, Kia, Honda...)
      - Cột C: Model xe
      - Cột D: Năm sản xuất
-     - Cột E: Số chỗ ngồi
+     - Cột E: Số chỗ ngồi (chỉ nhận 4, 5 hoặc 7)
      - Cột F: Loại xe (Sedan, SUV, MPV...)
      - Cột G: Hộp số (Tự động / Số sàn)
      - Cột H: Nhiên liệu (Xăng / Dầu / Điện)
@@ -31,10 +31,10 @@ Chủ xe có 2 cách thêm xe:
 ## Bước 3: Chờ Admin kiểm duyệt xe
 1. Xe sau khi thêm sẽ ở trạng thái "Chờ duyệt"
 2. Quản trị viên (Admin) sẽ kiểm tra thông tin và hình ảnh xe
-3. Nếu được duyệt: Xe chuyển sang trạng thái "Đã duyệt", xuất hiện trong Bộ sưu tập cho khách đặt thuê
+3. Nếu được duyệt: Xe chuyển sang trạng thái "Sẵn sàng", xuất hiện trong Bộ sưu tập cho khách đặt thuê
 4. Nếu bị từ chối: Chủ xe nhận thông báo lý do từ chối, chỉnh sửa lại thông tin và gửi duyệt lại
 
 ## Bước 4: Quản lý trạng thái và bảo trì xe
 1. **Khóa xe**: Chủ xe có thể tạm khóa xe khi cần bảo dưỡng, sửa chữa (xe bị khóa sẽ ẩn khỏi Bộ sưu tập)
 2. **Mở khóa xe**: Chuyển trạng thái xe về "Sẵn sàng" khi xe hoàn tất bảo dưỡng
-3. **Xe đang được thuê**: Khi khách bắt đầu chuyến đi, xe tự động mang nhãn "Đang được thuê" và tạm ẩn khỏi danh sách tìm kiếm cho đến khi hoàn thành trả xe
+3. **Xe đang được thuê**: Khi khách bắt đầu chuyến đi, xe tự động mang nhãn "Đang được thuê". Khách khác vẫn tìm thấy và đặt được xe cho khoảng thời gian không trùng lịch

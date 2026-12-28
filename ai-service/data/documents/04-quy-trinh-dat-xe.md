@@ -24,12 +24,13 @@
 2. Chọn phương thức: Momo, ZaloPay, VNPAY, Thẻ ngân hàng
 3. Xác nhận thanh toán
 4. Booking chuyển sang trạng thái "Đã cọc"
+5. Phải thanh toán cọc trong vòng 12 giờ kể từ lúc tạo đơn, quá hạn đơn tự hủy
 
 ## Bước 5: Chờ chủ xe duyệt
-1. Chủ xe xem xét trong vòng 24 giờ
+1. Chủ xe có 4 giờ kể từ lúc khách cọc để duyệt; quá hạn đơn tự hủy và khách được hoàn 100% cọc
 2. Nếu duyệt: Booking chuyển "Đã duyệt"
 3. Nếu từ chối: Hoàn 100% cọc cho khách
-4. Nếu thuê có tài xế: Chủ xe gán tài xế tự động
+4. Nếu thuê có tài xế: sau khi chủ xe duyệt, hệ thống gửi yêu cầu cho tài xế, tài xế có 3 giờ để xác nhận nhận chuyến
 
 ## Bước 6: Nhận xe
 1. Đến địa điểm nhận xe đúng giờ
@@ -40,7 +41,7 @@
 ## Bước 7: Trả xe
 1. Trả xe đúng giờ và địa điểm
 2. Ký biên bản trả xe
-3. Thanh toán phí phát sinh (nếu có)
+3. Thanh toán số tiền còn lại (sau khi trừ cọc) và phí phát sinh (nếu có)
 4. Đánh giá chuyến đi
 
 ## Lưu ý

@@ -349,4 +349,4 @@ Các class mới, tách ra để nhiều luồng dùng chung một quy tắc:
 - **Xe chuyển hình thức thuê (V41):** hệ thống không phân biệt được xe nhập từ Excel với xe chủ cố ý chọn chỉ tự lái mà để phí mặc định. Chủ xe nên xem lại; form sửa xe đã có ô chọn.
 - **Sửa hồ sơ tài xế:** chủ xe không sửa được hồ sơ tài xế đang hoạt động khi còn đơn chưa xong, vì sửa là phải duyệt lại.
 - **MoMo thật chưa được thử.** Khi bật, Admin phải tự chuyển tiền hoàn cho khách rồi nhập mã giao dịch.
-- **Chatbot:** phí trả muộn và phí vượt km trong prompt vẫn ghi cứng; tài liệu tra cứu của chatbot vẫn dùng số cũ. Nếu Admin đổi các mức này thì phải sửa tay.
+- **Chatbot:** phí trả muộn và phí vượt km trong prompt và tài liệu tra cứu đã khớp với mức mặc định trong code nhưng vẫn ghi cứng. Nếu Admin đổi các mức này thì phải sửa tay, rồi gọi `POST /ai/rag/reindex` để chatbot nạp lại tài liệu.

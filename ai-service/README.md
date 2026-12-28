@@ -29,8 +29,8 @@ Dịch vụ có khả năng tự động nhận diện vai trò người dùng (
 ### 2. Kho tri thức RAG với 13 Bộ Tài liệu Chuẩn hóa
 Nạp tự động từ thư mục `data/documents/`:
 1. `01-chinh-sach-hoan-coc.md`: Chính sách hoàn tiền cọc theo mốc thời gian hủy (100%, 70%, 50%, 0%).
-2. `02-quy-dinh-vuot-km.md`: Mức giới hạn km/ngày và đơn giá phạt theo từng dòng xe (Sedan, SUV, MPV, xe sang).
-3. `03-quy-dinh-vuot-thoi-gian.md`: 5 bậc xử lý trả xe trễ hạn (dưới 15p miễn phí, 15p-1h tính theo giờ, 1h-4h phạt 50%, 4h-24h phạt 100%, trên 24h phạt 120%).
+2. `02-quy-dinh-vuot-km.md`: Giới hạn 300 km/ngày cho mọi loại xe và đơn giá vượt km theo 3 bậc (5.000đ / 8.000đ / 12.000đ mỗi km).
+3. `03-quy-dinh-vuot-thoi-gian.md`: 5 bậc xử lý trả xe trễ hạn (dưới 15p miễn phí, 15p-1h tính theo giờ, 1h-4h phạt 50%, 4h-24h phạt 100%, mỗi 24h trọn phạt 120% và cộng phần giờ lẻ).
 4. `04-quy-trinh-dat-xe.md`: Quy trình 7 bước đặt thuê xe trực tuyến chuẩn.
 5. `05-cau-hoi-thuong-gap.md`: Giải đáp các thắc mắc phổ biến về giấy tờ, thanh toán.
 6. `06-chinh-sach-bao-mat.md`: Quy định bảo mật thông tin cá nhân và dữ liệu chuyến đi.

@@ -14,7 +14,7 @@
    - Tên ngân hàng thụ hưởng
    - Số tài khoản ngân hàng
    - Tên chủ tài khoản (phải khớp với tên đăng ký chủ xe)
-   - Số tiền muốn rút (phải nhỏ hơn hoặc bằng số dư khả dụng)
+   - Số tiền muốn rút (tối thiểu 100,000đ và không vượt số dư khả dụng; cần có ít nhất 1 đơn đã hoàn thành)
 3. Xem phí rút tiền quy định của sàn:
    - `Số tiền thực nhận = Số tiền yêu cầu rút - Phí rút tiền nền tảng`
 4. Bấm "Gửi yêu cầu rút tiền"

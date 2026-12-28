@@ -37,16 +37,15 @@
 
 ## Thanh toán bằng cách nào?
 - Momo, ZaloPay, VNPAY
-- Thẻ ngân hàng (Visa/Mastercard)
-- Chuyển khoản (đối với đơn lớn)
+- Thẻ ngân hàng
 - Không nhận tiền mặt
 
 ## Có thể hủy đơn sau khi đã cọc?
 - Có, theo chính sách hoàn cọc
-- Hủy trước 24h: hoàn 100%
-- Hủy trong 24h: hoàn 70%
-- Hủy trong 4h: hoàn 50%
-- Sau khi nhận xe: không hoàn
+- Trước giờ nhận xe từ 24h trở lên: hoàn 100%
+- Trước giờ nhận xe từ 4h đến dưới 24h: hoàn 70%
+- Trước giờ nhận xe dưới 4h: hoàn 50%
+- Sau giờ nhận xe: không hoàn
 
 ## Làm sao để liên hệ hỗ trợ?
 - Hotline: 1900-xxxx (24/7)
