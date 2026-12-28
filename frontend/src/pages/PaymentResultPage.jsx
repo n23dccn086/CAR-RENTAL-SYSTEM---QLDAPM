@@ -34,7 +34,9 @@ export default function PaymentResultPage() {
     message = booking.status === 'COMPLETED' ? 'Đơn đã hoàn tất.' : 'Tiền cọc đã được ghi nhận. Chủ xe sẽ xác nhận đơn.'
   } else if (booking?.status === 'CANCELLED') {
     title = 'Đơn đã bị hủy'
-    message = 'Nếu bạn đã bị trừ tiền, quản trị viên sẽ kiểm tra để hoàn lại.'
+    message = status === 'SUCCESS'
+      ? 'Đã nhận tiền nhưng đơn không còn hiệu lực. Yêu cầu hoàn toàn bộ số tiền đang chờ duyệt.'
+      : 'Nếu bạn đã bị trừ tiền, quản trị viên sẽ kiểm tra để hoàn lại.'
   } else if (booking) {
     title = status === 'PENDING' ? 'MoMo đang xử lý' : 'Thanh toán chưa thành công'
     message = status === 'PENDING' ? 'Bạn xem lại đơn sau ít phút.' : 'Đơn vẫn được giữ, bạn có thể thanh toán lại.'

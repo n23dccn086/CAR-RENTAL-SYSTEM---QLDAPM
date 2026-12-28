@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getCarById } from '../services/carService'
 import { createBooking } from '../services/bookingService'
 import { useAuth } from '../hooks/useAuth'
+import { daysBetween } from '../utils/format'
 import FormInput from '../components/FormInput'
 import api from '../services/api'
 
@@ -37,7 +38,11 @@ export default function BookingPage() {
   const [driverFeePerDay, setDriverFeePerDay] = useState(0)
 
   useEffect(() => {
-    getCarById(carId).then(res => setCar(res.data))
+    getCarById(carId).then(res => {
+        setCar(res.data)
+        // Xe chỉ cho thuê kèm tài xế thì chọn sẵn hình thức đó
+        if (res.data?.rentalMode === 'WITH_DRIVER') setForm(f => ({ ...f, rentalMode: 'WITH_DRIVER' }))
+      })
       .catch(err => setLoadError(err.response?.data?.message || 'Không tải được thông tin xe'))
   }, [carId])
 
@@ -126,7 +131,7 @@ export default function BookingPage() {
   const calcTotal = () => {
     if (!form.startDate || !form.endDate || !car) return 0
     const start = new Date(form.startDate)
-    const days = Math.max(1, Math.ceil((new Date(form.endDate) - start) / (1000 * 60 * 60 * 24)))
+    const days = daysBetween(form.startDate, form.endDate)
     // Khớp PricingService.calculateRentalFee: từng ngày T7/CN dùng giá cuối tuần (nếu xe có cấu hình)
     const weekday = car.pricePerDay || 0
     const weekendRaw = car.priceWeekend ?? car.price_weekend
@@ -310,8 +315,8 @@ export default function BookingPage() {
               onChange={handleChange}
               style={{ width: '100%', padding: '14px 16px', background: 'var(--kem-dam)', border: '1px solid rgba(15,14,12,0.2)', fontFamily: 'var(--serif-2)', fontSize: '16px' }}
             >
-              <option value="SELF_DRIVE">Tự lái</option>
-              <option value="WITH_DRIVER">Có tài xế</option>
+              {car?.rentalMode !== 'WITH_DRIVER' && <option value="SELF_DRIVE">Tự lái</option>}
+              {car?.rentalMode !== 'SELF_DRIVE' && <option value="WITH_DRIVER">Có tài xế</option>}
             </select>
           </div>
 
@@ -366,7 +371,7 @@ export default function BookingPage() {
                     Tất cả tài xế của chủ xe đều đã có lịch làm việc từ <strong>{new Date(form.startDate).toLocaleString('vi-VN')}</strong> đến <strong>{new Date(form.endDate).toLocaleString('vi-VN')}</strong>. Quý khách vui lòng chọn khoảng thời gian khác hoặc chuyển sang hình thức <strong>Tự lái</strong>.
                   </div>
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                    <button
+                    {car?.rentalMode !== 'WITH_DRIVER' && <button
                       type="button"
                       onClick={() => {
                         clearDrivers()
@@ -385,7 +390,7 @@ export default function BookingPage() {
                       }}
                     >
                       🔄 Chuyển sang Tự lái
-                    </button>
+                    </button>}
                     <Link
                       to="/cars"
                       style={{
@@ -514,7 +519,6 @@ export default function BookingPage() {
                       }}>
                         <span>⏱ Kinh nghiệm: <strong>{selectedDriver.experienceYears || 0} năm</strong></span>
                         <span>🪪 GPLX: <strong>Hạng {selectedDriver.licenseClass || 'B2'}</strong></span>
-                        <span>📞 Hotline: <strong>{selectedDriver.phone}</strong></span>
                       </div>
                     </div>
                   </div>

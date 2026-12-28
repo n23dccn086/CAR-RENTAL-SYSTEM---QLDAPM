@@ -92,10 +92,11 @@ function App() {
             }
           />
 
+          {/* Các trang của khách thuê mở cho cả OWNER: khách đã lên chủ xe vẫn phải xử lý được đơn mình đang thuê */}
           <Route
             path="/my-bookings"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <MyBookingsPage />
               </ProtectedRoute>
             }
@@ -151,7 +152,7 @@ function App() {
           <Route
             path="/payment/result"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <PaymentResultPage />
               </ProtectedRoute>
             }
@@ -160,7 +161,7 @@ function App() {
           <Route
             path="/payment/:bookingId"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <PaymentPage />
               </ProtectedRoute>
             }
@@ -169,7 +170,7 @@ function App() {
           <Route
             path="/review/:bookingId"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <ReviewPage />
               </ProtectedRoute>
             }
@@ -179,7 +180,7 @@ function App() {
           <Route
             path="/my-reviews/:reviewId"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <ReviewPage />
               </ProtectedRoute>
             }
@@ -196,7 +197,7 @@ function App() {
           <Route
             path="/payment-final/:bookingId"
             element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
+              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
                 <PaymentFinalPage />
               </ProtectedRoute>
             }

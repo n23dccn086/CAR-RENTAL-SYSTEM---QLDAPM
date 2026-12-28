@@ -48,6 +48,15 @@ export async function getHandoversByBooking(bookingId) {
   return response.data
 }
 
+/** Bỏ các biên bản đã hủy: một đơn có thể có biên bản đã hủy và biên bản lập lại cùng loại */
+export const activeHandovers = (list) => (list || []).filter((h) => h.status !== 'CANCELLED')
+
+/** Admin hủy biên bản chưa ký đủ hai bên */
+export async function voidHandover(id, reason) {
+  const response = await api.put(`/handovers/${id}/void`, null, { params: { reason } })
+  return response.data
+}
+
 /** Ký biên bản — role: 'OWNER' hoặc 'CUSTOMER' */
 export async function signHandover(id, role, signatureUrl, revision) {
   const response = await api.post(`/handovers/${id}/sign?role=${role}`, {

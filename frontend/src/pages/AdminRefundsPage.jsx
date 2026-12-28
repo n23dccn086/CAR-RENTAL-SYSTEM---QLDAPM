@@ -4,7 +4,7 @@ import api from '../services/api'
 import { useDialog } from '../context/dialogCore'
 
 export default function AdminRefundsPage() {
-  const { confirm, prompt, alert: dialogAlert } = useDialog()
+  const { prompt, alert: dialogAlert } = useDialog()
   const [refunds, setRefunds] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
@@ -85,16 +85,20 @@ export default function AdminRefundsPage() {
   }
 
   const handleApprove = async (id) => {
-    const ok = await confirm({
+    const reference = await prompt({
       title: `Duyệt hoàn tiền #${id}`,
       subtitle: "Phê duyệt tài chính",
-      message: `Xác nhận duyệt hoàn tiền cho yêu cầu refund #${id}? Số tiền cọc sẽ được chuyển hoàn lại cho khách hàng.`,
+      message: `Hệ thống không tự chuyển tiền. Hãy chuyển tiền cho khách trước, rồi nhập mã giao dịch để đối soát yêu cầu #${id}.`,
+      inputLabel: "Mã giao dịch hoàn tiền",
+      placeholder: "Bắt buộc khi đã kết nối cổng thanh toán thật",
+      defaultValue: "",
+      required: false,
       confirmText: "Xác nhận duyệt",
       variant: "success",
     })
-    if (!ok) return
+    if (reference === null) return
     try {
-      await api.put(`/admin/refunds/${id}/approve`)
+      await api.put(`/admin/refunds/${id}/approve`, null, { params: { transactionId: reference.trim() || undefined } })
       showMessage(`Đã duyệt hoàn tiền #${id}`)
       if (selectedRefund?.id === id) {
         setSelectedRefund(prev => ({ ...prev, status: 'SUCCESS' }))
@@ -571,7 +575,7 @@ export default function AdminRefundsPage() {
                     <div>Tổng giá trị đơn: <strong>{formatPrice(detailBooking.totalPrice)}đ</strong></div>
                     <div>Tiền cọc đã thanh toán: <strong>{formatPrice(detailBooking.depositAmount)}đ</strong></div>
                     <div>Tỷ lệ cọc ban đầu: <strong>{detailBooking.depositPercent || 30}%</strong></div>
-                    <div>Tỷ lệ hoàn tính toán: <strong>{detailBooking.refundPercent ?? 100}%</strong></div>
+                    <div>Tỷ lệ hoàn trên tiền cọc: <strong>{detailBooking.depositAmount ? Math.round((selectedRefund.amount / detailBooking.depositAmount) * 100) : 0}%</strong></div>
                   </div>
 
                   <div style={{

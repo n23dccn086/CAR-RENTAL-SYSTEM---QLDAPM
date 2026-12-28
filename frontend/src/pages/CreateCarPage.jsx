@@ -251,6 +251,15 @@ export default function CreateCarPage() {
           <FormInput label="Địa chỉ" name="address" value={form.address} onChange={handleChange} placeholder="123 Nguyễn Huệ, Q1, TP.HCM" />
 
           <div>
+            <label style={labelStyle}>Hình thức cho thuê *</label>
+            <select name="rentalMode" value={form.rentalMode} onChange={handleChange} style={inputStyle}>
+              <option value="BOTH">Tự lái và có tài xế</option>
+              <option value="SELF_DRIVE">Chỉ tự lái</option>
+              <option value="WITH_DRIVER">Chỉ có tài xế</option>
+            </select>
+          </div>
+
+          <div>
             <label style={labelStyle}>Hộp số *</label>
             <select name="transmission" value={form.transmission} onChange={handleChange} style={inputStyle}>
               <option value="AUTOMATIC">Tự động</option>

@@ -4,6 +4,7 @@ import { getBookingById, createPayment } from "../services/bookingService";
 import api from "../services/api";
 import { clickable } from "../utils/clickable";
 import PaymentSuccessModal from "../components/PaymentSuccessModal";
+import { usePaymentMethods } from '../services/paymentMethods'
 
 export default function PaymentPage() {
   const { bookingId } = useParams();
@@ -20,14 +21,10 @@ export default function PaymentPage() {
       .catch((err) => setLoadError(err.response?.data?.message || "Không tải được đơn thuê"));
   }, [bookingId]);
 
+  const methods = usePaymentMethods();
+
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0);
 
-  const methods = [
-    { id: "MOMO", name: "Momo", desc: "Ví điện tử" },
-    { id: "ZALOPAY", name: "ZaloPay", desc: "Ví điện tử" },
-    { id: "VNPAY", name: "VNPAY", desc: "Cổng ngân hàng" },
-    { id: "BANKING", name: "Thẻ ngân hàng", desc: "Visa / Mastercard" },
-  ];
 
   const handlePayment = async () => {
     setLoading(true);

@@ -68,10 +68,11 @@ export default function DisputesPage() {
 
   const fetchBookings = async () => {
     try {
-      const endpoint =
-        user?.role === "OWNER" ? "/bookings/owner" : "/bookings/my";
-      const res = await api.get(endpoint);
-      const list = res.data.data || [];
+      // Chủ xe cũng có thể đi thuê xe của người khác
+      const endpoints =
+        user?.role === "OWNER" ? ["/bookings/owner", "/bookings/my"] : ["/bookings/my"];
+      const results = await Promise.all(endpoints.map((url) => api.get(url)));
+      const list = results.flatMap((res) => res.data.data || []);
       const eligible = list.filter((b) => b.status === "COMPLETED");
       setBookings(eligible);
     } catch (err) {

@@ -181,7 +181,7 @@ export default function AdminDashboard() {
                         : "var(--do)",
                   }}
                 >
-                  {formatPrice(b.depositAmount)}đ
+                  {formatPrice(b.refundedAmount ?? b.depositAmount)}đ
                 </td>
                 <td style={{ padding: "12px 14px", textAlign: "right", fontFamily: "var(--mono)" }}>
                   {formatPrice(b.totalPrice)}đ
@@ -602,7 +602,7 @@ export default function AdminDashboard() {
                 transition: "all 0.2s",
               }}
             >
-              ↩ Đã hoàn trả ({deposits?.refundedBookings?.length || stats?.refundedDepositCount || 0})
+              ↩ Đơn hủy ({deposits?.refundedBookings?.length || stats?.refundedDepositCount || 0})
             </button>
           </div>
         </div>

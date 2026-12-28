@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getMyBookings } from "../services/bookingService";
+import { activeHandovers } from "../services/handoverService";
 import api from "../services/api";
 import { useDialog } from "../context/dialogCore";
 import { canCancelBooking, isNoDriverBooking } from "../utils/constants";
@@ -33,7 +34,7 @@ export default function MyBookingsPage() {
           relevant.map(async (b) => {
             try {
               const hRes = await api.get(`/handovers/booking/${b.id}`);
-              const hList = hRes.data.data || [];
+              const hList = activeHandovers(hRes.data.data);
               handoverMap[b.id] = {};
               hList.forEach((h) => {
                 handoverMap[b.id][h.handoverType] = h;
@@ -71,64 +72,19 @@ export default function MyBookingsPage() {
   };
 
   const handleCancel = async (booking) => {
-    const now = new Date();
-    const startDate = new Date(booking.startDate);
-    const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
-
-    const deposit = booking.depositAmount || 0;
-    // Luôn được gán trong một trong các nhánh bên dưới
-    let refundPercent;
-    let refundAmount;
-    let ruleReason;
-    let timeInfo;
-
-    const formatDuration = (hours) => {
-      if (hours < 0) return "đã qua";
-      const h = Math.floor(hours);
-      const m = Math.floor((hours - h) * 60);
-      if (h >= 24) {
-        const d = Math.floor(h / 24);
-        const remH = h % 24;
-        return `${d} ngày ${remH} giờ`;
-      }
-      if (h > 0) return `${h} giờ ${m} phút`;
-      return `${m} phút`;
-    };
-
-    const isNoDriver = isNoDriverBooking(booking);
-    if (booking.status === "PENDING") {
-      refundPercent = 0;
-      refundAmount = 0;
-      ruleReason = "Đơn chưa thanh toán cọc";
-      timeInfo = `Còn ${formatDuration(hoursUntilStart)} đến giờ nhận xe`;
-    } else if (isNoDriver) {
-      refundPercent = 100;
-      refundAmount = deposit;
-      ruleReason = "Vì tất cả tài xế của chủ xe đều bận hoặc không nhận chuyến";
-      timeInfo = "Áp dụng hoàn 100% tiền cọc";
-    } else if (hoursUntilStart >= 24) {
-      refundPercent = 100;
-      refundAmount = deposit;
-      ruleReason = "Vì bạn hủy TRƯỚC 24 giờ so với giờ nhận xe";
-      timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "Trước 24h"`;
-    } else if (hoursUntilStart >= 4) {
-      refundPercent = 70;
-      refundAmount = Math.floor(deposit * 0.7);
-      ruleReason = "Vì bạn hủy trong khoảng 4-24 giờ trước giờ nhận xe";
-      timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "4h - 24h"`;
-    } else if (hoursUntilStart > 0) {
-      refundPercent = 50;
-      refundAmount = Math.floor(deposit * 0.5);
-      ruleReason = "Vì bạn hủy DƯỚI 4 giờ trước giờ nhận xe";
-      timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "Dưới 4h"`;
-    } else {
-      refundPercent = 0;
-      refundAmount = 0;
-      ruleReason = "Vì đã qua giờ nhận xe";
-      timeInfo = `Đã qua giờ nhận ${formatDuration(Math.abs(hoursUntilStart))}`;
+    // Mức hoàn do server tính theo cấu hình của Admin, trang này chỉ hiển thị
+    let quote;
+    try {
+      quote = (await api.get(`/bookings/${booking.id}/refund-quote`)).data.data;
+    } catch (err) {
+      dialogAlert({
+        title: "Không tính được tiền hoàn cọc",
+        message: err.response?.data?.message || err.message,
+        variant: "danger"
+      });
+      return;
     }
 
-    const lostAmount = deposit - refundAmount;
     const fmt = (n) => new Intl.NumberFormat("vi-VN").format(n);
 
     const fmtDate = (d) =>
@@ -140,16 +96,16 @@ export default function MyBookingsPage() {
         minute: "2-digit",
       });
 
-    const isPending = booking.status === "PENDING";
+    const isPending = !quote.depositPaid;
     const promptMessage = isPending
-      ? `📅 Ngày nhận xe: ${fmtDate(booking.startDate)} · ${timeInfo}\n\n` +
+      ? `📅 Ngày nhận xe: ${fmtDate(booking.startDate)}\n\n` +
         `• Quy chế: Đơn chưa thanh toán tiền cọc\n` +
         `• Đơn hàng sẽ kết thúc ngay và không phát sinh bất kỳ khoản phí nào.`
-      : `📅 Ngày nhận xe: ${fmtDate(booking.startDate)} · ${timeInfo}\n\n` +
-        `• Quy chế áp dụng: ${ruleReason}\n` +
-        `• Tiền cọc đã thanh toán: ${fmt(deposit)}đ\n` +
-        `• Dự kiến hoàn: ${refundPercent}% (${fmt(refundAmount)}đ)\n` +
-        `• Phí giữ xe/mất cọc: ${100 - refundPercent}% (${fmt(lostAmount)}đ)`;
+      : `📅 Ngày nhận xe: ${fmtDate(booking.startDate)}\n\n` +
+        `• Quy chế áp dụng: ${quote.policy}\n` +
+        `• Tiền cọc đã thanh toán: ${fmt(quote.deposit)}đ\n` +
+        `• Dự kiến hoàn: ${quote.percent}% (${fmt(quote.amount)}đ)\n` +
+        `• Phí giữ xe/mất cọc: ${100 - quote.percent}% (${fmt(quote.deposit - quote.amount)}đ)`;
 
     const reason = await prompt({
       title: `Hủy chuyến đi #${booking.id}`,
@@ -165,13 +121,16 @@ export default function MyBookingsPage() {
     if (reason === null) return;
 
     try {
-      await api.put(
+      const res = await api.put(
         `/bookings/${booking.id}/cancel?reason=${encodeURIComponent(reason || "Khách hủy")}`,
       );
+      const refunded = res.data.data?.refund_amount || 0;
       setMessage(
         isPending
           ? `Đã hủy đơn #${booking.id}.`
-          : `Đã hủy đơn #${booking.id}. Yêu cầu hoàn cọc ${fmt(refundAmount)}đ (${isNoDriver ? "100%" : refundPercent + "%"}) đã gửi tới Admin.`,
+          : refunded > 0
+            ? `Đã hủy đơn #${booking.id}. Yêu cầu hoàn cọc ${fmt(refunded)}đ đã gửi tới Admin.`
+            : `Đã hủy đơn #${booking.id}. Theo chính sách, đơn này không được hoàn cọc.`,
       );
       fetchBookings();
       setTimeout(() => setMessage(""), 5000);
@@ -229,7 +188,7 @@ export default function MyBookingsPage() {
 
     try {
       const res = await api.get(`/handovers/booking/${booking.id}`);
-      const handovers = res.data.data || [];
+      const handovers = activeHandovers(res.data.data);
 
       if (handovers.length === 0) {
         dialogAlert({

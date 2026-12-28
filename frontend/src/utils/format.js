@@ -23,7 +23,9 @@ export const formatDateTime = (dateStr) => {
   })
 }
 
+// Số ngày thuê, khớp PricingService.calculateRentalDays: bỏ phần lẻ dưới 1 giờ rồi mới làm tròn lên theo ngày, tối thiểu 1
 export const daysBetween = (start, end) => {
   if (!start || !end) return 0
-  return Math.max(1, Math.ceil((new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24)))
+  const hours = Math.floor((new Date(end) - new Date(start)) / (1000 * 60 * 60))
+  return Math.max(1, Math.ceil(hours / 24))
 }

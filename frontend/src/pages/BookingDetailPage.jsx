@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { getBookingById } from "../services/bookingService";
+import { activeHandovers } from "../services/handoverService";
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useDialog } from "../context/dialogCore";
@@ -36,12 +37,24 @@ export default function BookingDetailPage() {
   const handleCancelBooking = async () => {
     if (!booking) return;
     const isNoDriver = isNoDriverBooking(booking);
-    const deposit = booking.depositAmount || 0;
-    const fullRefund = isNoDriver && booking.status !== "PENDING" && deposit > 0;
+    // Mức hoàn do server tính theo cấu hình của Admin, trang này chỉ hiển thị
+    let quote;
+    try {
+      quote = (await api.get(`/bookings/${booking.id}/refund-quote`)).data.data;
+    } catch (err) {
+      dialogAlert({
+        title: "Không tính được tiền hoàn cọc",
+        message: err.response?.data?.message || err.message,
+        variant: "danger",
+      });
+      return;
+    }
+    const deposit = quote.deposit;
+    const fullRefund = isNoDriver && quote.depositPaid && deposit > 0;
 
     let title = `Hủy đơn #${booking.id}`;
     let subtitle = "Xác nhận hủy chuyến";
-    let message = `Bạn có chắc chắn muốn hủy đơn hàng #${booking.id}?\n\nTiền cọc sẽ được hoàn theo chính sách hủy chuyến của sàn (tùy thời điểm hủy so với giờ nhận xe).`;
+    let message = `Bạn có chắc chắn muốn hủy đơn hàng #${booking.id}?\n\n• Quy chế áp dụng: ${quote.policy}\n• Dự kiến hoàn: ${quote.percent}% (${formatPrice(quote.amount)}đ)\n• Phần cọc không được hoàn: ${formatPrice(deposit - quote.amount)}đ`;
     let details = null;
     if (fullRefund) {
       subtitle = "Không có tài xế nhận chuyến · Hoàn 100% cọc";
@@ -53,7 +66,7 @@ export default function BookingDetailPage() {
         "📌 Lưu ý: Yêu cầu hoàn cọc sẽ được gửi tới Ban Quản Trị để duyệt. " +
         "Bạn có thể theo dõi trạng thái hoàn tiền ngay trên trang chi tiết đơn này. " +
         "Sau khi hủy, đơn không thể khôi phục — nếu vẫn muốn thuê, vui lòng đặt lại xe khác trong Bộ sưu tập.";
-    } else if (booking.status === "PENDING") {
+    } else if (!quote.depositPaid) {
       message = `Đơn #${booking.id} chưa thanh toán cọc. Đơn sẽ được hủy trực tiếp và không phát sinh phí.`;
     }
 
@@ -71,7 +84,8 @@ export default function BookingDetailPage() {
     try {
       setLoading(true);
       const reason = isNoDriver ? "Không có tài xế nhận chuyến" : "Khách hủy đơn";
-      await api.put(`/bookings/${booking.id}/cancel?reason=${encodeURIComponent(reason)}`);
+      const cancelled = await api.put(`/bookings/${booking.id}/cancel?reason=${encodeURIComponent(reason)}`);
+      const refunded = cancelled.data.data?.refund_amount || 0;
       const res = await api.get(`/bookings/${booking.id}`);
       setBooking(res.data.data || res.data);
       dialogAlert({
@@ -79,7 +93,9 @@ export default function BookingDetailPage() {
         subtitle: `Đơn #${booking.id}`,
         message: fullRefund
           ? `Đơn #${booking.id} đã được hủy.\n\nYêu cầu hoàn 100% cọc (${formatPrice(deposit)}đ) đã được gửi tới Admin. Bạn sẽ nhận được thông báo khi tiền cọc được hoàn.`
-          : `Đơn #${booking.id} đã được hủy.`,
+          : refunded > 0
+            ? `Đơn #${booking.id} đã được hủy. Yêu cầu hoàn cọc ${formatPrice(refunded)}đ đã gửi tới Admin.`
+            : `Đơn #${booking.id} đã được hủy.${quote.depositPaid ? " Theo chính sách, đơn này không được hoàn cọc." : ""}`,
         variant: "success",
       });
     } catch (err) {
@@ -122,6 +138,65 @@ export default function BookingDetailPage() {
         variant: "danger",
       });
     }
+  };
+
+  const handleMarkCashReceived = async () => {
+    const ok = await confirm({
+      title: `Ghi nhận đã thu tiền mặt · Đơn #${booking.id}`,
+      subtitle: "Đối soát thủ công",
+      message:
+        `Xác nhận khách đã trả ${formatPrice(booking.remainingAmount)}đ còn lại bằng tiền mặt?\n\n` +
+        `Đơn sẽ chuyển sang Hoàn tất và không thể hoàn tác.`,
+      confirmText: "Đã thu tiền",
+      cancelText: "Quay lại",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    setLoading(true);
+    try {
+      await api.put(`/bookings/${booking.id}/paid`);
+      dialogAlert({
+        title: "Đã ghi nhận thanh toán",
+        message: `Đơn #${booking.id} đã hoàn tất.`,
+        variant: "success",
+      });
+    } catch (err) {
+      dialogAlert({
+        title: "Ghi nhận thất bại",
+        message: err.response?.data?.message || err.message,
+        variant: "danger",
+      });
+    } finally {
+      // Tải lại cả khi lỗi: khách có thể vừa tự thanh toán xong
+      loadBookingDetails();
+    }
+  };
+
+  const handleForceReturn = async () => {
+    const note = await prompt({
+      title: `Xác nhận đã trả xe · Đơn #${booking.id}`,
+      subtitle: "Đóng chuyến không cần biên bản",
+      message:
+        "Chỉ dùng khi một bên không chịu ký biên bản trả xe. Đơn chuyển sang Đã trả xe, không cộng phí trễ hay phí phát sinh.\n\n" +
+        "Nếu còn biên bản trả xe chưa ký, hãy hủy biên bản đó trước.",
+      inputLabel: "Lý do *",
+      required: true,
+      confirmText: "Đã trả xe",
+      variant: "danger",
+    });
+    if (!note) return;
+
+    try {
+      await api.put(`/bookings/${booking.id}/status`, { status: "RETURNED", note });
+    } catch (err) {
+      dialogAlert({
+        title: "Chưa đóng được chuyến",
+        message: err.response?.data?.message || err.message,
+        variant: "danger",
+      });
+    }
+    loadBookingDetails();
   };
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0);
@@ -183,8 +258,9 @@ export default function BookingDetailPage() {
     );
   }
 
-  const pickupHandover = handovers.find((h) => h.handoverType === "PICKUP");
-  const returnHandover = handovers.find((h) => h.handoverType === "RETURN");
+  const validHandovers = activeHandovers(handovers);
+  const pickupHandover = validHandovers.find((h) => h.handoverType === "PICKUP");
+  const returnHandover = validHandovers.find((h) => h.handoverType === "RETURN");
 
   const isCancelled = booking.status === "CANCELLED";
   const isNoDriver = isNoDriverBooking(booking);
@@ -203,9 +279,11 @@ export default function BookingDetailPage() {
     returnHandover.status === "PENDING" &&
     !returnHandover.customerSignature;
 
-  const isOwner = user?.role === 'OWNER' || (booking && user?.id === booking.ownerId);
+  // Xét theo đơn chứ không theo vai trò tài khoản: khách đã lên chủ xe vẫn là khách của đơn mình thuê
+  const isMe = (userId) => userId != null && String(user?.id) === String(userId);
   const isAdmin = user?.role === 'ADMIN';
-  const isCustomer = (user?.role === 'CUSTOMER' || (booking && user?.id === booking.customerId)) && !isOwner && !isAdmin;
+  const isOwner = isMe(booking.ownerId);
+  const isCustomer = isMe(booking.customerId) && !isOwner && !isAdmin;
 
   const canCancelStatus = canCancelBooking(booking);
   // Cùng điều kiện backend dùng để hoàn 100% cọc → banner không hứa hoàn 100% sai
@@ -218,6 +296,9 @@ export default function BookingDetailPage() {
     booking.status === "RETURNED" &&
     (booking.remainingAmount > 0 || booking.totalExtraFees > 0);
 
+  const canMarkCashReceived =
+    isAdmin && booking.status === "RETURNED" && booking.remainingAmount > 0;
+
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto", padding: "60px 48px" }}>
       <button
@@ -226,7 +307,7 @@ export default function BookingDetailPage() {
           if (window.history.length > 1) {
             navigate(-1);
           } else {
-            navigate(user?.role === 'OWNER' ? '/owner/bookings' : user?.role === 'ADMIN' ? '/admin/dashboard' : '/my-bookings');
+            navigate(isAdmin ? '/admin/dashboard' : isOwner ? '/owner/bookings' : '/my-bookings');
           }
         }}
         style={{
@@ -245,7 +326,7 @@ export default function BookingDetailPage() {
           marginBottom: "24px",
         }}
       >
-        ← {user?.role === 'OWNER' ? 'Về đơn của tôi' : user?.role === 'ADMIN' ? 'Quay lại' : 'Về chuyến đi'}
+        ← {isAdmin ? 'Quay lại' : isOwner ? 'Về đơn của tôi' : 'Về chuyến đi'}
       </button>
 
       <div className="chapter-num" style={{ marginBottom: "24px" }}>
@@ -896,7 +977,7 @@ export default function BookingDetailPage() {
       </div>
 
       {/* Biên bản */}
-      {(pickupHandover || returnHandover) && (
+      {(isCancelled ? handovers.length > 0 : pickupHandover || returnHandover) && (
         <div
           style={{
             background: "var(--kem-dam)",
@@ -1090,6 +1171,46 @@ export default function BookingDetailPage() {
           >
             💰 Thanh toán nốt
           </Link>
+        )}
+
+        {canMarkCashReceived && (
+          <button
+            type="button"
+            onClick={handleMarkCashReceived}
+            style={{
+              padding: "16px 32px",
+              background: "var(--xanh-reu)",
+              border: "1px solid var(--xanh-reu)",
+              color: "var(--kem)",
+              fontFamily: "var(--mono)",
+              fontSize: "12px",
+              letterSpacing: "2px",
+              textTransform: "uppercase",
+              cursor: "pointer",
+            }}
+          >
+            💵 Ghi nhận đã thu tiền mặt ({formatPrice(booking.remainingAmount)}đ)
+          </button>
+        )}
+
+        {isAdmin && booking.status === "RENTED" && (
+          <button
+            type="button"
+            onClick={handleForceReturn}
+            style={{
+              padding: "16px 32px",
+              background: "transparent",
+              border: "1px solid var(--do)",
+              color: "var(--do)",
+              fontFamily: "var(--mono)",
+              fontSize: "12px",
+              letterSpacing: "2px",
+              textTransform: "uppercase",
+              cursor: "pointer",
+            }}
+          >
+            Xác nhận đã trả xe
+          </button>
         )}
 
         {booking.status === "COMPLETED" && !booking.reviewed && isCustomer && (

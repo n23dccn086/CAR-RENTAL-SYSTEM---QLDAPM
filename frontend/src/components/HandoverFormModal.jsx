@@ -3,7 +3,9 @@ import {
   createHandover,
   updateHandover,
   uploadImage,
+  activeHandovers,
 } from '../services/handoverService'
+import { daysBetween } from '../utils/format'
 import api from '../services/api'
 
 /**
@@ -73,8 +75,8 @@ function HandoverFormModalContent({
     if (booking?.id) {
       api.get(`/handovers/booking/${booking.id}`)
         .then(res => {
-          const list = res.data.data || []
-          const pickup = list.find(h => h.handoverType === 'PICKUP')
+          const list = activeHandovers(res.data.data)
+          const pickup = list.find(h => h.handoverType === 'PICKUP' && h.status === 'SIGNED')
           if (pickup) setPickupKm(pickup.kmReading)
         })
         .catch(() => {})
@@ -98,10 +100,7 @@ function HandoverFormModalContent({
 
   if (pickupKm != null && !isNaN(returnKm) && returnKm > pickupKm && booking) {
     const kmDriven = returnKm - pickupKm
-    const start = new Date(booking.startDate)
-    const end = new Date(booking.endDate)
-    const hours = Math.max(0, (end - start) / (1000 * 60 * 60))
-    const rentalDays = Math.max(1, Math.ceil(hours / 24))
+    const rentalDays = daysBetween(booking.startDate, booking.endDate)
 
     const kmPerDay = parseInt(config?.default_km_per_day) || 300
     kmAllowed = kmPerDay * rentalDays
@@ -139,8 +138,7 @@ function HandoverFormModalContent({
     if (diffMs > 0) {
       lateMinutes = Math.floor(diffMs / (1000 * 60))
       if (lateMinutes >= 15) {
-        const start = new Date(booking.startDate).getTime()
-        const totalDurationDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)))
+        const totalDurationDays = daysBetween(booking.startDate, booking.endDate)
         const pricePerDay = Number(booking.pricePerDay || (booking.totalPrice ? Math.round(booking.totalPrice / totalDurationDays) : 1000000))
         const feePerHour = parseInt(config?.late_fee_per_hour) || 100000
 
@@ -772,8 +770,8 @@ function KmOveragePreview({ booking, returnKm, config: parentConfig, pickupKm: p
     if (parentPickupKm !== undefined && parentPickupKm !== null) return
     api.get(`/handovers/booking/${booking.id}`)
       .then(res => {
-        const list = res.data.data || []
-        const pickup = list.find(h => h.handoverType === 'PICKUP')
+        const list = activeHandovers(res.data.data)
+        const pickup = list.find(h => h.handoverType === 'PICKUP' && h.status === 'SIGNED')
         if (pickup) setFetchedPickupKm(pickup.kmReading)
       })
       .catch(() => {})
@@ -800,10 +798,7 @@ function KmOveragePreview({ booking, returnKm, config: parentConfig, pickupKm: p
   }
 
   // Tính số ngày thuê
-  const start = new Date(booking.startDate)
-  const end = new Date(booking.endDate)
-  const hours = (end - start) / (1000 * 60 * 60)
-  const days = Math.max(1, Math.ceil(hours / 24))
+  const days = daysBetween(booking.startDate, booking.endDate)
 
   const kmPerDay = parseInt(config.default_km_per_day) || 300
   const kmAllowed = kmPerDay * days

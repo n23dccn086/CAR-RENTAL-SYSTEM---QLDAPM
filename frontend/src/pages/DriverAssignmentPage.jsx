@@ -75,6 +75,14 @@ export default function DriverAssignmentPage() {
     })
   }
 
+  // Giờ nhận/trả xe lưu sẵn theo giờ Việt Nam (khác deadlineAt, respondedAt là UTC) nên không thêm 'Z'
+  const formatTripTime = (dt) => dt
+    ? new Date(dt).toLocaleString('vi-VN', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      })
+    : '-'
+
   const getStatusColor = (status) => {
     const colors = {
       PENDING: 'var(--dong)',
@@ -204,8 +212,8 @@ export default function DriverAssignmentPage() {
         <div style={{ height: '1px', background: 'rgba(15,14,12,0.15)', margin: '24px 0' }}></div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
-          <InfoRow label="Nhận xe" value={formatDateTime(assignment?.startDate)} />
-          <InfoRow label="Trả xe" value={formatDateTime(assignment?.endDate)} />
+          <InfoRow label="Nhận xe" value={formatTripTime(assignment?.startDate)} />
+          <InfoRow label="Trả xe" value={formatTripTime(assignment?.endDate)} />
         </div>
 
         <InfoRow label="Địa điểm nhận" value={assignment?.pickupAddress} />
@@ -294,7 +302,7 @@ export default function DriverAssignmentPage() {
         </div>
       )}
 
-      <DriverPortal assignmentId={id} token={token} formatDateTime={formatDateTime} refreshKey={assignment?.status} />
+      <DriverPortal assignmentId={id} token={token} formatDateTime={formatTripTime} refreshKey={assignment?.status} />
 
       {/* ===== REJECT MODAL ===== */}
       {rejectModal && (

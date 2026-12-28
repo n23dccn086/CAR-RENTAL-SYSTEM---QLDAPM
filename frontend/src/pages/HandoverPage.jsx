@@ -6,9 +6,11 @@ import {
   getHandoverById,
   signHandover,
   uploadSignature,
+  voidHandover,
 } from '../services/handoverService'
 import { getBookingById } from '../services/bookingService'
 import { useAuth } from '../hooks/useAuth'
+import { useDialog } from '../context/dialogCore'
 import api from '../services/api'
 
 const HANDOVER_REVISION_MISMATCH = 5007
@@ -17,6 +19,7 @@ export default function HandoverPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { prompt, alert: dialogAlert } = useDialog()
 
   const [handover, setHandover] = useState(null)
   const [booking, setBooking] = useState(null)
@@ -26,6 +29,7 @@ export default function HandoverPage() {
 
   const [signatureData, setSignatureData] = useState(null)
   const [signing, setSigning] = useState(false)
+  const [voiding, setVoiding] = useState(false)
   const [signError, setSignError] = useState('')
   const [msg, setMsg] = useState('')
   const [editing, setEditing] = useState(false)
@@ -33,7 +37,8 @@ export default function HandoverPage() {
 
   // ===== ĐIỀU HƯỚNG NÚT "VỀ" THEO ROLE =====
   const getBackInfo = () => {
-    if (user?.role === 'OWNER') {
+    // Chủ xe đang xem biên bản của xe mình đi thuê thì quay về chuyến đi
+    if (user?.role === 'OWNER' && !handover?.isCustomer) {
       return { path: '/owner/bookings', label: 'Về đơn hàng' }
     }
     if (user?.role === 'ADMIN') {
@@ -88,7 +93,7 @@ export default function HandoverPage() {
     }
 
     if (isCancelled) {
-      setSignError('Đơn hàng này đã bị hủy. Biên bản bàn giao đã bị vô hiệu hóa hoàn toàn.')
+      setSignError('Biên bản này đã bị hủy và không còn hiệu lực để ký.')
       return
     }
 
@@ -114,8 +119,7 @@ export default function HandoverPage() {
       setSignatureData(null)
 
       setTimeout(() => {
-        const isOwnerRole = user?.role === 'OWNER' || role === 'OWNER'
-        const targetPath = isOwnerRole
+        const targetPath = role === 'OWNER'
           ? '/owner/bookings'
           : (user?.role === 'ADMIN' ? '/admin/dashboard' : '/my-bookings')
         navigate(targetPath)
@@ -129,6 +133,39 @@ export default function HandoverPage() {
       }
       setSignError(message)
       setSigning(false)
+    }
+  }
+
+  // ===== ADMIN HỦY BIÊN BẢN =====
+  const handleVoid = async () => {
+    const reason = await prompt({
+      title: `Hủy biên bản · Đơn #${handover.bookingId}`,
+      subtitle: 'Biên bản chưa ký đủ hai bên',
+      message:
+        'Biên bản sẽ mất hiệu lực và không ký được nữa. ' +
+        'Sau đó chủ xe có thể lập biên bản mới, hoặc quản trị viên tự cập nhật trạng thái đơn.',
+      inputLabel: 'Lý do hủy biên bản',
+      placeholder: 'VD: Khách không ký, số km ghi sai...',
+      required: true,
+      confirmText: 'Hủy biên bản',
+      variant: 'danger',
+    })
+    if (!reason?.trim()) return
+
+    setVoiding(true)
+    try {
+      await voidHandover(id, reason.trim())
+      setMsg('Đã hủy biên bản.')
+    } catch (err) {
+      dialogAlert({
+        title: 'Hủy biên bản thất bại',
+        message: err.response?.data?.message || err.message,
+        variant: 'danger',
+      })
+    } finally {
+      // Tải lại cả khi lỗi: hai bên có thể vừa ký xong
+      setVoiding(false)
+      setReloadCount(count => count + 1)
     }
   }
 
@@ -186,16 +223,20 @@ export default function HandoverPage() {
   const title = isPickup ? 'Biên bản giao xe' : 'Biên bản nhận xe'
   const hasOwnerSigned = !!handover.ownerSignature
   const hasCustomerSigned = !!handover.customerSignature
-  const isCancelled =
-    handover.status === 'CANCELLED' ||
+  const isBookingCancelled =
     handover.bookingStatus === 'CANCELLED' ||
     booking?.status === 'CANCELLED'
+  const isCancelled = isBookingCancelled || handover.status === 'CANCELLED'
   const isCompleted = !isCancelled && hasOwnerSigned && hasCustomerSigned
 
   const isOwner = handover.isOwner ?? (handover.ownerId != null && user?.id === handover.ownerId)
   const isCustomer = handover.isCustomer ?? (handover.customerId != null && user?.id === handover.customerId)
   const canUserSign = !isCancelled && ((isOwner && !hasOwnerSigned) || (isCustomer && !hasCustomerSigned))
   const canEdit = handover.canEdit && booking && !signing && !isCancelled
+  // Khớp HandoverServiceImpl.voidHandover: đơn phải còn ở đúng bước của biên bản
+  const canVoid =
+    user?.role === 'ADMIN' && !isCancelled && handover.status !== 'SIGNED' &&
+    handover.bookingStatus === (isPickup ? 'APPROVED' : 'RENTED')
 
   // ===== TÍNH TOÁN BẢNG QUYẾT TOÁN THANH TOÁN (RETURN) =====
   const lateFee = Number(handover.lateFee || handover.late_fee || 0)
@@ -269,7 +310,7 @@ export default function HandoverPage() {
           fontSize: '11px',
           letterSpacing: '2px',
           color: 'var(--muc-mo)',
-          marginBottom: canEdit ? '16px' : '40px',
+          marginBottom: canEdit || canVoid ? '16px' : '40px',
         }}
       >
         Đơn #{handover.bookingId} · {isCancelled ? 'ĐÃ HỦY (VÔ HIỆU HÓA)' : handover.status}
@@ -286,6 +327,21 @@ export default function HandoverPage() {
           Sửa biên bản
         </button>
       )}
+      {canVoid && (
+        <button
+          type="button"
+          onClick={handleVoid}
+          disabled={voiding}
+          style={{
+            background: 'transparent', border: '1px solid var(--do)', padding: '10px 16px',
+            fontFamily: 'var(--mono)', color: 'var(--do)', marginBottom: '24px',
+            marginLeft: canEdit ? '12px' : 0,
+            cursor: voiding ? 'not-allowed' : 'pointer', opacity: voiding ? 0.5 : 1,
+          }}
+        >
+          {voiding ? 'Đang hủy...' : 'Hủy biên bản'}
+        </button>
+      )}
 
       {isCancelled && (
         <div
@@ -298,12 +354,21 @@ export default function HandoverPage() {
           }}
         >
           <div style={{ fontFamily: 'var(--serif)', fontSize: '20px', fontWeight: 700, marginBottom: '8px' }}>
-            🚫 ĐƠN HÀNG ĐÃ BỊ HỦY — BIÊN BẢN BÀN GIAO ĐÃ VÔ HIỆU HÓA
+            🚫 {isBookingCancelled ? 'ĐƠN HÀNG ĐÃ BỊ HỦY — BIÊN BẢN BÀN GIAO ĐÃ VÔ HIỆU HÓA' : 'BIÊN BẢN ĐÃ BỊ HỦY'}
           </div>
           <div style={{ fontFamily: 'var(--serif-2)', fontSize: '15px', color: 'var(--muc)', lineHeight: 1.6 }}>
-            Đơn hàng #{booking?.id || handover.bookingId} đã ở trạng thái <strong>ĐÃ HỦY</strong>.
-            {booking?.cancelReason && <span> (Lý do: <em>{booking.cancelReason}</em>). </span>}
-            Biên bản này không còn giá trị pháp lý và tất cả các thao tác ký xác nhận đã bị hệ thống khóa hoàn toàn.
+            {isBookingCancelled ? (
+              <>
+                Đơn hàng #{booking?.id || handover.bookingId} đã ở trạng thái <strong>ĐÃ HỦY</strong>.
+                {booking?.cancelReason && <span> (Lý do: <em>{booking.cancelReason}</em>). </span>}{' '}
+                Biên bản này không còn giá trị pháp lý và tất cả các thao tác ký xác nhận đã bị hệ thống khóa hoàn toàn.
+              </>
+            ) : (
+              <>
+                Quản trị viên đã hủy biên bản này nên không thể ký hoặc sửa. Đơn #{handover.bookingId} vẫn còn hiệu lực,
+                mở <Link to={`/bookings/${handover.bookingId}`} style={{ color: 'var(--do)', textDecoration: 'underline' }}>chi tiết đơn</Link> để xem biên bản mới nếu có.
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1173,7 +1238,9 @@ export default function HandoverPage() {
             🔒 Biên bản bàn giao đã bị vô hiệu hóa
           </div>
           <div style={{ fontStyle: 'italic', fontSize: '15px' }}>
-            Do đơn hàng đã ở trạng thái ĐÃ HỦY, hệ thống đã khóa toàn bộ chức năng ký và cập nhật biên bản này.
+            {isBookingCancelled
+              ? 'Do đơn hàng đã ở trạng thái ĐÃ HỦY, hệ thống đã khóa toàn bộ chức năng ký và cập nhật biên bản này.'
+              : 'Biên bản đã bị quản trị viên hủy, hệ thống đã khóa toàn bộ chức năng ký và cập nhật biên bản này.'}
           </div>
         </div>
       )}

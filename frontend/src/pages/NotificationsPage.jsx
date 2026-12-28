@@ -588,6 +588,8 @@ export default function NotificationsPage() {
                 color: "var(--muc-mo)",
               };
               const isSelected = selectedIds.has(n.id);
+              // Chủ xe cũng có thể là người viết đánh giá (đơn mình đi thuê): khi đó thông báo là "Chủ xe đã phản hồi..."
+              const toOwnerReviews = role === "OWNER" && !n.title?.startsWith("Chủ xe");
 
               return (
                 <div
@@ -699,9 +701,9 @@ export default function NotificationsPage() {
                     </div>
 
                     {/* ★ Nút mở trực tiếp biên bản nếu có liên kết biên bản */}
-                    {n.relatedEntityId && (n.type?.includes("HANDOVER") || n.title?.toLowerCase().includes("biên bản")) && (
+                    {n.referenceId && n.type?.includes("HANDOVER") && (
                       <Link
-                        to={`/handover/${n.relatedEntityId}`}
+                        to={`/handover/${n.referenceId}`}
                         style={{
                           display: "inline-block",
                           marginTop: "10px",
@@ -716,14 +718,14 @@ export default function NotificationsPage() {
                           fontWeight: "bold",
                         }}
                       >
-                        ✍️ Mở biên bản để ký →
+                        {n.title?.includes("bị hủy") ? "📄 Xem biên bản →" : "✍️ Mở biên bản để ký →"}
                       </Link>
                     )}
 
                     {/* ★ Nút xem chi tiết đơn nếu liên quan booking / refund */}
-                    {n.relatedEntityId && (n.type?.includes("REFUND") || n.type?.includes("BOOKING")) && (
+                    {n.referenceId && (n.type?.includes("REFUND") || n.type?.includes("BOOKING")) && (
                       <Link
-                        to={`/bookings/${n.relatedEntityId}`}
+                        to={`/bookings/${n.referenceId}`}
                         style={{
                           display: "inline-block",
                           marginTop: "10px",
@@ -738,14 +740,14 @@ export default function NotificationsPage() {
                           fontWeight: "bold",
                         }}
                       >
-                        👁 Xem chi tiết đơn #{n.relatedEntityId} →
+                        👁 Xem chi tiết đơn #{n.referenceId} →
                       </Link>
                     )}
 
                     {/* ★ Đánh giá: owner → trang đánh giá của chủ xe; khách → mở đánh giá để trả lời chủ xe */}
-                    {n.relatedEntityId && (n.type === "REVIEW_NEW" || n.type === "REVIEW_REPLY") && (role === "OWNER" || role === "CUSTOMER") && (
+                    {n.referenceId && (n.type === "REVIEW_NEW" || n.type === "REVIEW_REPLY") && (role === "OWNER" || role === "CUSTOMER") && (
                       <Link
-                        to={role === "OWNER" ? "/owner/reviews" : `/my-reviews/${n.relatedEntityId}`}
+                        to={toOwnerReviews ? "/owner/reviews" : `/my-reviews/${n.referenceId}`}
                         style={{
                           display: "inline-block",
                           marginTop: "10px",
@@ -760,7 +762,7 @@ export default function NotificationsPage() {
                           fontWeight: "bold",
                         }}
                       >
-                        {role === "OWNER" ? "💬 Xem đánh giá →" : "↩ Xem & trả lời chủ xe →"}
+                        {toOwnerReviews ? "💬 Xem đánh giá →" : "↩ Xem & trả lời chủ xe →"}
                       </Link>
                     )}
                   </div>
