@@ -7,8 +7,10 @@ from app.services.llm_service import (
     generate_reply, detect_intent, decode_role_from_token, SUGGESTIONS_BY_ROLE
 )
 from app.services.backend_client import (
-    get_my_bookings, search_cars, get_owner_bookings, get_admin_stats
+    get_my_bookings, search_cars, get_owner_bookings, get_admin_stats, get_support_hotline
 )
+from app.services.car_query import parse_car_query, to_suggestions
+from app.services.emergency import build_emergency_reply
 from app.services.rag_service import (
     retrieve_context,
     retrieve_by_source,
@@ -21,6 +23,7 @@ from uuid import uuid4
 router = APIRouter(prefix="/ai", tags=["AI Chatbot"])
 
 _sessions: dict = {}
+MAX_HISTORY = 20  # số tin nhắn gần nhất giữ lại cho mỗi phiên
 
 
 # ============================================================
@@ -112,6 +115,8 @@ async def chat(
 
     # ===== Gọi backend nếu cần theo Role & Intent =====
     context = {}
+    entities = None
+    car_cards = None
 
     if intent == "check_booking" and token:
         bookings = await get_my_bookings(token)
@@ -129,13 +134,15 @@ async def chat(
             context["admin_stats"] = astats
 
     elif intent == "search_car":
-        cars = await search_cars()
-        if cars and not (isinstance(cars, dict) and cars.get("error")):
+        entities = parse_car_query(request.message)
+        cars = await search_cars(entities)
+        if isinstance(cars, list):
             context["cars"] = cars
+            car_cards = to_suggestions(cars)
 
     # ===== RAG: retrieve knowledge base cho policy / emergency / general / operation =====
     source_filter = _detect_source_filter(request.message)
-    if source_filter or intent in ("policy_inquiry", "emergency", "general", "check_revenue"):
+    if intent != "emergency" and (source_filter or intent in ("policy_inquiry", "general", "check_revenue")):
         try:
             rag_context = retrieve_by_source(
                 request.message,
@@ -152,7 +159,16 @@ async def chat(
             print(f"[Chat] RAG retrieve failed: {e}")
 
     # ===== Gọi Gemini với context và role tương ứng =====
-    result = generate_reply(request.message, history, context, role=role)
+    if intent == "emergency":
+        result = {"reply": build_emergency_reply(request.message, await get_support_hotline(), role)}
+    else:
+        result = generate_reply(request.message, history, context, role=role)
+        # Gemini lỗi hoặc chưa cấu hình: kết quả tìm xe vẫn dùng được vì lấy thẳng từ backend
+        if result["intent"] == "error" and car_cards is not None:
+            result["reply"] = (
+                f"Tôi tìm được {len(car_cards)} xe phù hợp, bạn bấm vào từng xe để xem chi tiết."
+                if car_cards else "Chưa có xe khớp yêu cầu. Bạn thử nới mức giá, số chỗ hoặc khu vực."
+            )
 
     # ===== Lưu history =====
     history.append({
@@ -165,7 +181,7 @@ async def chat(
         "content": result["reply"],
         "at": datetime.now().isoformat()
     })
-    _sessions[session_id] = history
+    _sessions[session_id] = history[-MAX_HISTORY:]
 
     suggestions = SUGGESTIONS_BY_ROLE.get(role, SUGGESTIONS_BY_ROLE["GUEST"])
 
@@ -174,6 +190,8 @@ async def chat(
         intent=intent,
         role=role,
         session_id=session_id,
+        entities=entities or None,
+        cars=car_cards,
         suggestions=suggestions
     )
 

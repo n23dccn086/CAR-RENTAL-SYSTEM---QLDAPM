@@ -20,14 +20,10 @@ async def get_my_bookings(token: str) -> list:
         return {"error": str(e)}
 
 
-async def search_cars(location: str = None, seats: int = None) -> list:
-    """Gọi Spring Boot để tìm xe."""
+async def search_cars(filters: dict | None = None, limit: int = 10) -> list | dict:
+    """Gọi Spring Boot để tìm xe còn khả dụng theo bộ lọc của car_query.parse_car_query."""
     try:
-        params = {}
-        if location:
-            params["location"] = location
-        if seats:
-            params["seats"] = seats
+        params = {**(filters or {}), "limit": limit}
 
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(
@@ -35,11 +31,22 @@ async def search_cars(location: str = None, seats: int = None) -> list:
                 params=params
             )
             if response.status_code == 200:
-                data = response.json()
-                return data.get("data", [])
+                return response.json().get("data", {}).get("cars", [])
             return {"error": f"HTTP {response.status_code}"}
     except Exception as e:
         return {"error": str(e)}
+
+
+async def get_support_hotline() -> str | None:
+    """Số tổng đài do Admin cấu hình."""
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            response = await client.get(f"{settings.backend_url}/public/config")
+            if response.status_code == 200:
+                return (response.json().get("data") or {}).get("support_hotline")
+    except Exception as e:
+        print(f"[Backend] hotline: {e}")
+    return None
 
 
 async def get_booking_status(booking_id: int, token: str) -> dict:

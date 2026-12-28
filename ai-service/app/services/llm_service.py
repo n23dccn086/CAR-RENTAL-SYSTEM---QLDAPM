@@ -2,6 +2,7 @@ import base64
 import json
 import google.generativeai as genai
 from app.core.config import get_settings
+from app.services.car_query import parse_car_query
 
 settings = get_settings()
 
@@ -191,8 +192,8 @@ def generate_reply(user_message: str, history: list = None, context: dict = None
                 f"\n\n### THỐNG KÊ TOÀN SÀN (ADMIN DASHBOARD):\n"
                 f"- Tổng doanh thu sàn: {st.get('totalRevenue', 0):,}đ\n"
                 f"- Thực nhận nền tảng: {st.get('platformRevenue', 0):,}đ\n"
-                f"- Tỉ lệ hủy đơn: {st.get('cancellationRate', 0)}%\n"
-                f"- Chỉ số CSAT trung bình: {st.get('csatAverage', 0)}/5\n"
+                f"- Tỉ lệ hủy đơn: {st.get('cancelRate', 0)}%\n"
+                f"- Chỉ số CSAT trung bình: {st.get('csat', 0)}/5\n"
             )
 
         # 4. Search Cars
@@ -206,6 +207,15 @@ def generate_reply(user_message: str, history: list = None, context: dict = None
                         f"({c.get('seats')} chỗ, {c.get('transmission')}), "
                         f"giá: {c.get('pricePerDay', 0):,}đ/ngày\n"
                     )
+                backend_context += (
+                    "Danh sách trên đã lọc theo nhu cầu của khách và giao diện sẽ hiện thẻ từng xe. "
+                    "Chỉ giới thiệu xe có trong danh sách, không bịa thêm xe hoặc giá.\n"
+                )
+            else:
+                backend_context += (
+                    "\n\n### KHÔNG CÓ XE NÀO KHỚP YÊU CẦU. "
+                    "Nói rõ điều đó và gợi ý khách nới tiêu chí.\n"
+                )
 
         # 5. RAG knowledge base
         if "rag" in context and context["rag"]:
@@ -264,6 +274,14 @@ def detect_intent(message: str, role: str = "GUEST") -> str:
     """Phát hiện intent đơn giản bằng keyword kết hợp vai trò (role)."""
     msg = message.lower()
 
+    # ===== EMERGENCY (ưu tiên cao nhất, trừ khi chỉ hỏi chính sách) =====
+    asks_policy = any(kw in msg for kw in ["chính sách", "quy định", "bảo hiểm", "tranh chấp", "khiếu nại"])
+    if not asks_policy and any(kw in msg for kw in [
+        "sự cố", "tai nạn", "hỏng xe", "xe hỏng", "xe bị hỏng", "va chạm", "khẩn cấp",
+        "chết máy", "nổ lốp", "thủng lốp", "xe bị cháy", "bị thương"
+    ]):
+        return "emergency"
+
     # ===== INTENT RIÊNG CHO OWNER =====
     if role == "OWNER":
         if any(kw in msg for kw in ["đơn hàng", "đơn của tôi", "đơn khách", "khách đặt", "danh sách đơn", "duyệt đơn", "đơn mới", "kiểm tra đơn"]):
@@ -286,6 +304,17 @@ def detect_intent(message: str, role: str = "GUEST") -> str:
         "booking", "đơn #", "kiểm tra đơn", "trạng thái đơn"
     ]):
         return "check_booking"
+
+    # ===== SEARCH CAR: hỏi tìm xe, hoặc nêu tiêu chí xe, mà không hỏi về thủ tục =====
+    asks_procedure = asks_policy or any(kw in msg for kw in [
+        "vượt", "hủy", "hoàn", "giấy tờ", "quy trình", "thủ tục", "các bước",
+        "gplx", "bằng lái", "cccd", "đặt cọc", "biên bản"
+    ])
+    if not asks_procedure and (
+        any(kw in msg for kw in ["tìm xe", "gợi ý xe", "tư vấn xe", "danh sách xe", "có xe nào", "chọn xe"])
+        or ("xe" in msg.split() and parse_car_query(message))
+    ):
+        return "search_car"
 
     # ===== POLICY / FAQ / PROCEDURE (ưu tiên CAO) =====
     if any(kw in msg for kw in [
@@ -315,11 +344,5 @@ def detect_intent(message: str, role: str = "GUEST") -> str:
         "xe 4 chỗ", "danh sách xe", "có xe nào"
     ]):
         return "search_car"
-
-    # ===== EMERGENCY =====
-    if any(kw in msg for kw in [
-        "sự cố", "tai nạn", "hỏng xe", "va chạm", "khẩn cấp"
-    ]):
-        return "emergency"
 
     return "general"
