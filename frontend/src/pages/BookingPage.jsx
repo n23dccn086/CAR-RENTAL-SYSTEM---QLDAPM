@@ -208,8 +208,7 @@ export default function BookingPage() {
     form.startDate &&
     form.endDate &&
     drivers.length === 0
-  // RENTED = xe đang ở chỗ khách khác, vẫn đặt được cho khoảng ngày không trùng (server kiểm tra trùng lịch)
-  const isCarUnavailable = car && car.status !== 'AVAILABLE' && car.status !== 'RENTED'
+  const isCarUnavailable = car && car.status !== 'AVAILABLE'
   const selectedDriver = drivers.find(d => String(d.id) === String(form.driverId))
 
   if (loadError) return <div role="alert" style={{ padding: '120px 24px', textAlign: 'center', color: 'var(--do)' }}>{loadError}</div>
@@ -234,10 +233,10 @@ export default function BookingPage() {
               color: 'var(--do)',
             }}>
               <div style={{ fontWeight: 700, fontSize: '16px', marginBottom: '6px' }}>
-                ⚠️ Cỗ xe này hiện tạm không khả dụng!
+                ⚠️ Cỗ xe này hiện đã được đặt hoặc không khả dụng!
               </div>
               <div style={{ fontSize: '14px', color: 'var(--muc)', marginBottom: '12px' }}>
-                Chủ xe đã tạm ngừng cho thuê cỗ xe này (bảo dưỡng, hỏng hoặc khóa). Quý khách vui lòng quay lại bộ sưu tập để chọn cỗ xe khác.
+                Cỗ xe đã có khách đặt trước hoặc đang trong hành trình thuê. Quý khách vui lòng quay lại bộ sưu tập để chọn cỗ xe khác.
               </div>
               <Link to="/search" style={{
                 display: 'inline-flex',
@@ -623,7 +622,7 @@ export default function BookingPage() {
             }}
           >
             <span>
-              {isCarUnavailable ? 'Xe tạm không khả dụng' :
+              {isCarUnavailable ? 'Hết xe / Đã được đặt' :
                noDriverAvailable ? 'Tài xế đã kín lịch làm việc' :
                loading ? 'Đang xử lý...' : 'Xác nhận đặt xe'}
             </span>

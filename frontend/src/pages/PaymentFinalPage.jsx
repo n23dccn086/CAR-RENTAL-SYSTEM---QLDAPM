@@ -4,7 +4,6 @@ import api from '../services/api'
 import { clickable } from '../utils/clickable'
 import { getBookingById } from '../services/bookingService'
 import PaymentSuccessModal from '../components/PaymentSuccessModal'
-import { usePaymentMethods } from '../services/paymentMethods'
 
 export default function PaymentFinalPage() {
   const { bookingId } = useParams()
@@ -20,7 +19,12 @@ export default function PaymentFinalPage() {
       .catch(err => setError(err.response?.data?.message || 'Không tải được đơn thuê'))
   }, [bookingId])
 
-  const methods = usePaymentMethods()
+  const methods = [
+    { id: 'MOMO', name: 'Momo', desc: 'Ví điện tử' },
+    { id: 'ZALOPAY', name: 'ZaloPay', desc: 'Ví điện tử' },
+    { id: 'VNPAY', name: 'VNPAY', desc: 'Cổng ngân hàng' },
+    { id: 'BANKING', name: 'Thẻ ngân hàng', desc: 'Visa / Mastercard' },
+  ]
 
   const formatPrice = (p) => new Intl.NumberFormat('vi-VN').format(p || 0)
 
@@ -37,13 +41,7 @@ export default function PaymentFinalPage() {
         amount: remaining,
       })
 
-      const payment = res.data.data
-      if (payment?.simulated === false && payment.payment_url) {
-        window.location.assign(payment.payment_url)
-        return
-      }
-
-      const paymentId = payment?.id
+      const paymentId = res.data.data?.id
       if (paymentId) {
         await api.post(`/payments/${paymentId}/mock-success?method=${method}`)
       }

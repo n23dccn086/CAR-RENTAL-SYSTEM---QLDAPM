@@ -4,7 +4,6 @@ import { getBookingById, createPayment } from "../services/bookingService";
 import api from "../services/api";
 import { clickable } from "../utils/clickable";
 import PaymentSuccessModal from "../components/PaymentSuccessModal";
-import { usePaymentMethods } from '../services/paymentMethods'
 
 export default function PaymentPage() {
   const { bookingId } = useParams();
@@ -21,7 +20,12 @@ export default function PaymentPage() {
       .catch((err) => setLoadError(err.response?.data?.message || "Không tải được đơn thuê"));
   }, [bookingId]);
 
-  const methods = usePaymentMethods();
+  const methods = [
+    { id: "MOMO", name: "Momo", desc: "Ví điện tử" },
+    { id: "ZALOPAY", name: "ZaloPay", desc: "Ví điện tử" },
+    { id: "VNPAY", name: "VNPAY", desc: "Cổng ngân hàng" },
+    { id: "BANKING", name: "Thẻ ngân hàng", desc: "Visa / Mastercard" },
+  ];
 
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0);
 
@@ -39,13 +43,7 @@ export default function PaymentPage() {
 
       const paymentId = res.data?.id;
 
-      // 2. Cổng đã kết nối thật (MoMo): sang trang của cổng, kết quả quay về /payment/result
-      if (res.data?.simulated === false && res.data.payment_url) {
-        window.location.assign(res.data.payment_url);
-        return;
-      }
-
-      // 3. Cổng chưa kết nối: xác nhận giả lập
+      // 2. Gọi MOCK callback để chuyển trạng thái
       if (paymentId) {
         await api.post(`/payments/${paymentId}/mock-success?method=${method}`);
       }

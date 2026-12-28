@@ -37,7 +37,6 @@ import AdminWithdrawalsPage from "./pages/AdminWithdrawalsPage";
 import AdminConfigPage from "./pages/AdminConfigPage"; // ★ MỚI: UC-AD03
 import BookingDetailPage from "./pages/BookingDetailPage";
 import PaymentFinalPage from "./pages/PaymentFinalPage";
-import PaymentResultPage from "./pages/PaymentResultPage";
 import OwnerRegisterPage from "./pages/OwnerRegisterPage";
 import AdminOwnerRequestsPage from "./pages/AdminOwnerRequestsPage";
 import OwnerCarsPage from "./pages/OwnerCarsPage";
@@ -145,15 +144,6 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["CUSTOMER", "ADMIN"]}>
                 <BookingPage />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/payment/result"
-            element={
-              <ProtectedRoute allowedRoles={["CUSTOMER", "OWNER", "ADMIN"]}>
-                <PaymentResultPage />
               </ProtectedRoute>
             }
           />
