@@ -153,7 +153,6 @@ public class CarServiceImpl implements CarService {
             List<CarBlockedDate> explicitBlocks = carBlockedDateRepository.findByCarId(id);
             for (CarBlockedDate cbd : explicitBlocks) {
                 Map<String, Object> map = new LinkedHashMap<>();
-                map.put("id", cbd.getId());
                 map.put("start_date", cbd.getStartDate().toString());
                 map.put("end_date", cbd.getEndDate().toString());
                 // API này công khai: không trả lý do và ghi chú riêng của chủ xe
@@ -911,23 +910,5 @@ public class CarServiceImpl implements CarService {
                 .build();
 
         return carBlockedDateRepository.save(blockedDate);
-    }
-
-    // DELETE /cars/:id/blocked-dates/:blockId — chủ xe gỡ một khoảng chặn lịch
-    @Override
-    @Transactional
-    public void unblockDates(Long carId, Long blockId, Long ownerId) {
-        Car car = getCarEntityById(carId);
-        if (!car.getOwnerId().equals(ownerId)) {
-            User caller = userRepository.findById(ownerId).orElse(null);
-            if (caller == null || caller.getRole() != Role.ADMIN) {
-                throw new UnauthorizedException(ErrorCode.CAR_NOT_OWNED);
-            }
-        }
-        CarBlockedDate block = carBlockedDateRepository.findById(blockId)
-                .filter(b -> carId.equals(b.getCarId()))
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR, "Không tìm thấy khoảng chặn lịch"));
-        carBlockedDateRepository.delete(block);
-        log.info("Unblocked dates {} of car {}", blockId, carId);
     }
 }

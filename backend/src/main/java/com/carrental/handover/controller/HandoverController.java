@@ -170,16 +170,6 @@ public class HandoverController {
                 handoverService.createHandover(userId, request));
     }
 
-    @PutMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER')")
-    public ApiResponse<HandoverResponse> updateHandover(
-            @PathVariable Long id,
-            @RequestAttribute("userId") Long userId,
-            @Valid @RequestBody HandoverRequest request) {
-        return ApiResponse.success("Đã cập nhật biên bản",
-                handoverService.updateHandover(id, userId, request));
-    }
-
     /**
      * Chi tiết biên bản.
      * GET /api/v1/handovers/{id}

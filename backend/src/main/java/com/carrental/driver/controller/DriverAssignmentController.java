@@ -40,7 +40,6 @@ public class DriverAssignmentController {
     BookingRepository bookingRepository;
     CarRepository carRepository;
     UserRepository userRepository;
-    com.carrental.driver.service.DriverPortalService driverPortalService;
 
     // ===== MAGIC LINK (không cần login) =====
 
@@ -84,28 +83,6 @@ public class DriverAssignmentController {
         assignmentService.rejectAssignment(id, token, reason);
         DriverAssignment assignment = assignmentService.getAssignmentByIdAndToken(id, token);
         return ApiResponse.success("Đã từ chối chuyến", buildResponse(assignment));
-    }
-
-    /**
-     * Lịch chạy của tài xế (UC-D02).
-     * GET /api/v1/driver/assignments/{id}/schedule?token=xxx
-     */
-    @GetMapping("/{id}/schedule")
-    public ApiResponse<List<com.carrental.driver.dto.DriverScheduleItem>> getSchedule(
-            @PathVariable Long id,
-            @RequestParam String token) {
-        return ApiResponse.success(driverPortalService.getSchedule(id, token));
-    }
-
-    /**
-     * Thu nhập của tài xế (UC-D05).
-     * GET /api/v1/driver/assignments/{id}/earnings?token=xxx
-     */
-    @GetMapping("/{id}/earnings")
-    public ApiResponse<com.carrental.driver.dto.DriverEarningsResponse> getEarnings(
-            @PathVariable Long id,
-            @RequestParam String token) {
-        return ApiResponse.success(driverPortalService.getEarnings(id, token));
     }
 
     // ===== OWNER APIs =====

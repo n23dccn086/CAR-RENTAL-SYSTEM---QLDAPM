@@ -31,8 +31,6 @@ public interface DriverAssignmentRepository extends JpaRepository<DriverAssignme
 
     List<DriverAssignment> findByDriverIdAndStatus(Long driverId, AssignmentStatus status);
 
-    List<DriverAssignment> findByDriverIdAndStatusIn(Long driverId, List<AssignmentStatus> statuses);
-
     List<DriverAssignment> findByStatusAndDeadlineAtBefore(AssignmentStatus status, LocalDateTime deadline);
 
     long countByBookingId(Long bookingId);

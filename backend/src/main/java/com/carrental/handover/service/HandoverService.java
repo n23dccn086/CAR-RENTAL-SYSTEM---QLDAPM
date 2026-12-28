@@ -9,8 +9,6 @@ public interface HandoverService {
 
     HandoverResponse createHandover(Long userId, HandoverRequest request);
 
-    HandoverResponse updateHandover(Long id, Long userId, HandoverRequest request);
-
     HandoverResponse getHandoverById(Long id, Long userId);
 
     List<HandoverResponse> getHandoversByBooking(Long bookingId, Long userId);

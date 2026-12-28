@@ -199,47 +199,6 @@ public class HandoverServiceImpl implements HandoverService {
         return buildResponse(saved, userId);
     }
 
-    @Override
-    @Transactional
-    public HandoverResponse updateHandover(Long id, Long userId, HandoverRequest request) {
-        lockHandover(id);
-        HandoverRecord record = getEntityById(id);
-        Booking booking = bookingRepository.findById(record.getBookingId())
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
-        if (!booking.getOwnerId().equals(userId)) {
-            throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Chỉ chủ xe của đơn mới có thể sửa biên bản");
-        }
-        if (!canEdit(record, booking)) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                    "Chỉ có thể sửa biên bản còn hiệu lực khi cả hai bên chưa ký.");
-        }
-        if (!record.getBookingId().equals(request.getBookingId())
-                || !record.getHandoverType().equalsIgnoreCase(request.getHandoverType())) {
-            throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Đơn hoặc loại biên bản không khớp.");
-        }
-        if (request.getRevision() == null || request.getRevision() != record.getRevision()) {
-            throw new BadRequestException(ErrorCode.HANDOVER_REVISION_MISMATCH);
-        }
-
-        applyHandoverDetails(record, booking, request);
-        record.setRevision(record.getRevision() + 1);
-        HandoverRecord updated = handoverRepository.saveAndFlush(record);
-
-        if (request.getImages() != null) {
-            imageRepository.deleteAll(imageRepository.findByHandoverId(id));
-            saveImages(id, request.getImages());
-        }
-        return buildResponse(updated, userId);
-    }
-
-    private boolean canEdit(HandoverRecord record, Booking booking) {
-        return record.getStatus() == HandoverStatus.PENDING && record.getDeletedAt() == null
-                && record.getOwnerSignature() == null && record.getOwnerSignedAt() == null
-                && record.getCustomerSignature() == null && record.getCustomerSignedAt() == null
-                && (("PICKUP".equals(record.getHandoverType()) && booking.getStatus() == BookingStatus.APPROVED)
-                    || ("RETURN".equals(record.getHandoverType()) && booking.getStatus() == BookingStatus.RENTED));
-    }
-
     private static void validateExtraFees(BigDecimal extraFees) {
         if (extraFees != null && extraFees.signum() < 0) {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Phí phát sinh phải từ 0 đồng.");
@@ -266,7 +225,7 @@ public class HandoverServiceImpl implements HandoverService {
         if ("RETURN".equals(record.getHandoverType())) {
             LocalDateTime returnTime = request.getActualReturnTime();
             if (returnTime == null) {
-                returnTime = record.getActualReturnTime() != null ? record.getActualReturnTime() : LocalDateTime.now(VN_ZONE);
+                returnTime = LocalDateTime.now(VN_ZONE);
             }
             LateFeeResult late = calculateLateFee(booking, returnTime);
             KmOverageResult km = calculateReturnKmOverage(booking, request.getKmReading());
@@ -729,7 +688,6 @@ public class HandoverServiceImpl implements HandoverService {
                     && ((isOwner && record.getOwnerSignature() == null)
                         || (isCustomer && record.getCustomerSignature() == null));
             response.setCanSign(canSign);
-            response.setCanEdit(isOwner && canEdit(record, booking));
 
             boolean canCreate = !isCancelled
                     && isOwner
