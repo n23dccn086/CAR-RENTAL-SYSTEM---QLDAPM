@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../services/api'
 import HandoverFormModal from '../components/HandoverFormModal'
-import { activeHandovers } from '../services/handoverService'
 import { useDialog } from '../context/dialogCore'
 
 export default function OwnerBookingsPage() {
@@ -56,7 +55,7 @@ export default function OwnerBookingsPage() {
 
           try {
             const hRes = await api.get(`/handovers/booking/${b.id}`)
-            const handoversList = activeHandovers(hRes.data.data)
+            const handoversList = hRes.data.data || []
             handoverMap[b.id] = {}
             handoversList.forEach(h => {
               handoverMap[b.id][h.handoverType] = h

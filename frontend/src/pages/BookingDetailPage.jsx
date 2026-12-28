@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { getBookingById } from "../services/bookingService";
-import { activeHandovers } from "../services/handoverService";
 import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useDialog } from "../context/dialogCore";
@@ -140,65 +139,6 @@ export default function BookingDetailPage() {
     }
   };
 
-  const handleMarkCashReceived = async () => {
-    const ok = await confirm({
-      title: `Ghi nhận đã thu tiền mặt · Đơn #${booking.id}`,
-      subtitle: "Đối soát thủ công",
-      message:
-        `Xác nhận khách đã trả ${formatPrice(booking.remainingAmount)}đ còn lại bằng tiền mặt?\n\n` +
-        `Đơn sẽ chuyển sang Hoàn tất và không thể hoàn tác.`,
-      confirmText: "Đã thu tiền",
-      cancelText: "Quay lại",
-      variant: "danger",
-    });
-    if (!ok) return;
-
-    setLoading(true);
-    try {
-      await api.put(`/bookings/${booking.id}/paid`);
-      dialogAlert({
-        title: "Đã ghi nhận thanh toán",
-        message: `Đơn #${booking.id} đã hoàn tất.`,
-        variant: "success",
-      });
-    } catch (err) {
-      dialogAlert({
-        title: "Ghi nhận thất bại",
-        message: err.response?.data?.message || err.message,
-        variant: "danger",
-      });
-    } finally {
-      // Tải lại cả khi lỗi: khách có thể vừa tự thanh toán xong
-      loadBookingDetails();
-    }
-  };
-
-  const handleForceReturn = async () => {
-    const note = await prompt({
-      title: `Xác nhận đã trả xe · Đơn #${booking.id}`,
-      subtitle: "Đóng chuyến không cần biên bản",
-      message:
-        "Chỉ dùng khi một bên không chịu ký biên bản trả xe. Đơn chuyển sang Đã trả xe, không cộng phí trễ hay phí phát sinh.\n\n" +
-        "Nếu còn biên bản trả xe chưa ký, hãy hủy biên bản đó trước.",
-      inputLabel: "Lý do *",
-      required: true,
-      confirmText: "Đã trả xe",
-      variant: "danger",
-    });
-    if (!note) return;
-
-    try {
-      await api.put(`/bookings/${booking.id}/status`, { status: "RETURNED", note });
-    } catch (err) {
-      dialogAlert({
-        title: "Chưa đóng được chuyến",
-        message: err.response?.data?.message || err.message,
-        variant: "danger",
-      });
-    }
-    loadBookingDetails();
-  };
-
   const formatPrice = (p) => new Intl.NumberFormat("vi-VN").format(p || 0);
   const formatDate = (d) =>
     d
@@ -258,9 +198,8 @@ export default function BookingDetailPage() {
     );
   }
 
-  const validHandovers = activeHandovers(handovers);
-  const pickupHandover = validHandovers.find((h) => h.handoverType === "PICKUP");
-  const returnHandover = validHandovers.find((h) => h.handoverType === "RETURN");
+  const pickupHandover = handovers.find((h) => h.handoverType === "PICKUP");
+  const returnHandover = handovers.find((h) => h.handoverType === "RETURN");
 
   const isCancelled = booking.status === "CANCELLED";
   const isNoDriver = isNoDriverBooking(booking);
@@ -295,9 +234,6 @@ export default function BookingDetailPage() {
     isCustomer &&
     booking.status === "RETURNED" &&
     (booking.remainingAmount > 0 || booking.totalExtraFees > 0);
-
-  const canMarkCashReceived =
-    isAdmin && booking.status === "RETURNED" && booking.remainingAmount > 0;
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto", padding: "60px 48px" }}>
@@ -977,7 +913,7 @@ export default function BookingDetailPage() {
       </div>
 
       {/* Biên bản */}
-      {(isCancelled ? handovers.length > 0 : pickupHandover || returnHandover) && (
+      {(pickupHandover || returnHandover) && (
         <div
           style={{
             background: "var(--kem-dam)",
@@ -1171,46 +1107,6 @@ export default function BookingDetailPage() {
           >
             💰 Thanh toán nốt
           </Link>
-        )}
-
-        {canMarkCashReceived && (
-          <button
-            type="button"
-            onClick={handleMarkCashReceived}
-            style={{
-              padding: "16px 32px",
-              background: "var(--xanh-reu)",
-              border: "1px solid var(--xanh-reu)",
-              color: "var(--kem)",
-              fontFamily: "var(--mono)",
-              fontSize: "12px",
-              letterSpacing: "2px",
-              textTransform: "uppercase",
-              cursor: "pointer",
-            }}
-          >
-            💵 Ghi nhận đã thu tiền mặt ({formatPrice(booking.remainingAmount)}đ)
-          </button>
-        )}
-
-        {isAdmin && booking.status === "RENTED" && (
-          <button
-            type="button"
-            onClick={handleForceReturn}
-            style={{
-              padding: "16px 32px",
-              background: "transparent",
-              border: "1px solid var(--do)",
-              color: "var(--do)",
-              fontFamily: "var(--mono)",
-              fontSize: "12px",
-              letterSpacing: "2px",
-              textTransform: "uppercase",
-              cursor: "pointer",
-            }}
-          >
-            Xác nhận đã trả xe
-          </button>
         )}
 
         {booking.status === "COMPLETED" && !booking.reviewed && isCustomer && (

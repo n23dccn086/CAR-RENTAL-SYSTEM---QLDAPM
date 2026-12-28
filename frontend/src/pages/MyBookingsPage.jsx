@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getMyBookings } from "../services/bookingService";
-import { activeHandovers } from "../services/handoverService";
 import api from "../services/api";
 import { useDialog } from "../context/dialogCore";
 import { canCancelBooking, isNoDriverBooking } from "../utils/constants";
@@ -34,7 +33,7 @@ export default function MyBookingsPage() {
           relevant.map(async (b) => {
             try {
               const hRes = await api.get(`/handovers/booking/${b.id}`);
-              const hList = activeHandovers(hRes.data.data);
+              const hList = hRes.data.data || [];
               handoverMap[b.id] = {};
               hList.forEach((h) => {
                 handoverMap[b.id][h.handoverType] = h;
@@ -188,7 +187,7 @@ export default function MyBookingsPage() {
 
     try {
       const res = await api.get(`/handovers/booking/${booking.id}`);
-      const handovers = activeHandovers(res.data.data);
+      const handovers = res.data.data || [];
 
       if (handovers.length === 0) {
         dialogAlert({

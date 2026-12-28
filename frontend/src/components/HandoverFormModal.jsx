@@ -3,7 +3,6 @@ import {
   createHandover,
   updateHandover,
   uploadImage,
-  activeHandovers,
 } from '../services/handoverService'
 import { daysBetween } from '../utils/format'
 import api from '../services/api'
@@ -75,7 +74,7 @@ function HandoverFormModalContent({
     if (booking?.id) {
       api.get(`/handovers/booking/${booking.id}`)
         .then(res => {
-          const list = activeHandovers(res.data.data)
+          const list = res.data.data || []
           const pickup = list.find(h => h.handoverType === 'PICKUP' && h.status === 'SIGNED')
           if (pickup) setPickupKm(pickup.kmReading)
         })
@@ -770,7 +769,7 @@ function KmOveragePreview({ booking, returnKm, config: parentConfig, pickupKm: p
     if (parentPickupKm !== undefined && parentPickupKm !== null) return
     api.get(`/handovers/booking/${booking.id}`)
       .then(res => {
-        const list = activeHandovers(res.data.data)
+        const list = res.data.data || []
         const pickup = list.find(h => h.handoverType === 'PICKUP' && h.status === 'SIGNED')
         if (pickup) setFetchedPickupKm(pickup.kmReading)
       })
