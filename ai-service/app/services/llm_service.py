@@ -32,12 +32,51 @@ def decode_role_from_token(token: str | None) -> str:
     return "CUSTOMER"
 
 
-SHARED_POLICY_RULES = """
-Chính sách hoàn cọc:
-- Hủy trước 24h nhận xe: hoàn 100%
-- Hủy trong 24h nhận xe: hoàn 70%
-- Hủy trong 4h nhận xe: hoàn 50%
-- Hủy sau khi nhận xe: không hoàn
+# Mặc định khi không đọc được cấu hình, khớp ConfigHelper của backend
+DEFAULT_POLICY = {
+    "refund_before_24h_percent": 100,
+    "refund_4_to_24h_percent": 70,
+    "refund_before_4h_percent": 50,
+    "refund_after_pickup_percent": 0,
+    "default_deposit_percent": 30,
+    "driver_fee_per_day": 500_000,
+}
+PLACEHOLDER_HOTLINE = "1900-xxxx"
+
+
+def _policy_value(config: dict, key: str) -> float:
+    """Đọc số từ cấu hình; thiếu hoặc sai định dạng thì dùng mặc định."""
+    try:
+        value = float(config[key])
+    except (KeyError, TypeError, ValueError):
+        return DEFAULT_POLICY[key]
+    upper = 100 if key.endswith("_percent") else 1e12
+    return value if 0 <= value <= upper else DEFAULT_POLICY[key]
+
+
+def _refund_text(percent: float) -> str:
+    return f"hoàn {percent:g}% tiền cọc" if percent else "không hoàn cọc"
+
+
+def build_policy_rules(config: dict | None = None) -> str:
+    """Chính sách chung cho mọi vai trò, theo số liệu Admin đang cấu hình."""
+    config = config or {}
+    refund = {k: _refund_text(_policy_value(config, k)) for k in DEFAULT_POLICY if k.startswith("refund_")}
+    hotline = str(config.get("support_hotline") or "").strip()
+    contact = f"hotline {hotline}" if hotline and hotline != PLACEHOLDER_HOTLINE else "bộ phận hỗ trợ"
+    return f"""
+===== CẤU HÌNH HIỆN HÀNH (nguồn đúng nhất) =====
+Chính sách hoàn cọc khi khách hủy đơn:
+- Hủy trước giờ nhận xe từ 24h trở lên: {refund["refund_before_24h_percent"]}
+- Hủy trước giờ nhận xe từ 4h đến dưới 24h: {refund["refund_4_to_24h_percent"]}
+- Hủy trước giờ nhận xe dưới 4h: {refund["refund_before_4h_percent"]}
+- Hủy sau giờ nhận xe: {refund["refund_after_pickup_percent"]}
+- Đơn đã thanh toán cọc nhưng chủ xe chưa duyệt khi đến giờ nhận xe: hoàn 100% tiền cọc
+- Đơn thuê kèm tài xế nhưng không có tài xế: hoàn 100% tiền cọc
+
+Tiền cọc: {_policy_value(config, "default_deposit_percent"):g}% tổng tiền thuê
+Phí tài xế (đơn thuê kèm tài xế): {_policy_value(config, "driver_fee_per_day"):,.0f}đ/ngày
+Liên hệ hỗ trợ: {contact}
 
 Quy định vượt km:
 - Sedan: 300km/ngày, phí vượt 5,000đ/km
@@ -53,16 +92,16 @@ Quy định vượt thời gian:
 - Vượt trên 24h: theo ngày + phạt 20%
 
 ===== QUY TẮC BẮT BUỘC =====
-1. **ƯU TIÊN TÀI LIỆU THAM KHẢO**: Khi có "TÀI LIỆU THAM KHẢO" trong context, BẮT BUỘC dùng thông tin đó để trả lời. Không tự bịa.
+1. **ƯU TIÊN TÀI LIỆU THAM KHẢO**: Khi có "TÀI LIỆU THAM KHẢO" trong context, BẮT BUỘC dùng thông tin đó để trả lời. Không tự bịa. NGOẠI LỆ: mức hoàn cọc, tỉ lệ cọc, phí tài xế và hotline LUÔN lấy theo "CẤU HÌNH HIỆN HÀNH"; nếu tài liệu ghi số khác thì bỏ qua số trong tài liệu và không nhắc tới sự khác biệt.
 2. **GIỮ NGUYÊN SỐ THỨ TỰ BƯỚC**: Nếu tài liệu có "Bước 1, Bước 2, ... Bước N", PHẢI liệt kê ĐẦY ĐỦ tất cả các bước với số thứ tự GỐC (không tự đánh số lại).
 3. **LIỆT KÊ ĐẦY ĐỦ**: Không được bỏ sót bước nào trong quy trình.
 4. **KHÔNG GỘP BƯỚC**: Không gộp 2 bước thành 1. Giữ đúng cấu trúc tài liệu.
-5. **FALLBACK**: Nếu tài liệu tham khảo không đề cập, mới dùng kiến thức chung. Nếu vẫn không biết, nói: "Tôi chưa có thông tin về vấn đề này, vui lòng liên hệ hotline 1900-xxxx."
+5. **FALLBACK**: Nếu tài liệu tham khảo không đề cập, mới dùng kiến thức chung. Nếu vẫn không biết, nói: "Tôi chưa có thông tin về vấn đề này, vui lòng liên hệ {contact}."
 Trả lời bằng tiếng Việt, thân thiện, ngắn gọn, dễ hiểu, đi thẳng vào câu trả lời.
 """
 
 ROLE_SYSTEM_PROMPTS = {
-    "GUEST": f"""Bạn là trợ lý AI (Concierge) của hệ thống Car Rental System — nền tảng đặt và thuê xe trực tuyến.
+    "GUEST": """Bạn là trợ lý AI (Concierge) của hệ thống Car Rental System — nền tảng đặt và thuê xe trực tuyến.
 Đối tượng đang trò chuyện: KHÁCH VÃNG LAI (GUEST - chưa đăng nhập).
 
 Nhiệm vụ của bạn:
@@ -70,10 +109,9 @@ Nhiệm vụ của bạn:
 2. Hướng dẫn quy trình thuê xe, các giấy tờ cần chuẩn bị (GPLX, CCCD để thuê tự lái).
 3. Giải thích các chính sách cơ bản: quy định đặt cọc, hủy cọc, phụ phí vượt km và thời gian.
 4. Hướng dẫn khách đăng ký tài khoản (tài khoản mặc định là CUSTOMER) hoặc đăng nhập để tiến hành đặt xe.
-{SHARED_POLICY_RULES}
 """,
 
-    "CUSTOMER": f"""Bạn là trợ lý AI chăm sóc khách hàng của hệ thống Car Rental System.
+    "CUSTOMER": """Bạn là trợ lý AI chăm sóc khách hàng của hệ thống Car Rental System.
 Đối tượng đang trò chuyện: KHÁCH HÀNG THUÊ XE (CUSTOMER - đã đăng nhập).
 
 Nhiệm vụ của bạn:
@@ -82,10 +120,9 @@ Nhiệm vụ của bạn:
 3. Hướng dẫn quy trình nhận xe và trả xe: ký biên bản bàn giao (odo, lượng xăng, ảnh hiện trạng) và biên bản nhận xe.
 4. Giải thích chi tiết các khoản thanh toán: tiền cọc, số tiền còn lại, phụ phí phát sinh (quá km, quá giờ nếu có).
 5. Hướng dẫn thủ tục hủy đơn & nhận hoàn tiền cọc, hoặc hướng dẫn tạo khiếu nại/tranh chấp nếu có sự cố chuyến đi.
-{SHARED_POLICY_RULES}
 """,
 
-    "OWNER": f"""Bạn là trợ lý AI dành riêng cho ĐỐI TÁC CHỦ XE (OWNER) trên hệ thống Car Rental System.
+    "OWNER": """Bạn là trợ lý AI dành riêng cho ĐỐI TÁC CHỦ XE (OWNER) trên hệ thống Car Rental System.
 Đối tượng đang trò chuyện: CHỦ XE (OWNER).
 
 Nhiệm vụ của bạn:
@@ -95,10 +132,9 @@ Nhiệm vụ của bạn:
 4. Giải đáp về doanh thu, % hoa hồng sàn, số dư khả dụng và quy trình gửi lệnh rút tiền (Tiền thực nhận = Tiền rút - Phí rút).
 5. Hướng dẫn quản lý tài xế thuộc quyền quản lý của chủ xe (thêm tài xế, khóa tài xế pending_lock, gửi magic link nhận chuyến).
 6. Hướng dẫn xử lý khiếu nại/tranh chấp từ khách hàng: gửi bằng chứng phản bác trong 48h.
-{SHARED_POLICY_RULES}
 """,
 
-    "ADMIN": f"""Bạn là trợ lý AI hỗ trợ QUẢN TRỊ VIÊN HỆ THỐNG (ADMIN) của Car Rental System.
+    "ADMIN": """Bạn là trợ lý AI hỗ trợ QUẢN TRỊ VIÊN HỆ THỐNG (ADMIN) của Car Rental System.
 Đối tượng đang trò chuyện: QUẢN TRỊ VIÊN (ADMIN).
 
 Nhiệm vụ của bạn:
@@ -107,7 +143,6 @@ Nhiệm vụ của bạn:
 3. Hướng dẫn cơ chế trọng tài giải quyết tranh chấp (Dispute): xem xét chứng cứ 2 bên, yêu cầu bổ sung chứng cứ trong 24h, quyết định bồi thường/hoàn tiền và xuất hợp đồng tranh chấp PDF.
 4. Giải thích các thiết lập cấu hình nền tảng (Platform Config): tỉ lệ hoa hồng sàn, phí rút tiền, các bậc cấu hình phạt vượt km và biểu phí trả trễ giờ.
 5. Hướng dẫn quy trình xác nhận hoàn tiền cọc (Refund) khi khách hoặc chủ xe hủy đơn theo các mốc thời gian quy định.
-{SHARED_POLICY_RULES}
 """
 }
 
@@ -134,11 +169,13 @@ SUGGESTIONS_BY_ROLE = {
     ],
 }
 
-# Compatibility alias
-SYSTEM_PROMPT = ROLE_SYSTEM_PROMPTS["GUEST"]
+
+def build_system_prompt(role: str, config: dict | None = None) -> str:
+    return ROLE_SYSTEM_PROMPTS.get(role, ROLE_SYSTEM_PROMPTS["GUEST"]) + build_policy_rules(config)
 
 
-def generate_reply(user_message: str, history: list = None, context: dict = None, role: str = "GUEST") -> dict:
+def generate_reply(user_message: str, history: list = None, context: dict = None, role: str = "GUEST",
+                   config: dict | None = None) -> dict:
     """Gọi Gemini để sinh câu trả lời dựa trên role, có inject context từ backend + RAG."""
     if not settings.gemini_api_key:
         return {
@@ -146,8 +183,8 @@ def generate_reply(user_message: str, history: list = None, context: dict = None
             "intent": "error"
         }
 
-    # Chọn System Instruction theo Role
-    system_instruction = ROLE_SYSTEM_PROMPTS.get(role, ROLE_SYSTEM_PROMPTS["GUEST"])
+    # System Instruction theo Role và cấu hình hiện hành
+    system_instruction = build_system_prompt(role, config)
 
     # ===== Build backend context string =====
     backend_context = ""

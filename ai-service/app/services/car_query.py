@@ -25,16 +25,24 @@ LOCATIONS = [
 ]
 SEAT_SIZES = [4, 5, 7, 8, 9, 16]
 
-_MONEY = r"(\d+(?:[.,]\d+)*)\s*(triệu|tr|k|nghìn|ngàn|đồng|đ|vnd)(?:\s*(rưỡi|\d))?(?!\w)"
+# Chữ số lẻ: "1tr5", "1 triệu 5" = 1,5 triệu; nhưng "1 triệu 7 chỗ" là 1 triệu, xe 7 chỗ
+_COUNTED = r"(?:\s*(?:-|đến|tới|hoặc)\s*\d+)?\s*(?:chỗ|cho ngồi|ghế|người|khách|ngày|hôm|tuần|tháng|xe|chiếc|tiếng|giờ)"
+_NUMBER = r"(?<!\d)(?<!\d[.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)"
+_DATE = r"(?<!\d)(?:\d{1,2}([/.-])\d{1,2}\1\d{4}|\d{1,2}/\d{1,2})(?!\d)"
+_MONEY = _NUMBER + r"\s*(triệu|tr|k|nghìn|ngàn|đồng|đ|vnd)(\s*rưỡi|(?<=[ur])\s*\d{3}(?:\s*(?:k|nghìn|ngàn))?|\d|\s+\d(?!" + _COUNTED + r"))?(?!\w)"
 
 
 def _to_vnd(number: str, unit: str, tail: str | None) -> int:
     if unit in ("đồng", "đ", "vnd"):
         return int(re.sub(r"[.,]", "", number))
+    if unit not in ("triệu", "tr") and re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", number):
+        return int(re.sub(r"[.,]", "", number)) * 1_000  # "1.500k" = 1,5 triệu
     value = float(number.replace(",", "."))
     if unit in ("triệu", "tr"):
-        if tail == "rưỡi":
+        if tail and tail.strip() == "rưỡi":
             value += 0.5
+        elif tail and len(digits := re.sub(r"\D", "", tail)) == 3:
+            value += int(digits) / 1000  # "1tr500", "1 triệu 500 nghìn" = 1,5 triệu
         elif tail:
             value += int(tail) / 10  # "1tr5" = 1,5 triệu
         return round(value * 1_000_000)
@@ -42,12 +50,20 @@ def _to_vnd(number: str, unit: str, tail: str | None) -> int:
 
 
 def _parse_price(msg: str) -> dict:
+    msg = re.sub(_DATE, " ", msg)  # "28.12.2026 - 2 triệu": ngày không phải giá
+    # "1.500.000 đến 2 triệu": từ hai dấu ngăn cách trở lên là số tiền viết đủ, thêm đơn vị nếu thiếu
+    msg = re.sub(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3}){2,})(?!\d)(?!\s*(?:đồng|đ|vnd)(?!\w))", r"\1đ", msg)
     found = [(m.start(), _to_vnd(*m.groups())) for m in re.finditer(_MONEY, msg)]
     # "từ 1 đến 2 triệu": số đầu dùng chung đơn vị với số sau
-    span = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:-|đến|tới)\s*" + _MONEY, msg)
-    if span:
+    span = re.search(_NUMBER + r"\s*(?:-|đến|tới)\s*" + _MONEY, msg)
+    # "1 triệu 5 đến 2 triệu": số 5 đã thuộc về số tiền đứng trước, không phải đầu khoảng giá
+    if span and not any(m.start() < span.start(1) < m.end() for m in re.finditer(_MONEY, msg)):
         number, unit, tail = span.group(2), span.group(3), span.group(4)
-        return {"min_price": _to_vnd(span.group(1), unit, None), "max_price": _to_vnd(number, unit, tail)}
+        low, high = _to_vnd(span.group(1), unit, None), _to_vnd(number, unit, tail)
+        if low > high and unit in ("triệu", "tr") and low >= 50_000_000:
+            low //= 1_000  # "từ 500 đến 1 triệu": 500 là nghìn đồng
+        low, high = sorted((low, high))
+        return {"min_price": low, "max_price": high}
     if not found:
         return {}
     if len(found) >= 2:

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Header
+from fastapi.concurrency import run_in_threadpool
 from app.models.schemas import (
     ChatRequest, ChatResponse, HistoryResponse,
     HistoryMessage, FeedbackRequest
@@ -7,7 +8,8 @@ from app.services.llm_service import (
     generate_reply, detect_intent, decode_role_from_token, SUGGESTIONS_BY_ROLE
 )
 from app.services.backend_client import (
-    get_my_bookings, search_cars, get_owner_bookings, get_admin_stats, get_support_hotline
+    get_my_bookings, search_cars, get_owner_bookings, get_admin_stats, get_support_hotline,
+    get_public_config
 )
 from app.services.car_query import parse_car_query, to_suggestions
 from app.services.emergency import build_emergency_reply
@@ -144,7 +146,8 @@ async def chat(
     source_filter = _detect_source_filter(request.message)
     if intent != "emergency" and (source_filter or intent in ("policy_inquiry", "general", "check_revenue")):
         try:
-            rag_context = retrieve_by_source(
+            rag_context = await run_in_threadpool(
+                retrieve_by_source,
                 request.message,
                 source_filter=source_filter,
                 top_k=30,
@@ -162,7 +165,11 @@ async def chat(
     if intent == "emergency":
         result = {"reply": build_emergency_reply(request.message, await get_support_hotline(), role)}
     else:
-        result = generate_reply(request.message, history, context, role=role)
+        # Gọi Gemini là I/O đồng bộ nên chạy ở thread riêng, tránh chặn event loop
+        result = await run_in_threadpool(
+            generate_reply, request.message, history, context,
+            role=role, config=await get_public_config(),
+        )
         # Gemini lỗi hoặc chưa cấu hình: kết quả tìm xe vẫn dùng được vì lấy thẳng từ backend
         if result["intent"] == "error" and car_cards is not None:
             result["reply"] = (
@@ -170,7 +177,8 @@ async def chat(
                 if car_cards else "Chưa có xe khớp yêu cầu. Bạn thử nới mức giá, số chỗ hoặc khu vực."
             )
 
-    # ===== Lưu history =====
+    # ===== Lưu history (đọc lại vì phiên có thể có tin mới trong lúc chờ) =====
+    history = list(_sessions.get(session_id, []))
     history.append({
         "role": "user",
         "content": request.message,
