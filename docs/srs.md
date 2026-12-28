@@ -38,7 +38,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 | Config | Tham số nền tảng lưu trong bảng `platform_config`, Admin chỉnh được |
 
 ### 1.4 Tài liệu liên quan
-- `docs/database-schema.sql`, `docs/erd.puml` — lược đồ CSDL 24 bảng.
+- `docs/database-schema.sql`, `docs/erd.puml` — lược đồ CSDL 25 bảng.
 - `docs/use-case-diagram.puml` — sơ đồ use case.
 - `docs/api-contract.md`, `openapi.yaml` — đặc tả API (lưu ý: `openapi.yaml` mô tả chi tiết 89 operation chính; danh mục đầy đủ 174 phương thức xử lý ở `docs/api-endpoints.md`, sinh bằng `node scripts/gen-api-endpoints.js`).
 - `docs/frontend-verification/*.md` — 10 bộ kịch bản kiểm thử giao diện.
@@ -53,7 +53,7 @@ Car Rental System là nền tảng kết nối **khách thuê xe**, **chủ xe �
 | Thành phần | Công nghệ | Ghi chú |
 |---|---|---|
 | Backend | Java 21, Spring Boot 4.0.8, Spring Security + JWT (JJWT), Spring Data JPA, Flyway, MapStruct, Lombok | 28 controller, **174** phương thức xử lý REST (`docs/api-endpoints.md`); context path `/api/v1`; Swagger UI qua springdoc |
-| CSDL | PostgreSQL 15 | 37 migration (V1–V37), **24 bảng** |
+| CSDL | PostgreSQL 15 | 39 migration (V1–V39), **25 bảng** |
 | Redis | Redis 7 | (1) Hàng đợi trễ (Sorted Set) cho tự hủy đơn đã cọc mà chủ xe chưa duyệt; (2) blacklist JWT khi đăng xuất (`TokenBlacklistService`, lưu SHA-256 của token với TTL bằng thời gian sống còn lại; Redis lỗi thì fail-open). Cấu hình nền tảng **không** cache bằng Redis mà cache trong bộ nhớ 60 giây |
 | Thư viện | Apache POI, Apache PDFBox | Nhập xe/tài xế từ Excel; xuất biên bản phán xử tranh chấp PDF |
 | Lưu trữ file | Ổ đĩa server, thư mục `uploads` | Phục vụ qua `/api/v1/files/**` |
@@ -108,7 +108,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-CAR-01 | Danh sách/tìm kiếm xe công khai (`/cars`, `/cars/search`, `/cars/available`), xem chi tiết, ảnh, đánh giá của xe | C04, C05 |
 | FR-CAR-02 | Chủ xe thêm/sửa/xóa xe; xe mới ở trạng thái `PENDING` chờ Admin duyệt; số chỗ chỉ nhận **4, 5, 7**; năm sản xuất 1990–2100; giá không âm | O02 |
 | FR-CAR-03 | Chủ xe tải ảnh xe, đổi trạng thái xe (`PATCH /owner/cars/{id}/status`) | O02 |
-| FR-CAR-04 | Chủ xe tải giấy tờ xe (đăng ký, đăng kiểm, bảo hiểm) — **chỉ có API**, chưa có màn hình | O03 |
+| FR-CAR-04 | Chủ xe tải giấy tờ xe (đăng ký, đăng kiểm, bảo hiểm) ở trang sửa xe, nhận ảnh hoặc PDF; Admin xem và xác nhận từng giấy tờ ở trang duyệt xe | O03 |
 | FR-CAR-05 | Chủ xe cấu hình giá (ngày thường, cuối tuần, lễ, có tài xế, phí giao xe, phí vệ sinh…) và chặn lịch xe (`POST /cars/{id}/blocked-dates`). Giao diện tạo/sửa xe có ô giá ngày thường và giá cuối tuần; trang sửa xe có mục thêm/gỡ lịch chặn (`POST`/`DELETE /cars/{id}/blocked-dates`); các trường giá khác (lễ, có tài xế, phí giao xe…) chỉ qua API `PUT /cars/{id}/pricing` | O04 |
 | FR-CAR-06 | Nhập xe hàng loạt từ Excel **11 cột**: Biển số, Hãng, Model, Năm, Số chỗ, Loại xe, Hộp số, Nhiên liệu, Giá/ngày, Địa chỉ, Mô tả; dòng lỗi được báo riêng, xe nhập ở trạng thái `PENDING` | O11 |
 | FR-CAR-07 | Admin duyệt / từ chối xe (`PUT /cars/{id}/approve|reject`) | AD01 |
@@ -117,7 +117,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 
 | Mã | Yêu cầu | UC |
 |---|---|---|
-| FR-BK-01 | Tạo đơn: kiểm tra KYC (tự lái), xe `AVAILABLE` hoặc `RENTED`, chủ xe không tự thuê xe mình, ngày trả sau ngày nhận, **không trùng đơn đang hiệu lực**, **không trùng lịch chủ xe đã chặn** (kiểm tra ở server) | C06 |
+| FR-BK-01 | Tạo đơn: kiểm tra KYC (tự lái), xe `AVAILABLE` hoặc `RENTED`, chủ xe không tự thuê xe mình, ngày trả sau ngày nhận, **không trùng đơn đang hiệu lực**, **không trùng lịch chủ xe đã chặn** (kiểm tra ở server, khóa dòng xe nên các yêu cầu đồng thời chỉ một đơn được nhận) | C06 |
 | FR-BK-02 | Báo giá tự động: số ngày = làm tròn lên theo khối 24h (tối thiểu 1); tiền thuê cộng **giá từng ngày** (T7/CN dùng giá cuối tuần nếu có); cộng phí giao xe, bảo hiểm `insurance_fee_per_day` (100.000đ/ngày, nếu chọn), phí tài xế `driver_fee_per_day` (500.000đ/ngày, nếu thuê có tài xế); cọc = 30% tổng | C06 |
 | FR-BK-03 | Thuê có tài xế: hệ thống chỉ nhận đơn khi chủ xe còn tài xế `ACTIVE/BUSY` rảnh lịch; khách có thể chọn tài xế hoặc để hệ thống chọn ngẫu nhiên tài xế rảnh | C06 |
 | FR-BK-04 | Khách xem danh sách và chi tiết đơn của mình; chủ xe xem đơn của các xe mình | C08, O05 |
@@ -130,7 +130,7 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | Mã | Yêu cầu | UC |
 |---|---|---|
 | FR-PAY-01 | Tạo thanh toán `DEPOSIT` khi đơn `PENDING`, `REMAINING` khi đơn `RETURNED`; **server tự tính số tiền** từ đơn, từ chối nếu client gửi sai | C07, C16 |
-| FR-PAY-02 | Callback MoMo xác minh chữ ký HMAC-SHA256; với credential DEMO, callback bị từ chối và luồng demo đi qua `POST /payments/{id}/mock-success` (chỉ chủ payment hoặc Admin) | C07, C16 |
+| FR-PAY-02 | Có khóa MoMo thật hoặc sandbox: backend tạo giao dịch, chuyển khách sang trang MoMo, chỉ ghi nhận khi thông báo của MoMo đúng chữ ký HMAC-SHA256 và đúng số tiền. Với credential DEMO: giao dịch đi qua `POST /payments/{id}/mock-success` (chỉ chủ payment hoặc Admin). ZaloPay, VNPay, thẻ ngân hàng luôn là giả lập | C07, C16 |
 | FR-PAY-03 | Cọc thành công: đơn → `PAID`, đưa vào hàng đợi tự hủy 4h, thông báo chủ xe. Quyết toán thành công: đơn → `COMPLETED` | C07, C16 |
 | FR-PAY-04 | Yêu cầu hoàn tiền (`refunds`) ở trạng thái `PENDING`; Admin duyệt (`SUCCESS`) hoặc từ chối (`CANCELLED`). Hoàn tiền thủ công `POST /payments/{id}/refund` và đánh dấu đã cọc `PUT /bookings/{id}/paid` chỉ dành cho Admin | AD02 |
 
@@ -152,6 +152,8 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-DRV-02 | Nhập tài xế từ Excel **10 cột**: Tên, SĐT, Email, CCCD, Số GPLX, Hạng GPLX, Ngày hết hạn GPLX, Ngày sinh, Địa chỉ, Số năm kinh nghiệm | O12 |
 | FR-DRV-03 | Phân công: tạo lượt `driver_assignments` có token, hạn phản hồi **3 giờ**, gửi Magic Link qua SMS giả lập; quá hạn → `EXPIRED` và tự gán tài xế rảnh kế tiếp; tối đa **5 lượt**/đơn | O10 |
 | FR-DRV-04 | Tài xế mở Magic Link xem thông tin chuyến, nhận hoặc từ chối (kèm lý do) | D01, D02, D03 |
+| FR-DRV-05 | Từ Magic Link, tài xế xem lịch chạy các chuyến đang chờ và sắp tới, xem thu nhập từng chuyến đã hoàn tất (`driver_fee_per_day` × số ngày) | D02, D05 |
+| FR-INC-01 | Khách và tài xế báo sự cố (tai nạn, xe hỏng, trễ giờ, khác) cho chuyến; chủ xe và Admin nhận thông báo, ghi cách xử lý và đóng sự cố; người báo nhận lại thông báo | D04, AI04 |
 
 ### 3.7 Đánh giá (`ReviewController`)
 
@@ -205,7 +207,8 @@ Mã yêu cầu dạng `FR-<phân hệ>-<số>`; cột "UC" tham chiếu mục 4.
 | FR-AI-01 | `POST /ai/chat`: nhận tin nhắn + JWT (tùy chọn), xác định vai trò GUEST/CUSTOMER/OWNER/ADMIN, nhận diện ý định bằng từ khóa, trả lời bằng Gemini kèm gợi ý câu hỏi theo vai trò | AI01–AI04 |
 | FR-AI-02 | Truy xuất RAG từ ChromaDB (13 tài liệu, tự đánh chỉ mục khi khởi động; `POST /ai/rag/reindex`, `GET /ai/rag/stats`) | AI02 |
 | FR-AI-03 | Tra cứu dữ liệu thật bằng JWT của người dùng: đơn của khách (`/bookings/my`), đơn của chủ xe (`/bookings/owner`), số liệu Admin (`/admin/dashboard/stats`) | AI03 |
-| FR-AI-04 | Gợi ý xe: lấy danh sách xe công khai (`/cars`, 10 xe đầu) đưa vào ngữ cảnh | AI01 |
+| FR-AI-04 | Gợi ý xe: tách giá, số chỗ, loại xe, hãng, địa điểm, hộp số, nhiên liệu từ câu hỏi, lọc qua `/cars/search`, trả về thẻ xe bấm được | AI01 |
+| FR-AI-05 | Câu hỏi khẩn cấp: trả lời bằng quy trình cố định (113, 114, 115, hotline trong cấu hình), không phụ thuộc Gemini, kèm liên kết báo sự cố cho chuyến đang thuê | AI04 |
 
 ---
 
@@ -228,7 +231,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-C04 | Tìm kiếm xe | Khách vãng lai, Khách hàng | Hoàn thiện | `GET /cars`, `/cars/search`, `/cars/available`; `SearchPage.jsx` |
 | UC-C05 | Xem chi tiết xe | Khách vãng lai, Khách hàng | Hoàn thiện | `GET /cars/{id}`, `/cars/{id}/reviews`, `/cars/{id}/images`; `CarDetailPage.jsx` |
 | UC-C06 | Đặt xe & báo giá | Khách hàng | Hoàn thiện | `POST /bookings`; `PricingService`; `BookingPage.jsx` |
-| UC-C07 | Thanh toán cọc | Khách hàng, MoMo | MVP | `POST /payments`, `POST /payments/{id}/mock-success`; `MomoGateway` (sandbox); `PaymentPage.jsx` |
+| UC-C07 | Thanh toán cọc | Khách hàng, MoMo | Hoàn thiện (MoMo sandbox / giả lập) | `POST /payments`, `POST /payments/callback/momo`, `/payments/{id}/mock-success`; `MomoGateway`; `PaymentPage.jsx`, `PaymentResultPage.jsx`; `MomoCallbackTest`, `MomoGatewayCreateTest` |
 | UC-C08 | Quản lý đơn thuê | Khách hàng | Hoàn thiện | `GET /bookings/my`, `/bookings/{id}`; `MyBookingsPage.jsx`, `BookingDetailPage.jsx` |
 | UC-C09 | Ký biên bản bàn giao số | Khách hàng | Hoàn thiện | `GET /handovers/booking/{id}`, `POST /handovers/{id}/sign`; `HandoverPage.jsx`, `SignatureCanvas.jsx` |
 | UC-C10 | Đánh giá sau chuyến (CSAT) | Khách hàng | Hoàn thiện | `POST /reviews`; `ReviewPage.jsx` |
@@ -237,7 +240,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | UC-C13 | Tính phí vượt km | Hệ thống (khi lập biên bản RETURN) | Hoàn thiện | `HandoverServiceImpl.calculateKmOverage`; `HandoverKmOverageTest` |
 | UC-C14 | Quên mật khẩu bằng OTP | Người dùng (Khách/Chủ xe/Admin) | Hoàn thiện (SMS giả lập) | `POST /auth/forgot-password`, `/auth/reset-password`; `OtpServiceImpl`; `ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx` |
 | UC-C15 | Cập nhật hồ sơ & đổi mật khẩu | Người dùng đã đăng nhập | Hoàn thiện | `GET/PUT /auth/me`, `/users/me`, `POST /auth/change-password`; `ProfilePage.jsx` |
-| UC-C16 | Thanh toán quyết toán phần còn lại | Khách hàng, MoMo | MVP | `POST /payments` (`paymentType=REMAINING`) + `mock-success`; `PaymentFinalPage.jsx` |
+| UC-C16 | Thanh toán quyết toán phần còn lại | Khách hàng, MoMo | Hoàn thiện (MoMo sandbox / giả lập) | `POST /payments` (`paymentType=REMAINING`), dùng chung luồng MoMo với C07; `PaymentFinalPage.jsx`, `PaymentResultPage.jsx` |
 | UC-C17 | Khiếu nại / phản tố tranh chấp (phía khách) | Khách hàng | Hoàn thiện | `POST /disputes`, `PUT /disputes/{id}/accept|counter-evidence|submit-review|submit-evidence`, `GET /disputes/my|against-me`; `DisputesPage.jsx` |
 | UC-C18 | Trả lời phản hồi đánh giá | Khách hàng | Hoàn thiện | `POST /reviews/{id}/customer-reply`, `/reviews/{id}/replies`; `ReviewThread.jsx` (route `/my-reviews/:reviewId`) |
 | UC-C19 | Trung tâm thông báo | Khách hàng, Chủ xe, Admin | Hoàn thiện | `NotificationController` (7 endpoint); `NotificationsPage.jsx`; polling 30s ở `WheelNav.jsx` |
@@ -248,7 +251,7 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 |---|---|---|---|---|
 | UC-O01 | Đăng ký làm chủ xe | Khách hàng | Hoàn thiện | `POST /owner-register/submit`, `/owner-register/{id}/upload`, `GET /owner-register/my`; `OwnerRegisterPage.jsx` |
 | UC-O02 | Quản lý xe (CRUD) | Chủ xe | Hoàn thiện | `POST/PUT/DELETE /cars`, `GET /cars/my`, `GET /owner/cars`, `PATCH /owner/cars/{id}/status`, `/cars/{id}/images`; `CreateCarPage.jsx`, `CarEditPage.jsx`, `OwnerCarsPage.jsx` |
-| UC-O03 | Upload giấy tờ xe | Chủ xe | MVP | `POST /cars/{id}/documents` — chỉ có API, frontend không gọi; cột `verified` luôn FALSE |
+| UC-O03 | Upload giấy tờ xe | Chủ xe, Admin | Hoàn thiện | `POST/GET /cars/{id}/documents`, `PUT /cars/{id}/documents/{docId}/verify`; `CarDocuments.jsx` ở trang sửa xe và trang duyệt xe |
 | UC-O04 | Cấu hình giá & chặn lịch | Chủ xe | Hoàn thiện | CreateCarPage/CarEditPage có ô **giá ngày thường** và **giá cuối tuần** (gửi qua `POST/PUT /cars`); CarEditPage có mục thêm/gỡ lịch chặn (`POST`/`DELETE /cars/{id}/blocked-dates`), CarDetailPage hiển thị “Lịch đã kín” cho khách; server chặn đặt trùng lịch. Giá có tài xế, phí giao xe… vẫn chỉ qua API `PUT /cars/{id}/pricing`. `price_holiday`, `deposit_percent`, `base_km_per_day` theo xe chưa được dùng khi tính giá |
 | UC-O05 | Duyệt / từ chối đơn | Chủ xe | Hoàn thiện | `PUT /bookings/{id}/status` (APPROVED / CANCELLED); `OwnerBookingsPage.jsx` |
 | UC-O06 | Lập & cập nhật biên bản bàn giao | Chủ xe | Hoàn thiện | `POST /handovers/pickup`, `/handovers/return`, `/handovers/{id}/sign`, `/handovers/upload-image`; `HandoverFormModal.jsx` |
@@ -266,19 +269,19 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 | ID | Tên | Tác nhân | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
 | UC-D01 | Truy cập bằng Magic Link | Tài xế | Hoàn thiện (SMS giả lập) | `GET /driver/assignments/{id}?token=`; route `/driver/assignment/:id`; `DriverAssignmentPage.jsx` |
-| UC-D02 | Xem lịch chạy | Tài xế | MVP | Chỉ xem chi tiết **một** chuyến qua link; không có danh sách lịch chạy |
+| UC-D02 | Xem lịch chạy | Tài xế | Hoàn thiện | `GET /driver/assignments/{id}/schedule?token=`; `DriverPortal.jsx`; `DriverPortalServiceTest` |
 | UC-D03 | Nhận / từ chối chuyến | Tài xế | Hoàn thiện | `POST /driver/assignments/{id}/accept|reject?token=`; hạn 3h, tối đa 5 lượt; biên bản bị chặn khi tài xế chưa nhận (`HandoverDriverAcceptedTest`) |
-| UC-D04 | Báo sự cố | Tài xế | Chỉ đặc tả | Không có endpoint / màn hình |
-| UC-D05 | Xem thu nhập | Tài xế | Chỉ đặc tả | Không có endpoint / màn hình |
+| UC-D04 | Báo sự cố | Tài xế | Hoàn thiện | `POST/GET /driver/assignments/{id}/incidents?token=`, `PUT /incidents/{id}/resolve`; bảng `incidents` (V39); `IncidentPanel.jsx`; `IncidentServiceTest` |
+| UC-D05 | Xem thu nhập | Tài xế | Hoàn thiện | `GET /driver/assignments/{id}/earnings?token=`; `DriverPortal.jsx`; `DriverPortalServiceTest` |
 
 ### 4.4 Trợ lý AI
 
 | ID | Tên | Tác nhân | Trạng thái | Bằng chứng |
 |---|---|---|---|---|
-| UC-AI01 | Gợi ý xe | Khách vãng lai, Khách hàng, AI | MVP | Ý định `search_car` → `GET /cars` không lọc tham số, lấy 10 xe đầu (`backend_client.search_cars`, `llm_service.generate_reply`) |
+| UC-AI01 | Gợi ý xe | Khách vãng lai, Khách hàng, AI | Hoàn thiện | `car_query.py` tách điều kiện → `GET /cars/search`; thẻ xe trong `Concierge.jsx`; `tests/test_car_query.py` |
 | UC-AI02 | Tư vấn thủ tục (RAG) | Mọi vai trò, AI | Hoàn thiện | `rag_service.py` (ChromaDB, 13 tài liệu), `SOURCE_FILTER_MAP` trong `chat.py` |
 | UC-AI03 | Tra cứu đơn / số liệu realtime qua JWT | Khách hàng, Chủ xe, Admin, AI | Hoàn thiện | `get_my_bookings`, `get_owner_bookings`, `get_admin_stats` trong `backend_client.py` |
-| UC-AI04 | Hướng dẫn xử lý sự cố khẩn cấp | Khách hàng, AI | MVP | Ý định `emergency` (từ khóa "sự cố", "tai nạn"…) → trả lời bằng RAG; không có chuyển tiếp tổng đài/tạo phiếu |
+| UC-AI04 | Hướng dẫn xử lý sự cố khẩn cấp | Khách hàng, AI | Hoàn thiện | `emergency.py` trả lời quy trình cố định, dẫn tới `POST /incidents` ở trang chi tiết đơn; không có tổng đài trực tuyến |
 
 ### 4.5 Quản trị viên
 
@@ -299,11 +302,13 @@ Mã C01–AD05 giữ nguyên theo báo cáo cũ (39 UC); các UC bổ sung từ 
 
 | Nhóm | Hoàn thiện | MVP | Chỉ đặc tả | Tổng |
 |---|---|---|---|---|
-| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 32 | 5 (C07, O03, D02, AI01, AI04) | 2 (D04, D05) | 39 |
-| 13 UC bổ sung (C14–C19, O13–O14, AD06–AD10) | 12 | 1 (C16) | 0 | 13 |
-| **Tổng** | **44** | **6** | **2** | **52** |
+| 39 UC gốc (C01–C13, O01–O12, D01–D05, AI01–AI04, AD01–AD05) | 39 | 0 | 0 | 39 |
+| 13 UC bổ sung (C14–C19, O13–O14, AD06–AD10) | 13 | 0 | 0 | 13 |
+| **Tổng** | **52** | **0** | **0** | **52** |
 
 So với báo cáo cũ: UC-D03 chuyển từ MVP lên Hoàn thiện (luồng nhận/từ chối, hạn 3h, tự gán lại đã chạy đầy đủ); UC-AI01 chuyển từ Hoàn thiện xuống MVP (chưa lọc xe theo nhu cầu); UC-O04 chuyển từ MVP lên Hoàn thiện sau khi bổ sung giao diện giá cuối tuần và lịch chặn (28/11).
+
+Cập nhật 28/12/2026: UC-C07, C16, O03, D02, AI01, AI04 chuyển từ MVP lên Hoàn thiện; UC-D04, D05 chuyển từ Chỉ đặc tả lên Hoàn thiện. Thanh toán chưa chạy với tài khoản MoMo thật (cần hợp đồng đối tác), xem mục 7.2.
 
 ### 4.7 Đặc tả chi tiết một số UC trọng yếu
 
@@ -368,7 +373,7 @@ Ghi chú: `V38__add_fee_configs.sql` thêm config `insurance_fee_per_day` = 1000
 | NFR-08 | Khả năng cấu hình | Tham số phí/chính sách lưu trong `platform_config`, áp dụng ngay sau khi Admin sửa | Có |
 | NFR-09 | Khả dụng giao diện | Tiếng Việt; hộp thoại xác nhận thay cho `alert` trình duyệt (`DialogContext`); chữ ký trên màn hình cảm ứng/chuột | Có |
 | NFR-10 | Tài liệu API | Swagger UI tại `/api/v1/swagger-ui.html` (springdoc) | Có; `openapi.yaml` thủ công đang lệch với code |
-| NFR-11 | Khả năng bảo trì | Lược đồ CSDL quản lý bằng Flyway (V1–V37), migration idempotent (`IF NOT EXISTS`) | Có |
+| NFR-11 | Khả năng bảo trì | Lược đồ CSDL quản lý bằng Flyway (V1–V39), migration idempotent (`IF NOT EXISTS`) | Có |
 | NFR-12 | Kiểm thử | Unit test JUnit 5 + Mockito cho nghiệp vụ tính tiền, hủy/hoàn, biên bản, thanh toán, đánh giá, blacklist JWT | 86 lượt test backend tại thời điểm viết (82 ở mốc review + 4 test blacklist mới), xem `docs/test-plan.md` |
 | NFR-13 | Hiệu năng | — | Chưa có số đo; tài liệu này **không** cam kết thời gian phản hồi cụ thể |
 
@@ -384,10 +389,10 @@ Ghi chú: `V38__add_fee_configs.sql` thêm config `insurance_fee_per_day` = 1000
 - SMS (OTP, Magic Link) chỉ có `MockNotificationSender` in ra console ở mọi profile; tích hợp nhà mạng thật cần thêm một bean `NotificationSender` khác.
 
 ### 7.2 Ngoài phạm vi (phiên bản hiện tại)
-1. Cổng thanh toán thật (MoMo production, VNPay, ZaloPay) và hoàn tiền tự động qua cổng — hiện MoMo sandbox + giả lập.
+1. Thanh toán bằng tiền thật: MoMo mới nối tới sandbox, ZaloPay, VNPay và thẻ ngân hàng là giả lập; hoàn tiền tự động qua cổng.
 2. SMS thật, email, thông báo đẩy thời gian thực (WebSocket) — hiện thông báo in-app polling 30 giây, SMS in ra console.
 3. Lưu trữ đám mây (Cloudinary/S3) — hiện lưu đĩa server.
 4. Xuất báo cáo Excel — chỉ có nhập.
-5. Ứng dụng di động; tài khoản web cho tài xế; báo sự cố và xem thu nhập của tài xế (UC-D04, UC-D05).
+5. Ứng dụng di động; tài khoản web cho tài xế (tài xế dùng Magic Link).
 6. Giá ngày lễ, % cọc và định mức km riêng theo từng xe (đã có cột nhưng chưa dùng khi tính tiền).
 7. Xe ngoài nhóm 4/5/7 chỗ.

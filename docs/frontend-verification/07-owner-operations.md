@@ -4,9 +4,9 @@ Module: 07-owner-operations
 
 Reference: frontend/src/App.jsx
 
-Status: Proposed test specification.
+Status: Executed on 2026-12-28 (automated browser run).
 
-These scenarios have not been executed.
+Method, environment and defects found: [ket-qua-thuc-thi.md](ket-qua-thuc-thi.md).
 
 Expected results describe acceptance criteria.
 
@@ -20,7 +20,7 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 |---|---|
 | Route | /owner/dashboard |
 | Component | OwnerDashboard |
-| Allowed roles | OWNER ADMIN |
+| Allowed roles | OWNER |
 | Purpose | Owner statistics |
 
 ### 07-owner-operations-001 - Direct route navigation
@@ -35,7 +35,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /owner/dashboard; nội dung "Chương Chủ Xe — Doanh Thu Doanh thu. TỔNG THU NHẬP 6.290.000đ Sau khi "
 
 ### 07-owner-operations-002 - Authorized access
 
@@ -49,7 +51,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với OWNER
 
 ### 07-owner-operations-003 - Unauthenticated access
 
@@ -63,7 +67,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 2 lời gọi
 
 ### 07-owner-operations-004 - Unauthorized role
 
@@ -77,7 +83,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, ADMIN nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 07-owner-operations-005 - Browser refresh
 
@@ -91,7 +99,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /owner/dashboard, nội dung giữ nguyên
 
 ### 07-owner-operations-006 - Slow network
 
@@ -105,7 +115,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Chủ Xe — Doanh Thu Doanh thu. TỔNG THU"; tải xong hiện "Chương Chủ Xe — Doanh Thu Doanh thu. TỔNG THU"
 
 ### 07-owner-operations-007 - Network failure
 
@@ -119,7 +131,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 07-owner-operations-008 - Responsive layout
 
@@ -133,7 +147,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 07-owner-operations-009 - Keyboard navigation
 
@@ -147,7 +163,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 8 điều khiển
 
 ### 07-owner-operations-010 - Invalid input or identifier
 
@@ -161,7 +179,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Trang chỉ hiển thị số liệu, không có ô nhập hoặc tham số
 
 ### 07-owner-operations-011 - Repeated interaction
 
@@ -175,7 +195,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Trang chỉ hiển thị số liệu và liên kết, không có thao tác ghi
 
 ### 07-owner-operations-012 - State consistency
 
@@ -189,7 +211,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "7.135.500": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -214,7 +238,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /owner/bookings; nội dung "Chương Chủ Xe — Đơn Hàng Đơn của tôi. TẤT CẢ CHỜ THANH TOÁN ĐÃ CỌC ĐÃ "
 
 ### 07-owner-operations-014 - Authorized access
 
@@ -228,7 +254,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với OWNER, ADMIN
 
 ### 07-owner-operations-015 - Unauthenticated access
 
@@ -242,7 +270,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 6 lời gọi
 
 ### 07-owner-operations-016 - Unauthorized role
 
@@ -256,7 +286,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER nhận màn hình 403; backend từ chối 0 lời gọi API theo vai trò
 
 ### 07-owner-operations-017 - Browser refresh
 
@@ -270,7 +302,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /owner/bookings, nội dung giữ nguyên
 
 ### 07-owner-operations-018 - Slow network
 
@@ -284,7 +318,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Chủ Xe — Đơn Hàng Đơn của tôi. TẤT CẢ "; tải xong hiện "Chương Chủ Xe — Đơn Hàng Đơn của tôi. TẤT CẢ "
 
 ### 07-owner-operations-019 - Network failure
 
@@ -298,7 +334,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 07-owner-operations-020 - Responsive layout
 
@@ -312,7 +350,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 07-owner-operations-021 - Keyboard navigation
 
@@ -326,7 +366,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 8 điều khiển
 
 ### 07-owner-operations-022 - Invalid input or identifier
 
@@ -340,7 +382,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** hủy không ghi lý do: "Vui lòng nhập lý do hủy đơn và lời xin lỗi khách hàng trước khi xác nhận."
 
 ### 07-owner-operations-023 - Repeated interaction
 
@@ -354,7 +398,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1
 
 ### 07-owner-operations-024 - State consistency
 
@@ -368,7 +414,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -393,7 +441,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /owner/drivers; nội dung "Chương Chủ Xe — Đội Tài Xế Đội tài xế. 4 TÀI XẾ 📥 IMPORT EXCEL + THÊM"
 
 ### 07-owner-operations-026 - Authorized access
 
@@ -407,7 +457,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với OWNER, ADMIN
 
 ### 07-owner-operations-027 - Unauthenticated access
 
@@ -421,7 +473,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 07-owner-operations-028 - Unauthorized role
 
@@ -435,7 +489,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER nhận màn hình 403; backend từ chối 0 lời gọi API theo vai trò
 
 ### 07-owner-operations-029 - Browser refresh
 
@@ -449,7 +505,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /owner/drivers, nội dung giữ nguyên
 
 ### 07-owner-operations-030 - Slow network
 
@@ -463,7 +521,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Chủ Xe — Đội Tài Xế Đội tài xế. 📥 IMP"; tải xong hiện "Chương Chủ Xe — Đội Tài Xế Đội tài xế. 4 TÀI "
 
 ### 07-owner-operations-031 - Network failure
 
@@ -477,7 +537,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 07-owner-operations-032 - Responsive layout
 
@@ -491,7 +553,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 07-owner-operations-033 - Keyboard navigation
 
@@ -505,7 +569,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 14 điều khiển
 
 ### 07-owner-operations-034 - Invalid input or identifier
 
@@ -519,7 +585,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** thêm tài xế bỏ trống: "Tên không được để trống"
 
 ### 07-owner-operations-035 - Repeated interaction
 
@@ -533,7 +601,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1
 
 ### 07-owner-operations-036 - State consistency
 
@@ -547,7 +617,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -557,7 +629,7 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 |---|---|
 | Route | /owner/withdrawals |
 | Component | OwnerWithdrawalsPage |
-| Allowed roles | OWNER ADMIN |
+| Allowed roles | OWNER |
 | Purpose | Withdrawal requests |
 
 ### 07-owner-operations-037 - Direct route navigation
@@ -572,7 +644,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /owner/withdrawals; nội dung "← VỀ DOANH THU Chương Chủ Xe — Rút Tiền Rút tiền. + YÊU CẦU RÚT TIỀN T"
 
 ### 07-owner-operations-038 - Authorized access
 
@@ -586,7 +660,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với OWNER
 
 ### 07-owner-operations-039 - Unauthenticated access
 
@@ -600,7 +676,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 2 lời gọi
 
 ### 07-owner-operations-040 - Unauthorized role
 
@@ -614,7 +692,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, ADMIN nhận màn hình 403; backend từ chối 4 lời gọi API theo vai trò
 
 ### 07-owner-operations-041 - Browser refresh
 
@@ -628,7 +708,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /owner/withdrawals, nội dung giữ nguyên
 
 ### 07-owner-operations-042 - Slow network
 
@@ -642,7 +724,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "← VỀ DOANH THU Chương Chủ Xe — Rút Tiền Rút t"; tải xong hiện "← VỀ DOANH THU Chương Chủ Xe — Rút Tiền Rút t"
 
 ### 07-owner-operations-043 - Network failure
 
@@ -656,7 +740,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 07-owner-operations-044 - Responsive layout
 
@@ -670,7 +756,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 07-owner-operations-045 - Keyboard navigation
 
@@ -684,7 +772,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 6 điều khiển
 
 ### 07-owner-operations-046 - Invalid input or identifier
 
@@ -698,7 +788,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "Số tiền rút tối thiểu 100.000đ"; vượt số dư: "Số dư không đủ. Hiện có: 6.090.000đ"
 
 ### 07-owner-operations-047 - Repeated interaction
 
@@ -712,7 +804,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 yêu cầu rút toàn bộ số dư: 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 07-owner-operations-048 - State consistency
 
@@ -726,7 +820,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -735,8 +831,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 | Metric | Value |
 |---|---|
 | Planned scenarios | 48 |
-| Executed scenarios | 0 |
-| Passed scenarios | Not evaluated |
-| Failed scenarios | Not evaluated |
+| Executed scenarios | 44 |
+| Passed scenarios | 44 |
+| Failed scenarios | 0 |
+| Not applicable scenarios | 4 |
 
-Update execution results after actual verification.
+Re-run and update these results after changing a screen.

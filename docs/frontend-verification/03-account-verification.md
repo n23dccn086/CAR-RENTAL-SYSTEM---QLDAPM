@@ -4,9 +4,9 @@ Module: 03-account-verification
 
 Reference: frontend/src/App.jsx
 
-Status: Proposed test specification.
+Status: Executed on 2026-12-28 (automated browser run).
 
-These scenarios have not been executed.
+Method, environment and defects found: [ket-qua-thuc-thi.md](ket-qua-thuc-thi.md).
 
 Expected results describe acceptance criteria.
 
@@ -35,7 +35,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /verification; nội dung "Chương Xác Thực Xác thực tài khoản. Upload GPLX, CCCD và ảnh chân dung"
 
 ### 03-account-verification-002 - Authorized access
 
@@ -49,7 +51,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER (DRIVER không có tài khoản web)
 
 ### 03-account-verification-003 - Unauthenticated access
 
@@ -63,7 +67,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 03-account-verification-004 - Unauthorized role
 
@@ -77,7 +83,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** ADMIN nhận màn hình 403; backend từ chối 0 lời gọi API theo vai trò
 
 ### 03-account-verification-005 - Browser refresh
 
@@ -91,7 +99,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /verification, nội dung giữ nguyên
 
 ### 03-account-verification-006 - Slow network
 
@@ -105,7 +115,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Đang tải..."; tải xong hiện "Chương Xác Thực Xác thực tài khoản. Upload GP"
 
 ### 03-account-verification-007 - Network failure
 
@@ -119,7 +131,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 03-account-verification-008 - Responsive layout
 
@@ -133,7 +147,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 03-account-verification-009 - Keyboard navigation
 
@@ -147,7 +163,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 1 điều khiển
 
 ### 03-account-verification-010 - Invalid input or identifier
 
@@ -161,7 +179,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** chọn file không phải ảnh: "Chỉ chấp nhận file ảnh"; chưa chọn ảnh: nút gửi bị khóa
 
 ### 03-account-verification-011 - Repeated interaction
 
@@ -175,7 +195,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 2 lời gọi ghi (2 thành công), số bản ghi tăng 5, cho phép 5
 
 ### 03-account-verification-012 - State consistency
 
@@ -189,7 +211,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -214,7 +238,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /owner-register; nội dung "Chương Đăng Ký Chủ Xe Đăng ký chủ xe. Hoàn thành 4 bước để gửi yêu cầu"
 
 ### 03-account-verification-014 - Authorized access
 
@@ -228,7 +254,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER
 
 ### 03-account-verification-015 - Unauthenticated access
 
@@ -242,7 +270,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 03-account-verification-016 - Unauthorized role
 
@@ -256,7 +286,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** OWNER, ADMIN nhận màn hình 403; backend từ chối 0 lời gọi API theo vai trò
 
 ### 03-account-verification-017 - Browser refresh
 
@@ -270,7 +302,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /owner-register, nội dung giữ nguyên
 
 ### 03-account-verification-018 - Slow network
 
@@ -284,7 +318,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Đang tải..."; tải xong hiện "Chương Đăng Ký Chủ Xe Đăng ký chủ xe. Hoàn th"
 
 ### 03-account-verification-019 - Network failure
 
@@ -298,7 +334,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 03-account-verification-020 - Responsive layout
 
@@ -312,7 +350,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 03-account-verification-021 - Keyboard navigation
 
@@ -326,7 +366,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 2 điều khiển
 
 ### 03-account-verification-022 - Invalid input or identifier
 
@@ -340,7 +382,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "Vui lòng nhập họ tên (≥2 ký tự)"; CCCD sai: "Số CCCD phải là 12 chữ số"
 
 ### 03-account-verification-023 - Repeated interaction
 
@@ -354,7 +398,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 2 lời gọi ghi (2 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 yêu cầu đăng ký: 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 03-account-verification-024 - State consistency
 
@@ -368,7 +414,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -377,8 +425,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 | Metric | Value |
 |---|---|
 | Planned scenarios | 24 |
-| Executed scenarios | 0 |
-| Passed scenarios | Not evaluated |
-| Failed scenarios | Not evaluated |
+| Executed scenarios | 24 |
+| Passed scenarios | 24 |
+| Failed scenarios | 0 |
+| Not applicable scenarios | 0 |
 
-Update execution results after actual verification.
+Re-run and update these results after changing a screen.

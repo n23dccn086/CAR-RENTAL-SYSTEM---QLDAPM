@@ -3,7 +3,7 @@
 '   Hình 1.1  Use Case tổng quát          Hình 3.2  Tuần tự Đặt xe & Thanh toán cọc
 '   Hình 2.1  Bảng Kanban Trello          Hình 3.3  Chuyển trạng thái Đơn đặt xe
 '   Hình 2.2  Kiến trúc tổng thể          Hình 6.1  Kiểm thử API đăng nhập (Postman)
-'   Hình 3.1  WBS                         Hình F.1  ERD đầy đủ 24 bảng
+'   Hình 3.1  WBS                         Hình F.1  ERD đầy đủ 25 bảng
 '                                         Hình F.2  ERD các thực thể cốt lõi
 ' Cách dùng: mỗi khối @start... @end... là một hình — dán từng khối vào planttext.com.
 ' =============================================================================
@@ -171,7 +171,7 @@ package "Client (Trình duyệt)" {
 
 package "Server Backend" {
   rectangle "Spring Boot 4.0.8\n(Java 21)" as BE
-  database "PostgreSQL 15\n(Flyway V1–V38)" as PG
+  database "PostgreSQL 15\n(Flyway V1–V39)" as PG
   rectangle "Redis 7\n(Queue + Blacklist)" as RD
 }
 
@@ -313,9 +313,9 @@ title Hình 6.1: Kiểm thử API đăng nhập trên Postman
 
 ' ============================================================ HÌNH F.1
 @startuml erd
-title Hình F.1: Sơ đồ cơ sở dữ liệu quan hệ thực thể (ERD – 24 bảng)
+title Hình F.1: Sơ đồ cơ sở dữ liệu quan hệ thực thể (ERD – 25 bảng)
 ' =============================================================================
-' CAR RENTAL SYSTEM — Sơ đồ thực thể quan hệ (ERD), 24 bảng
+' CAR RENTAL SYSTEM — Sơ đồ thực thể quan hệ (ERD), 25 bảng
 ' Nguồn: Flyway migration V1..V37 (backend/src/main/resources/db/migration)
 ' Bản chi tiết cột / chỉ mục: docs/database-schema.sql
 ' Ký hiệu: * = NOT NULL, <<PK>> khóa chính, <<FK>> khóa ngoại, <<UK>> duy nhất
@@ -592,6 +592,20 @@ package "Giao nhận & tương tác" #F8F3FF {
     created_at, updated_at
   }
 
+  entity incidents {
+    * id : BIGSERIAL <<PK>>
+    --
+    * booking_id : BIGINT <<FK>>
+    * reporter_role : VARCHAR(20)
+    * reporter_id : BIGINT  // tham chiếu logic (users / drivers)
+    * incident_type : VARCHAR(30)  // ACCIDENT|BREAKDOWN|DELAY|OTHER
+    * description : TEXT
+    location : VARCHAR(255)
+    * status : VARCHAR(20)  // OPEN|RESOLVED
+    resolution_note, resolved_by, resolved_at
+    created_at
+  }
+
   entity disputes {
     * id : BIGSERIAL <<PK>>
     --
@@ -704,6 +718,7 @@ users ||--o{ reviews : "customer_id / owner_id"
 cars ||--o{ reviews : "car_id"
 reviews ||--o{ review_replies : "luồng phản hồi"
 users ||..o{ review_replies : "author_id (logic)"
+bookings ||--o{ incidents : "báo sự cố"
 bookings ||--o{ disputes : ""
 users ||--o{ disputes : "raised_by / against_user"
 users |o--o{ disputes : "resolved_by"

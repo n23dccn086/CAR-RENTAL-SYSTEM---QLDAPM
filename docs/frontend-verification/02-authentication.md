@@ -4,9 +4,9 @@ Module: 02-authentication
 
 Reference: frontend/src/App.jsx
 
-Status: Proposed test specification.
+Status: Executed on 2026-12-28 (automated browser run).
 
-These scenarios have not been executed.
+Method, environment and defects found: [ket-qua-thuc-thi.md](ket-qua-thuc-thi.md).
 
 Expected results describe acceptance criteria.
 
@@ -35,7 +35,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /login; nội dung "Chương Đăng Nhập Chào trở lại. SỐ ĐIỆN THOẠI * MẬT KHẨU * Quên mật khẩ"
 
 ### 02-authentication-002 - Authorized access
 
@@ -49,7 +51,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 02-authentication-003 - Unauthenticated access
 
@@ -63,7 +67,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /login
 
 ### 02-authentication-004 - Unauthorized role
 
@@ -77,7 +83,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 02-authentication-005 - Browser refresh
 
@@ -91,7 +99,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /login, nội dung giữ nguyên
 
 ### 02-authentication-006 - Slow network
 
@@ -105,7 +115,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trong lúc chờ, nút gửi bị khóa, chữ trên nút "ĐANG XỬ LÝ..."
 
 ### 02-authentication-007 - Network failure
 
@@ -119,7 +131,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 02-authentication-008 - Responsive layout
 
@@ -133,7 +147,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 02-authentication-009 - Keyboard navigation
 
@@ -147,7 +163,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 6 điều khiển
 
 ### 02-authentication-010 - Invalid input or identifier
 
@@ -161,7 +179,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "Vui lòng nhập số điện thoại"; sai mật khẩu: "Sai số điện thoại hoặc mật khẩu"
 
 ### 02-authentication-011 - Repeated interaction
 
@@ -175,7 +195,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 0, cho phép 0
 
 ### 02-authentication-012 - State consistency
 
@@ -189,7 +211,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Màn hình không hiển thị dữ liệu từ backend
 
 ---
 
@@ -214,7 +238,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /register; nội dung "Chương Khai Sinh Ghi tên. HỌ TÊN * SỐ ĐIỆN THOẠI * EMAIL MẬT KHẨU * XÁ"
 
 ### 02-authentication-014 - Authorized access
 
@@ -228,7 +254,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 02-authentication-015 - Unauthenticated access
 
@@ -242,7 +270,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /register
 
 ### 02-authentication-016 - Unauthorized role
 
@@ -256,7 +286,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 02-authentication-017 - Browser refresh
 
@@ -270,7 +302,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /register, nội dung giữ nguyên
 
 ### 02-authentication-018 - Slow network
 
@@ -284,7 +318,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trong lúc chờ, nút gửi bị khóa, chữ trên nút "ĐANG XỬ LÝ..."
 
 ### 02-authentication-019 - Network failure
 
@@ -298,7 +334,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 02-authentication-020 - Responsive layout
 
@@ -312,7 +350,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 02-authentication-021 - Keyboard navigation
 
@@ -326,7 +366,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 9 điều khiển
 
 ### 02-authentication-022 - Invalid input or identifier
 
@@ -340,7 +382,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "Họ tên phải có ít nhất 2 ký tự"; SĐT đã có: "Số điện thoại đã được sử dụng"; mật khẩu nhập lại khác: "Mật khẩu xác nhận không khớp"
 
 ### 02-authentication-023 - Repeated interaction
 
@@ -354,7 +398,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 lần đăng ký cùng SĐT: 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 02-authentication-024 - State consistency
 
@@ -368,7 +414,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Màn hình không hiển thị dữ liệu từ backend
 
 ---
 
@@ -393,7 +441,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /forgot-password; nội dung "Chương Quên Mật Khẩu Quên mật khẩu. Nhập số điện thoại để nhận mã OTP "
 
 ### 02-authentication-026 - Authorized access
 
@@ -407,7 +457,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 02-authentication-027 - Unauthenticated access
 
@@ -421,7 +473,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /forgot-password
 
 ### 02-authentication-028 - Unauthorized role
 
@@ -435,7 +489,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 02-authentication-029 - Browser refresh
 
@@ -449,7 +505,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /forgot-password, nội dung giữ nguyên
 
 ### 02-authentication-030 - Slow network
 
@@ -463,7 +521,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trong lúc chờ, nút gửi bị khóa, chữ trên nút "ĐANG GỬI..."
 
 ### 02-authentication-031 - Network failure
 
@@ -477,7 +537,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 02-authentication-032 - Responsive layout
 
@@ -491,7 +553,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 02-authentication-033 - Keyboard navigation
 
@@ -505,7 +569,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 3 điều khiển
 
 ### 02-authentication-034 - Invalid input or identifier
 
@@ -519,7 +585,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "Số điện thoại phải 10-11 chữ số"; SĐT sai dạng: "Số điện thoại phải 10-11 chữ số"
 
 ### 02-authentication-035 - Repeated interaction
 
@@ -533,7 +601,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1
 
 ### 02-authentication-036 - State consistency
 
@@ -547,7 +617,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Màn hình không hiển thị dữ liệu từ backend
 
 ---
 
@@ -572,7 +644,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /reset-password; nội dung "Chương Đặt Lại Mật Khẩu Đặt lại mật khẩu. Nhập mã OTP từ console backe"
 
 ### 02-authentication-038 - Authorized access
 
@@ -586,7 +660,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 02-authentication-039 - Unauthenticated access
 
@@ -600,7 +676,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /reset-password
 
 ### 02-authentication-040 - Unauthorized role
 
@@ -614,7 +692,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 02-authentication-041 - Browser refresh
 
@@ -628,7 +708,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /reset-password, nội dung giữ nguyên
 
 ### 02-authentication-042 - Slow network
 
@@ -642,7 +724,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trong lúc chờ, nút gửi bị khóa, chữ trên nút "ĐANG XỬ LÝ..."
 
 ### 02-authentication-043 - Network failure
 
@@ -656,7 +740,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 02-authentication-044 - Responsive layout
 
@@ -670,7 +756,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 02-authentication-045 - Keyboard navigation
 
@@ -684,7 +772,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 8 điều khiển
 
 ### 02-authentication-046 - Invalid input or identifier
 
@@ -698,7 +788,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** bỏ trống: "OTP phải 6 chữ số"; OTP sai: "Mã OTP không đúng"
 
 ### 02-authentication-047 - Repeated interaction
 
@@ -712,7 +804,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; đăng nhập được bằng mật khẩu mới
 
 ### 02-authentication-048 - State consistency
 
@@ -726,7 +820,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Màn hình không hiển thị dữ liệu từ backend
 
 ---
 
@@ -751,7 +847,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /profile; nội dung "Chương Hồ Sơ Trang cá nhân. T Trần Thị Khách 0900000003 THÔNG TIN CÁ N"
 
 ### 02-authentication-050 - Authorized access
 
@@ -765,7 +863,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN (DRIVER không có tài khoản web)
 
 ### 02-authentication-051 - Unauthenticated access
 
@@ -779,7 +879,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 02-authentication-052 - Unauthorized role
 
@@ -793,7 +895,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Mọi vai trò có tài khoản web đều được phép, không có vai trò ngoài quyền
 
 ### 02-authentication-053 - Browser refresh
 
@@ -807,7 +911,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /profile, nội dung giữ nguyên
 
 ### 02-authentication-054 - Slow network
 
@@ -821,7 +927,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Hồ Sơ Trang cá nhân. ? Chưa đặt tên TH"; tải xong hiện "Chương Hồ Sơ Trang cá nhân. T Trần Thị Khách "
 
 ### 02-authentication-055 - Network failure
 
@@ -835,7 +943,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 02-authentication-056 - Responsive layout
 
@@ -849,7 +959,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 02-authentication-057 - Keyboard navigation
 
@@ -863,7 +975,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 7 điều khiển
 
 ### 02-authentication-058 - Invalid input or identifier
 
@@ -877,7 +991,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** tên trống: trình duyệt chặn ô không hợp lệ; email sai: trình duyệt chặn ô không hợp lệ
 
 ### 02-authentication-059 - Repeated interaction
 
@@ -891,7 +1007,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 0, cho phép 0
 
 ### 02-authentication-060 - State consistency
 
@@ -905,7 +1023,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -914,8 +1034,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 | Metric | Value |
 |---|---|
 | Planned scenarios | 60 |
-| Executed scenarios | 0 |
-| Passed scenarios | Not evaluated |
-| Failed scenarios | Not evaluated |
+| Executed scenarios | 55 |
+| Passed scenarios | 55 |
+| Failed scenarios | 0 |
+| Not applicable scenarios | 5 |
 
-Update execution results after actual verification.
+Re-run and update these results after changing a screen.

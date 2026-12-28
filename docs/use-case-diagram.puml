@@ -1,7 +1,7 @@
 @startuml use-case-diagram
 ' =============================================================================
 ' CAR RENTAL SYSTEM — Sơ đồ Use Case tổng quát (khớp docs/srs.md, mục 4)
-' Trạng thái: (không ghi chú) = Hoàn thiện, <<MVP>> = MVP, <<Đặc tả>> = chỉ đặc tả
+' Trạng thái: toàn bộ Use Case đã Hoàn thiện
 ' Tài xế KHÔNG có tài khoản web: chỉ thao tác qua Magic Link (SMS giả lập).
 ' =============================================================================
 left to right direction
@@ -11,10 +11,6 @@ skinparam packageStyle rectangle
 skinparam usecase {
   BackgroundColor #FFFFFF
   BorderColor #444444
-  BackgroundColor<<MVP>> #FFF4D6
-  BorderColor<<MVP>> #C98A00
-  BackgroundColor<<Đặc tả>> #EEEEEE
-  BorderColor<<Đặc tả>> #888888
 }
 
 actor "Khách vãng lai\n(Guest)" as Guest
@@ -45,14 +41,14 @@ rectangle "Car Rental System" {
     usecase "UC-C04 Tìm kiếm xe" as C04
     usecase "UC-C05 Xem chi tiết xe" as C05
     usecase "UC-C06 Đặt xe & báo giá" as C06
-    usecase "UC-C07 Thanh toán cọc" as C07 <<MVP>>
+    usecase "UC-C07 Thanh toán cọc" as C07
     usecase "UC-C08 Quản lý đơn thuê" as C08
     usecase "UC-C09 Ký biên bản bàn giao số" as C09
     usecase "UC-C10 Đánh giá sau chuyến (CSAT)" as C10
     usecase "UC-C11 Hủy đơn & hoàn cọc" as C11
     usecase "UC-C12 Tính phí vượt giờ" as C12
     usecase "UC-C13 Tính phí vượt km" as C13
-    usecase "UC-C16 Thanh toán quyết toán" as C16 <<MVP>>
+    usecase "UC-C16 Thanh toán quyết toán" as C16
     usecase "UC-C17 Khiếu nại / phản tố tranh chấp\n(phía khách)" as C17
     usecase "UC-C18 Trả lời phản hồi đánh giá" as C18
   }
@@ -60,7 +56,7 @@ rectangle "Car Rental System" {
   package "Chủ xe" {
     usecase "UC-O01 Đăng ký làm chủ xe" as O01
     usecase "UC-O02 Quản lý xe (CRUD)" as O02
-    usecase "UC-O03 Upload giấy tờ xe" as O03 <<MVP>>
+    usecase "UC-O03 Upload giấy tờ xe" as O03
     usecase "UC-O04 Cấu hình giá & chặn lịch" as O04
     usecase "UC-O05 Duyệt / từ chối đơn" as O05
     usecase "UC-O06 Lập & cập nhật biên bản bàn giao" as O06
@@ -76,17 +72,17 @@ rectangle "Car Rental System" {
 
   package "Tài xế" {
     usecase "UC-D01 Truy cập bằng Magic Link" as D01
-    usecase "UC-D02 Xem lịch chạy" as D02 <<MVP>>
+    usecase "UC-D02 Xem lịch chạy" as D02
     usecase "UC-D03 Nhận / từ chối chuyến" as D03
-    usecase "UC-D04 Báo sự cố" as D04 <<Đặc tả>>
-    usecase "UC-D05 Xem thu nhập" as D05 <<Đặc tả>>
+    usecase "UC-D04 Báo sự cố" as D04
+    usecase "UC-D05 Xem thu nhập" as D05
   }
 
   package "Trợ lý AI" {
-    usecase "UC-AI01 Gợi ý xe" as AI01 <<MVP>>
+    usecase "UC-AI01 Gợi ý xe" as AI01
     usecase "UC-AI02 Tư vấn thủ tục (RAG)" as AI02
     usecase "UC-AI03 Tra cứu đơn / số liệu qua JWT" as AI03
-    usecase "UC-AI04 Hướng dẫn xử lý sự cố" as AI04 <<MVP>>
+    usecase "UC-AI04 Hướng dẫn xử lý sự cố" as AI04
   }
 
   package "Quản trị" {

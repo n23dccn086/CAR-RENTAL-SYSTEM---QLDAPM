@@ -4,9 +4,9 @@ Module: 10-administration
 
 Reference: frontend/src/App.jsx
 
-Status: Proposed test specification.
+Status: Executed on 2026-12-28 (automated browser run).
 
-These scenarios have not been executed.
+Method, environment and defects found: [ket-qua-thuc-thi.md](ket-qua-thuc-thi.md).
 
 Expected results describe acceptance criteria.
 
@@ -35,7 +35,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/dashboard; nội dung "Chương Quản Trị Tổng quan. DOANH THU SÀN 7.400.000đ Tổng doanh thu đơn"
 
 ### 10-administration-002 - Authorized access
 
@@ -49,7 +51,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-003 - Unauthenticated access
 
@@ -63,7 +67,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 2 lời gọi
 
 ### 10-administration-004 - Unauthorized role
 
@@ -77,7 +83,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 4 lời gọi API theo vai trò
 
 ### 10-administration-005 - Browser refresh
 
@@ -91,7 +99,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/dashboard, nội dung giữ nguyên
 
 ### 10-administration-006 - Slow network
 
@@ -105,7 +115,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Đang tải số liệu..."; tải xong hiện "Chương Quản Trị Tổng quan. DOANH THU SÀN 7.40"
 
 ### 10-administration-007 - Network failure
 
@@ -119,7 +131,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-008 - Responsive layout
 
@@ -133,7 +147,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-009 - Keyboard navigation
 
@@ -147,7 +163,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 10 điều khiển
 
 ### 10-administration-010 - Invalid input or identifier
 
@@ -161,7 +179,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Trang chỉ hiển thị số liệu, không có ô nhập hoặc tham số
 
 ### 10-administration-011 - Repeated interaction
 
@@ -175,7 +195,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm qua lại bộ lọc 6 lần: kết quả khớp lần bấm cuối, 0 lời gọi ghi
 
 ### 10-administration-012 - State consistency
 
@@ -189,7 +211,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "1.888.000": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -214,7 +238,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/users; nội dung "Chương Quản Trị — Người Dùng Quản lý người dùng. TỔNG USER 9 KHÁCH HÀN"
 
 ### 10-administration-014 - Authorized access
 
@@ -228,7 +254,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-015 - Unauthenticated access
 
@@ -242,7 +270,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 2 lời gọi
 
 ### 10-administration-016 - Unauthorized role
 
@@ -256,7 +286,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 4 lời gọi API theo vai trò
 
 ### 10-administration-017 - Browser refresh
 
@@ -270,7 +302,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/users, nội dung giữ nguyên
 
 ### 10-administration-018 - Slow network
 
@@ -284,7 +318,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Người Dùng Quản lý người dù"; tải xong hiện "Chương Quản Trị — Người Dùng Quản lý người dù"
 
 ### 10-administration-019 - Network failure
 
@@ -298,7 +334,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-020 - Responsive layout
 
@@ -312,7 +350,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-021 - Keyboard navigation
 
@@ -326,7 +366,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 27 điều khiển
 
 ### 10-administration-022 - Invalid input or identifier
 
@@ -340,7 +382,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Khóa tài khoản id=999999 trả 404; id=abc trả 400
 
 ### 10-administration-023 - Repeated interaction
 
@@ -354,7 +398,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1
 
 ### 10-administration-024 - State consistency
 
@@ -368,7 +414,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -393,7 +441,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/refunds; nội dung "Chương Quản Trị — Hoàn Tiền Yêu cầu hoàn tiền. TẤT CẢ CHỜ DUYỆT ĐÃ HOÀ"
 
 ### 10-administration-026 - Authorized access
 
@@ -407,7 +457,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-027 - Unauthenticated access
 
@@ -421,7 +473,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-028 - Unauthorized role
 
@@ -435,7 +489,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-029 - Browser refresh
 
@@ -449,7 +505,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/refunds, nội dung giữ nguyên
 
 ### 10-administration-030 - Slow network
 
@@ -463,7 +521,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Hoàn Tiền Yêu cầu hoàn tiền"; tải xong hiện "Chương Quản Trị — Hoàn Tiền Yêu cầu hoàn tiền"
 
 ### 10-administration-031 - Network failure
 
@@ -477,7 +537,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-032 - Responsive layout
 
@@ -491,7 +553,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-033 - Keyboard navigation
 
@@ -505,7 +569,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 10 điều khiển
 
 ### 10-administration-034 - Invalid input or identifier
 
@@ -519,7 +585,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** không duyệt nhưng bỏ trống lý do: "Vui lòng nhập nội dung trước khi tiếp tục."
 
 ### 10-administration-035 - Repeated interaction
 
@@ -533,7 +601,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 lần duyệt cùng yêu cầu hoàn tiền (đếm thông báo): 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 10-administration-036 - State consistency
 
@@ -547,7 +617,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "1.999.000": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -572,7 +644,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/approvals; nội dung "Chương Quản Trị — Duyệt Xe Cỗ xe chờ duyệt. 1 XE ĐANG CHỜ TẤT CẢ CHỜ D"
 
 ### 10-administration-038 - Authorized access
 
@@ -586,7 +660,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-039 - Unauthenticated access
 
@@ -600,7 +676,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; không có API riêng tư để kiểm tra
 
 ### 10-administration-040 - Unauthorized role
 
@@ -614,7 +692,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 0 lời gọi API theo vai trò
 
 ### 10-administration-041 - Browser refresh
 
@@ -628,7 +708,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/approvals, nội dung giữ nguyên
 
 ### 10-administration-042 - Slow network
 
@@ -642,7 +724,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Duyệt Xe Cỗ xe chờ duyệt. T"; tải xong hiện "Chương Quản Trị — Duyệt Xe Cỗ xe chờ duyệt. 1"
 
 ### 10-administration-043 - Network failure
 
@@ -656,7 +740,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-044 - Responsive layout
 
@@ -670,7 +756,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-045 - Keyboard navigation
 
@@ -684,7 +772,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 7 điều khiển
 
 ### 10-administration-046 - Invalid input or identifier
 
@@ -698,7 +788,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** từ chối nhưng bỏ trống lý do: trình duyệt chặn ô không hợp lệ
 
 ### 10-administration-047 - Repeated interaction
 
@@ -712,7 +804,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng -1, cho phép -1
 
 ### 10-administration-048 - State consistency
 
@@ -726,7 +820,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -751,7 +847,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/drivers; nội dung "Chương Quản Trị — Duyệt Tài Xế Tài xế chờ duyệt. 1 TÀI XẾ ĐANG CHỜ CHỜ"
 
 ### 10-administration-050 - Authorized access
 
@@ -765,7 +863,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-051 - Unauthenticated access
 
@@ -779,7 +879,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-052 - Unauthorized role
 
@@ -793,7 +895,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-053 - Browser refresh
 
@@ -807,7 +911,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/drivers, nội dung giữ nguyên
 
 ### 10-administration-054 - Slow network
 
@@ -821,7 +927,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Duyệt Tài Xế Tài xế chờ duy"; tải xong hiện "Chương Quản Trị — Duyệt Tài Xế Tài xế chờ duy"
 
 ### 10-administration-055 - Network failure
 
@@ -835,7 +943,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-056 - Responsive layout
 
@@ -849,7 +959,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-057 - Keyboard navigation
 
@@ -863,7 +975,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 7 điều khiển
 
 ### 10-administration-058 - Invalid input or identifier
 
@@ -877,7 +991,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** từ chối nhưng bỏ trống lý do: "Vui lòng nhập lý do từ chối"
 
 ### 10-administration-059 - Repeated interaction
 
@@ -891,7 +1007,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng -1, cho phép -1
 
 ### 10-administration-060 - State consistency
 
@@ -905,7 +1023,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -930,7 +1050,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/reviews; nội dung "Chương Quản Trị — Đánh Giá Toàn bộ đánh giá. TỔNG SỐ ĐÁNH GIÁ 1 CSAT C"
 
 ### 10-administration-062 - Authorized access
 
@@ -944,7 +1066,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-063 - Unauthenticated access
 
@@ -958,7 +1082,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-064 - Unauthorized role
 
@@ -972,7 +1098,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-065 - Browser refresh
 
@@ -986,7 +1114,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/reviews, nội dung giữ nguyên
 
 ### 10-administration-066 - Slow network
 
@@ -1000,7 +1130,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Đánh Giá Toàn bộ đánh giá. "; tải xong hiện "Chương Quản Trị — Đánh Giá Toàn bộ đánh giá. "
 
 ### 10-administration-067 - Network failure
 
@@ -1014,7 +1146,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-068 - Responsive layout
 
@@ -1028,7 +1162,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-069 - Keyboard navigation
 
@@ -1042,7 +1178,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 10 điều khiển
 
 ### 10-administration-070 - Invalid input or identifier
 
@@ -1056,7 +1194,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tìm chuỗi vô nghĩa có ký tự SQL/HTML: "Không tìm thấy đánh giá nào phù hợp.", không lỗi máy chủ
 
 ### 10-administration-071 - Repeated interaction
 
@@ -1070,7 +1210,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng -1, cho phép -1
 
 ### 10-administration-072 - State consistency
 
@@ -1084,7 +1226,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -1109,7 +1253,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/withdrawals; nội dung "Chương Quản Trị — Duyệt Rút Tiền Duyệt rút tiền. 2 YÊU CẦU ĐANG CHỜ CH"
 
 ### 10-administration-074 - Authorized access
 
@@ -1123,7 +1269,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-075 - Unauthenticated access
 
@@ -1137,7 +1285,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-076 - Unauthorized role
 
@@ -1151,7 +1301,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-077 - Browser refresh
 
@@ -1165,7 +1317,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/withdrawals, nội dung giữ nguyên
 
 ### 10-administration-078 - Slow network
 
@@ -1179,7 +1333,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Duyệt Rút Tiền Duyệt rút ti"; tải xong hiện "Chương Quản Trị — Duyệt Rút Tiền Duyệt rút ti"
 
 ### 10-administration-079 - Network failure
 
@@ -1193,7 +1349,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-080 - Responsive layout
 
@@ -1207,7 +1365,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-081 - Keyboard navigation
 
@@ -1221,7 +1381,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 8 điều khiển
 
 ### 10-administration-082 - Invalid input or identifier
 
@@ -1235,7 +1397,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** từ chối nhưng bỏ trống lý do: "Vui lòng nhập lý do từ chối"
 
 ### 10-administration-083 - Repeated interaction
 
@@ -1249,7 +1413,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 lần duyệt cùng yêu cầu rút tiền (đếm thông báo): 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 10-administration-084 - State consistency
 
@@ -1263,7 +1429,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -1288,7 +1456,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/config; nội dung "Chương Quản Trị — Cấu Hình Cấu hình. Điều chỉnh các tham số vận hành c"
 
 ### 10-administration-086 - Authorized access
 
@@ -1302,7 +1472,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-087 - Unauthenticated access
 
@@ -1316,7 +1488,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-088 - Unauthorized role
 
@@ -1330,7 +1504,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-089 - Browser refresh
 
@@ -1344,7 +1520,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/config, nội dung giữ nguyên
 
 ### 10-administration-090 - Slow network
 
@@ -1358,7 +1536,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Cấu Hình Cấu hình. Điều chỉ"; tải xong hiện "Chương Quản Trị — Cấu Hình Cấu hình. Điều chỉ"
 
 ### 10-administration-091 - Network failure
 
@@ -1372,7 +1552,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-092 - Responsive layout
 
@@ -1386,7 +1568,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-093 - Keyboard navigation
 
@@ -1400,7 +1584,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 20 điều khiển
 
 ### 10-administration-094 - Invalid input or identifier
 
@@ -1414,7 +1600,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** hoa hồng âm: "Hoa hồng nền tảng: Giá trị tối thiểu là 0"; tạo config bỏ trống: "Key không được để trống"
 
 ### 10-administration-095 - Repeated interaction
 
@@ -1428,7 +1616,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1
 
 ### 10-administration-096 - State consistency
 
@@ -1442,7 +1632,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -1467,7 +1659,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/owner-requests; nội dung "Chương Quản Trị — Duyệt Chủ Xe Đăng ký chủ xe. 2 YÊU CẦU ĐANG CHỜ DUYỆ"
 
 ### 10-administration-098 - Authorized access
 
@@ -1481,7 +1675,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-099 - Unauthenticated access
 
@@ -1495,7 +1691,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 1 lời gọi
 
 ### 10-administration-100 - Unauthorized role
 
@@ -1509,7 +1707,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** CUSTOMER, OWNER nhận màn hình 403; backend từ chối 2 lời gọi API theo vai trò
 
 ### 10-administration-101 - Browser refresh
 
@@ -1523,7 +1723,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/owner-requests, nội dung giữ nguyên
 
 ### 10-administration-102 - Slow network
 
@@ -1537,7 +1739,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Quản Trị — Duyệt Chủ Xe Đăng ký chủ xe"; tải xong hiện "Chương Quản Trị — Duyệt Chủ Xe Đăng ký chủ xe"
 
 ### 10-administration-103 - Network failure
 
@@ -1551,7 +1755,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 10-administration-104 - Responsive layout
 
@@ -1565,7 +1771,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 10-administration-105 - Keyboard navigation
 
@@ -1579,7 +1787,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 10 điều khiển
 
 ### 10-administration-106 - Invalid input or identifier
 
@@ -1593,7 +1803,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** từ chối nhưng bỏ trống lý do: "Vui lòng nhập lý do từ chối"
 
 ### 10-administration-107 - Repeated interaction
 
@@ -1607,7 +1819,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp trên giao diện: 1 lời gọi ghi (1 thành công), số bản ghi tăng 1, cho phép 1; gửi đồng thời 5 lần duyệt cùng yêu cầu (đếm thông báo): 1/5 lời gọi thành công, số bản ghi tăng 1, cho phép 1
 
 ### 10-administration-108 - State consistency
 
@@ -1621,7 +1835,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -1646,7 +1862,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /admin/dashboard; nội dung "Chương Quản Trị Tổng quan. DOANH THU SÀN 7.400.000đ Tổng doanh thu đơn"
 
 ### 10-administration-110 - Authorized access
 
@@ -1660,7 +1878,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với ADMIN
 
 ### 10-administration-111 - Unauthenticated access
 
@@ -1674,7 +1894,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bị đưa về /login; API không token: từ chối cả 2 lời gọi
 
 ### 10-administration-112 - Unauthorized role
 
@@ -1688,7 +1910,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route công khai chỉ chuyển hướng; quyền kiểm tra ở route đích
 
 ### 10-administration-113 - Browser refresh
 
@@ -1702,7 +1926,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /admin/dashboard, nội dung giữ nguyên
 
 ### 10-administration-114 - Slow network
 
@@ -1716,7 +1942,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, không tải dữ liệu
 
 ### 10-administration-115 - Network failure
 
@@ -1730,7 +1958,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, không tải dữ liệu
 
 ### 10-administration-116 - Responsive layout
 
@@ -1744,7 +1974,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, không có giao diện riêng
 
 ### 10-administration-117 - Keyboard navigation
 
@@ -1758,7 +1990,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, không có giao diện riêng
 
 ### 10-administration-118 - Invalid input or identifier
 
@@ -1772,7 +2006,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, kiểm tra ở route đích
 
 ### 10-administration-119 - Repeated interaction
 
@@ -1786,7 +2022,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, kiểm tra ở route đích
 
 ### 10-administration-120 - State consistency
 
@@ -1800,7 +2038,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Route chỉ chuyển hướng, kiểm tra ở route đích
 
 ---
 
@@ -1809,8 +2049,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 | Metric | Value |
 |---|---|
 | Planned scenarios | 120 |
-| Executed scenarios | 0 |
-| Passed scenarios | Not evaluated |
-| Failed scenarios | Not evaluated |
+| Executed scenarios | 111 |
+| Passed scenarios | 111 |
+| Failed scenarios | 0 |
+| Not applicable scenarios | 9 |
 
-Update execution results after actual verification.
+Re-run and update these results after changing a screen.

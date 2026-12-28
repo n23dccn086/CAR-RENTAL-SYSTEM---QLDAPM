@@ -21,7 +21,7 @@
 
 ### 2.1 Trong phạm vi
 - Backend REST API (`/api/v1/**`): xác thực, xe, đặt xe, thanh toán, hoàn tiền, biên bản, tài xế & Magic Link, đánh giá, tranh chấp, thông báo, chủ xe, quản trị.
-- Frontend 38 trang / 40 route (kiểm thử thủ công theo `docs/frontend-verification`).
+- Frontend 38 trang / 40 route (kiểm thử bằng trình duyệt theo `docs/frontend-verification`).
 - AI service: `/health`, `/ai/chat` theo 4 vai trò, RAG.
 - Tác vụ nền: tự hủy đơn 12h/4h (Redis + DB), hết hạn phân công 3h, hạn tranh chấp 48h/24h.
 
@@ -34,9 +34,9 @@
 
 | Mức | Mục đích | Công cụ | Người thực hiện | Hiện trạng |
 |---|---|---|---|---|
-| **Unit test** | Kiểm tra logic nghiệp vụ trong service, cô lập phụ thuộc bằng mock | JUnit 5, Mockito (`spring-boot-starter-test`), pytest + FastAPI TestClient | Dev backend / AI | 86 lượt test backend (82 ở mốc review), 2 test AI (mục 7) |
+| **Unit test** | Kiểm tra logic nghiệp vụ trong service, cô lập phụ thuộc bằng mock | JUnit 5, Mockito (`spring-boot-starter-test`), pytest + FastAPI TestClient | Dev backend / AI | 108 lượt test backend, 23 test AI, đều đạt ngày 28/12/2026 (mục 7) |
 | **API test** | Kiểm tra hợp đồng API, mã lỗi, phân quyền, luồng trạng thái qua HTTP thật | Swagger UI (`/api/v1/swagger-ui.html`), Postman hoặc curl | QA + Dev | Thủ công; repo **chưa có** Postman collection — cần bổ sung nếu muốn làm minh chứng |
-| **Kiểm thử giao diện / UAT** | Kiểm tra màn hình theo vai trò và luồng đầu-cuối từ góc nhìn người dùng | Trình duyệt; 10 bộ đặc tả `docs/frontend-verification` | QA + PO, có thể mời người dùng thử | Đã đặc tả 480 kịch bản; **chưa ghi nhận lần thực thi nào** (mỗi file đều ghi "Executed scenarios: 0") |
+| **Kiểm thử giao diện / UAT** | Kiểm tra màn hình theo vai trò và luồng đầu-cuối từ góc nhìn người dùng | Trình duyệt; 10 bộ đặc tả `docs/frontend-verification` | QA + PO, có thể mời người dùng thử | Đã chạy đủ 480 kịch bản ngày 28/12/2026 bằng script Playwright, xem `docs/frontend-verification/ket-qua-thuc-thi.md`. Chưa có đợt UAT với người dùng thật |
 | **Kiểm thử hồi quy** | Chạy lại unit test sau mỗi thay đổi lớn | `mvnw test` | Dev | Thực hiện thủ công trước khi merge; chưa có CI |
 
 Kỹ thuật thiết kế ca kiểm thử: phân vùng tương đương và giá trị biên (mốc 15'/60'/4h/24h của phí trễ; mốc 50/100 km của phí km; mốc 4h/24h của hoàn cọc), bảng quyết định (trạng thái đơn × hành động), kiểm thử chuyển trạng thái (vòng đời đơn, tranh chấp, phân công tài xế).
@@ -45,7 +45,7 @@ Kỹ thuật thiết kế ca kiểm thử: phân vùng tương đương và giá
 
 | Thành phần | Cấu hình |
 |---|---|
-| CSDL | PostgreSQL 15 (Docker, `docker-compose.yml`), Flyway V1–V37 tự chạy |
+| CSDL | PostgreSQL 15 (Docker, `docker-compose.yml`), Flyway V1–V39 tự chạy |
 | Hàng đợi | Redis 7 (Docker) |
 | Backend | Java 21, Spring Boot 4.0.8, `http://localhost:8080/api/v1`, file `.env` từ `backend/.env.example` |
 | Frontend | Node.js + Vite, `http://localhost:5173` |
@@ -66,14 +66,14 @@ Kèm 14 xe `AVAILABLE` (V26) và 3 tài xế `ACTIVE` (V32) thuộc chủ xe m�
 ## 5. Tiêu chí bắt đầu / kết thúc
 
 ### 5.1 Tiêu chí bắt đầu (Entry)
-- Backend biên dịch được, Flyway chạy hết V1–V37 không lỗi.
+- Backend biên dịch được, Flyway chạy hết V1–V39 không lỗi.
 - PostgreSQL và Redis đang chạy; 3 tài khoản mẫu đăng nhập được.
 - Frontend `npm run build` thành công.
 - Tính năng cần kiểm thử đã merge vào nhánh kiểm thử và có UC tương ứng trong `docs/srs.md`.
 
 ### 5.2 Tiêu chí kết thúc (Exit)
-- 100% unit test backend không phụ thuộc CSDL (85 lượt tại thời điểm viết) pass; `contextLoads` pass khi có PostgreSQL.
-- 2 test AI service pass (cần môi trường Python và phụ thuộc trong `requirements.txt`).
+- 100% unit test backend không phụ thuộc CSDL (107 lượt) pass; `contextLoads` pass khi có PostgreSQL.
+- 23 test AI service pass (cần môi trường Python và phụ thuộc trong `requirements.txt`).
 - Toàn bộ ca kiểm thử mức ưu tiên Cao ở mục 6 đã thực thi, không còn lỗi nghiêm trọng (chặn luồng chính hoặc sai tiền) chưa xử lý.
 - Kết quả thực thi được ghi lại (cột "Kết quả" mục 6 và bảng "Execution summary" trong từng file `docs/frontend-verification`).
 
@@ -161,6 +161,8 @@ Sau đợt hoàn thiện (28/11): thêm `TokenBlacklistServiceTest` (4 test) →
 | `review/service/ReviewThreadReplyTest` | 6 | Hội thoại phản hồi nhiều lượt, chặn người ngoài, gộp phản hồi cũ và mới |
 | **Tổng** | **86** (82 ở mốc review + 4) | |
 
+Bổ sung ngày 28/12/2026 (22 lượt, tổng **108**): `MomoCallbackTest` (8), `MomoGatewayCreateTest` (5), `IncidentServiceTest` (6), `DriverPortalServiceTest` (2), `PricingServiceTest` thêm 1. Kết quả `mvnw package` ngày 28/12/2026 với PostgreSQL và Redis: **108/108 đạt**.
+
 Kết quả gần nhất có ghi nhận: theo `docs/bao-cao-review.md` mục 8, `mvnw test` cho **81/81 pass** (không tính `contextLoads` vì máy không chạy PostgreSQL) — con số này chưa gồm `TokenBlacklistServiceTest`. Cần chạy lại toàn bộ sau khi các thay đổi đang ở working tree được commit.
 
 Lệnh chạy:
@@ -177,12 +179,13 @@ cd backend
 |---|---|
 | `test_health` | `GET /health` trả 200, `status = healthy` |
 | `test_chat` | `POST /ai/chat` với "Xin chào" trả 200 và có trường `reply` |
+| `tests/test_car_query.py` (21) | Tách giá, số chỗ, loại xe, địa điểm từ câu hỏi; thẻ xe; hướng dẫn khẩn cấp |
 
-Ghi chú: test khởi tạo ứng dụng thật (nạp mô hình embedding, ChromaDB); `test_chat` gọi Gemini nếu có `GEMINI_API_KEY`. Chưa có kết quả chạy được ghi nhận trong repo. Lệnh: `cd ai-service && pytest tests`.
+Ghi chú: test khởi tạo ứng dụng thật (nạp mô hình embedding, ChromaDB); `test_chat` gọi Gemini nếu có `GEMINI_API_KEY`. Kết quả ngày 28/12/2026: **23/23 đạt**, chạy không có `GEMINI_API_KEY` nên chưa kiểm tra câu trả lời do Gemini sinh ra. Lệnh: `cd ai-service && pytest tests`.
 
 ### 7.3 Frontend
-- **Không có test tự động** (không có Jest/Vitest/Playwright trong `frontend/package.json`).
-- Kiểm thử thủ công theo 10 bộ đặc tả trong `docs/frontend-verification/`. Mỗi trang có 12 kịch bản chuẩn: điều hướng trực tiếp, truy cập đúng quyền, chưa đăng nhập, sai vai trò, tải lại trang, mạng chậm, mất mạng, bố cục responsive, điều hướng bàn phím, dữ liệu/định danh không hợp lệ, thao tác lặp, nhất quán trạng thái.
+- Không có test tự động trong `frontend/package.json`.
+- Kiểm thử trên trình duyệt theo 10 bộ đặc tả trong `docs/frontend-verification/`. Mỗi trang có 12 kịch bản chuẩn: điều hướng trực tiếp, truy cập đúng quyền, chưa đăng nhập, sai vai trò, tải lại trang, mạng chậm, mất mạng, bố cục responsive, điều hướng bàn phím, dữ liệu/định danh không hợp lệ, thao tác lặp, nhất quán trạng thái.
 
 | File | Trang được đặc tả | Số kịch bản |
 |---|---|---|
@@ -198,8 +201,8 @@ Ghi chú: test khởi tạo ứng dụng thật (nạp mô hình embedding, Chro
 | `10-administration.md` | 9 trang Admin + Navigate | 120 |
 | **Tổng** | | **480** |
 
-Trạng thái: cả 10 file đều ghi "Executed scenarios: 0 / Passed: Not evaluated". Khi thực thi, cập nhật cột "Execution status" của từng kịch bản và bảng "Execution summary".
-- ESLint hiện báo lỗi ở nhiều file (`npx eslint src`, xem `docs/bao-cao-review.md` mục 2.10) — cần xử lý nếu đặt tiêu chí "build không cảnh báo".
+Trạng thái ngày 28/12/2026: 480 kịch bản đã chạy, 451 đạt, 0 không đạt, 29 không áp dụng. Cách chạy, lỗi tìm được và phần chưa kiểm chứng: `docs/frontend-verification/ket-qua-thuc-thi.md`.
+- ESLint (`npx eslint .`) không còn lỗi (28/12/2026).
 
 ## 8. Quản lý lỗi
 - Mỗi lỗi ghi: mã (BUG-xx), ca kiểm thử liên quan, bước tái hiện, kết quả thực tế/mong đợi, mức độ (Nghiêm trọng / Cao / TB / Thấp), người xử lý, commit sửa.

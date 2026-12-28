@@ -4,12 +4,12 @@
 -- BẢN CHỤP THAM KHẢO (REFERENCE SNAPSHOT) — KHÔNG DÙNG ĐỂ KHỞI TẠO CSDL THẬT.
 --
 -- * Nguồn sự thật (source of truth) là các Flyway migration trong
---   backend/src/main/resources/db/migration/ (V1 → V37). Backend tự chạy Flyway
+--   backend/src/main/resources/db/migration/ (V1 → V39). Backend tự chạy Flyway
 --   khi khởi động (application.yml: spring.flyway.enabled=true,
 --   baseline-on-migrate=true, out-of-order=true).
--- * File này được tổng hợp bằng cách đọc lần lượt V1..V37 theo thứ tự phiên bản,
+-- * File này được tổng hợp bằng cách đọc lần lượt V1..V39 theo thứ tự phiên bản,
 --   áp dụng các lệnh ALTER / DELETE / DROP để ra TRẠNG THÁI CUỐI, rồi đối chiếu
---   với 24 lớp JPA @Entity trong backend/src/main/java/com/carrental/**/entity.
+--   với 25 lớp JPA @Entity trong backend/src/main/java/com/carrental/**/entity.
 -- * Lưu ý: application.yml đặt mặc định spring.jpa.hibernate.ddl-auto=update,
 --   nên Hibernate có thể tự thêm cột nếu entity có mà migration chưa có. Tại thời
 --   điểm tổng hợp, mọi cột trong entity đều đã có trong migration (khác biệt duy
@@ -665,3 +665,23 @@ ON CONFLICT (config_key) DO NOTHING;
 -- * V26: 14 xe AVAILABLE của owner id = 2 (1 xe 4 chỗ, 9 xe 5 chỗ, 4 xe 7 chỗ).
 -- * V32: 3 tài xế ACTIVE thuộc chủ xe 0900000002.
 -- =============================================================================
+
+-- incidents — Sự cố do khách hoặc tài xế báo trong chuyến (V39)
+CREATE TABLE incidents (
+    id BIGSERIAL PRIMARY KEY,
+    booking_id BIGINT NOT NULL,
+    reporter_role VARCHAR(20) NOT NULL,
+    reporter_id BIGINT NOT NULL,
+    incident_type VARCHAR(30) NOT NULL,
+    description TEXT NOT NULL,
+    location VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    resolution_note TEXT,
+    resolved_by BIGINT,
+    resolved_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_incidents_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_incidents_booking ON incidents(booking_id);
+CREATE INDEX idx_incidents_status ON incidents(status);

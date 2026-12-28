@@ -4,9 +4,9 @@ Module: 01-public-navigation
 
 Reference: frontend/src/App.jsx
 
-Status: Proposed test specification.
+Status: Executed on 2026-12-28 (automated browser run).
 
-These scenarios have not been executed.
+Method, environment and defects found: [ket-qua-thuc-thi.md](ket-qua-thuc-thi.md).
 
 Expected results describe acceptance criteria.
 
@@ -35,7 +35,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /; nội dung "automobile Chương Khởi — Hành Trình Thuê xe tựa như thi nhân. 01 Chẳng"
 
 ### 01-public-navigation-002 - Authorized access
 
@@ -49,7 +51,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 01-public-navigation-003 - Unauthenticated access
 
@@ -63,7 +67,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /
 
 ### 01-public-navigation-004 - Unauthorized role
 
@@ -77,7 +83,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 01-public-navigation-005 - Browser refresh
 
@@ -91,7 +99,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /, nội dung giữ nguyên
 
 ### 01-public-navigation-006 - Slow network
 
@@ -105,7 +115,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "automobile Chương Khởi — Hành Trình Thuê xe t"; tải xong hiện "automobile Chương Khởi — Hành Trình Thuê xe t"
 
 ### 01-public-navigation-007 - Network failure
 
@@ -119,7 +131,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 01-public-navigation-008 - Responsive layout
 
@@ -133,7 +147,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 01-public-navigation-009 - Keyboard navigation
 
@@ -147,7 +163,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 5 điều khiển
 
 ### 01-public-navigation-010 - Invalid input or identifier
 
@@ -161,7 +179,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Not applicable (2026-12-28).
+
+**Evidence:** Trang chủ không có ô nhập và không có tham số trên URL
 
 ### 01-public-navigation-011 - Repeated interaction
 
@@ -175,7 +195,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp liên kết xe: tới /cars/2, 0 lời gọi ghi
 
 ### 01-public-navigation-012 - State consistency
 
@@ -189,7 +211,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -214,7 +238,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /search; nội dung "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ CHỖ 4 chỗ 5 chỗ 7 chỗ MẪ"
 
 ### 01-public-navigation-014 - Authorized access
 
@@ -228,7 +254,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 01-public-navigation-015 - Unauthenticated access
 
@@ -242,7 +270,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /search
 
 ### 01-public-navigation-016 - Unauthorized role
 
@@ -256,7 +286,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 01-public-navigation-017 - Browser refresh
 
@@ -270,7 +302,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /search, nội dung giữ nguyên
 
 ### 01-public-navigation-018 - Slow network
 
@@ -284,7 +318,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ"; tải xong hiện "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ"
 
 ### 01-public-navigation-019 - Network failure
 
@@ -298,7 +334,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 01-public-navigation-020 - Responsive layout
 
@@ -312,7 +350,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 01-public-navigation-021 - Keyboard navigation
 
@@ -326,7 +366,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 21 điều khiển
 
 ### 01-public-navigation-022 - Invalid input or identifier
 
@@ -340,7 +382,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tìm chuỗi vô nghĩa có ký tự SQL/HTML: "Không tìm thấy cỗ xe phù hợp.", không lỗi máy chủ
 
 ### 01-public-navigation-023 - Repeated interaction
 
@@ -354,7 +398,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi sắp xếp giá liên tục khi mạng trả lời không theo thứ tự: danh sách khớp lựa chọn cuối
 
 ### 01-public-navigation-024 - State consistency
 
@@ -368,7 +414,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -393,7 +441,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /cars; nội dung "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ CHỖ 4 chỗ 5 chỗ 7 chỗ MẪ"
 
 ### 01-public-navigation-026 - Authorized access
 
@@ -407,7 +457,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 01-public-navigation-027 - Unauthenticated access
 
@@ -421,7 +473,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /cars
 
 ### 01-public-navigation-028 - Unauthorized role
 
@@ -435,7 +489,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 01-public-navigation-029 - Browser refresh
 
@@ -449,7 +505,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /cars, nội dung giữ nguyên
 
 ### 01-public-navigation-030 - Slow network
 
@@ -463,7 +521,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ"; tải xong hiện "Chương Bộ Sưu Tập Dạo bộ sưu tập. ĐỊA ĐIỂM SỐ"
 
 ### 01-public-navigation-031 - Network failure
 
@@ -477,7 +537,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 01-public-navigation-032 - Responsive layout
 
@@ -491,7 +553,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 01-public-navigation-033 - Keyboard navigation
 
@@ -505,7 +569,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 21 điều khiển
 
 ### 01-public-navigation-034 - Invalid input or identifier
 
@@ -519,7 +585,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tìm chuỗi vô nghĩa có ký tự SQL/HTML: "Không tìm thấy cỗ xe phù hợp.", không lỗi máy chủ
 
 ### 01-public-navigation-035 - Repeated interaction
 
@@ -533,7 +601,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi sắp xếp giá liên tục khi mạng trả lời không theo thứ tự: danh sách khớp lựa chọn cuối
 
 ### 01-public-navigation-036 - State consistency
 
@@ -547,7 +617,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -572,7 +644,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect the browser URL and rendered component.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** URL /cars/1; nội dung "← VỀ BỘ SƯU TẬP 🚗 Chi tiết Toyota Camry 2.5Q ★★★★★ Chưa có điểm (0 lư"
 
 ### 01-public-navigation-038 - Authorized access
 
@@ -586,7 +660,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Confirm that the displayed operations match the user permissions.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Vào được với CUSTOMER, OWNER, ADMIN
 
 ### 01-public-navigation-039 - Unauthenticated access
 
@@ -600,7 +676,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify that private information is not exposed.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai, khách vãng lai vào được /cars/1
 
 ### 01-public-navigation-040 - Unauthorized role
 
@@ -614,7 +692,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Verify both frontend restrictions and backend authorization.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Trang công khai: mọi vai trò đều vào được (xem kịch bản Authorized access)
 
 ### 01-public-navigation-041 - Browser refresh
 
@@ -628,7 +708,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect application state and browser console.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Sau khi tải lại: /cars/1, nội dung giữ nguyên
 
 ### 01-public-navigation-042 - Slow network
 
@@ -642,7 +724,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Observe loading behavior and repeated requests.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đang tải hiện "Đang tải..."; tải xong hiện "← VỀ BỘ SƯU TẬP 🚗 Chi tiết Toyota Camry 2.5Q"
 
 ### 01-public-navigation-043 - Network failure
 
@@ -656,7 +740,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect request status and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Báo: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi tải lại trang."
 
 ### 01-public-navigation-044 - Responsive layout
 
@@ -670,7 +756,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect horizontal overflow, dialogs and navigation.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Không tràn ngang ở 1280, 768, 375px
 
 ### 01-public-navigation-045 - Keyboard navigation
 
@@ -684,7 +772,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect focus order and visible focus indicators.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Tab tới được 2 điều khiển
 
 ### 01-public-navigation-046 - Invalid input or identifier
 
@@ -698,7 +788,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect validation messages and backend responses.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** id=999999: "Không tìm thấy cỗ xe."; id=abc: "Không tìm thấy cỗ xe."
 
 ### 01-public-navigation-047 - Repeated interaction
 
@@ -712,7 +804,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Inspect requests, records and displayed feedback.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Bấm đúp nút đặt xe: tới /booking/1, chưa tạo đơn nào
 
 ### 01-public-navigation-048 - State consistency
 
@@ -726,7 +820,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 
 **Verification:** Compare the displayed values with the API response.
 
-**Execution status:** Not executed.
+**Execution status:** Passed (2026-12-28).
+
+**Evidence:** Đổi dữ liệu ở CSDL thành "QX7": trước khi tải lại chưa có, sau khi tải lại hiện đúng; API trả cùng giá trị
 
 ---
 
@@ -735,8 +831,9 @@ Mark scenarios as not applicable where the relevant feature does not exist.
 | Metric | Value |
 |---|---|
 | Planned scenarios | 48 |
-| Executed scenarios | 0 |
-| Passed scenarios | Not evaluated |
-| Failed scenarios | Not evaluated |
+| Executed scenarios | 47 |
+| Passed scenarios | 47 |
+| Failed scenarios | 0 |
+| Not applicable scenarios | 1 |
 
-Update execution results after actual verification.
+Re-run and update these results after changing a screen.

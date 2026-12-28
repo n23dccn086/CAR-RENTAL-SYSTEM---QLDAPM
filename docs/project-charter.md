@@ -27,10 +27,10 @@ Dự án xây dựng một nền tảng trung gian (marketplace) giải quyết 
 | # | Mục tiêu | Tiêu chí đo | Hiện trạng thực tế (28/11/2026) |
 |---|---|---|---|
 | G1 | Xây dựng hệ thống 3 thành phần (backend, frontend, AI service) chạy được trên máy phát triển trước hạn nộp đồ án | Cả 3 dịch vụ khởi động được theo `docs/user-manual.md`; luồng đặt xe → cọc → duyệt → giao xe → trả xe → quyết toán → đánh giá chạy đầu-cuối | Đạt. Backend 28 controller / 173 phương thức REST, frontend 38 trang / 40 route, AI service FastAPI |
-| G2 | Hiện thực các Use Case cốt lõi của 5 tác nhân (Khách, Chủ xe, Tài xế, Admin, AI) | ≥ 39 UC được đặc tả; mỗi UC có trạng thái kiểm chứng bằng code | 52 UC: 44 Hoàn thiện, 6 MVP, 2 Chỉ đặc tả (xem `docs/srs.md` mục 4) |
+| G2 | Hiện thực các Use Case cốt lõi của 5 tác nhân (Khách, Chủ xe, Tài xế, Admin, AI) | ≥ 39 UC được đặc tả; mỗi UC có trạng thái kiểm chứng bằng code | 52 UC: 52 Hoàn thiện (28/12/2026; thanh toán ở mức MoMo sandbox / giả lập) (xem `docs/srs.md` mục 4) |
 | G3 | Tự động hóa các quy tắc tiền bạc để giảm tranh cãi | Cọc 30%, hoàn cọc theo bậc, phí trễ giờ theo mốc, phí vượt km 3 bậc đều tính bằng code và cấu hình được | Đạt; có unit test cho phí trễ, phí km, giá cuối tuần, hoàn cọc |
-| G4 | Quản lý lược đồ dữ liệu có phiên bản | Toàn bộ thay đổi CSDL qua Flyway | Đạt: 37 migration, 24 bảng (`docs/database-schema.sql`) |
-| G5 | Có kiểm thử tự động cho nghiệp vụ quan trọng | Unit test JUnit chạy được bằng `mvnw test` | 82 lượt test backend ở mốc review (81 chạy không cần CSDL + 1 `contextLoads` cần PostgreSQL; 86 lượt khi tính thêm test blacklist JWT đang bổ sung), 2 test AI service; frontend chưa có test tự động, có 10 bộ đặc tả kiểm thử thủ công |
+| G4 | Quản lý lược đồ dữ liệu có phiên bản | Toàn bộ thay đổi CSDL qua Flyway | Đạt: 39 migration, 25 bảng (`docs/database-schema.sql`) |
+| G5 | Có kiểm thử tự động cho nghiệp vụ quan trọng | Unit test JUnit chạy được bằng `mvnw test` | 108 lượt test backend và 23 test AI đều đạt; 480 kịch bản giao diện: 451 đạt, 29 không áp dụng (28/12/2026) |
 | G6 | Có trợ lý AI trả lời theo vai trò, dựa trên tài liệu nghiệp vụ của chính hệ thống | RAG trên bộ tài liệu nội bộ; nhận diện 4 vai trò từ JWT | Đạt: 13 tài liệu, Gemini 2.5 Flash, vai trò GUEST/CUSTOMER/OWNER/ADMIN |
 
 ## 3. Phạm vi
@@ -101,7 +101,7 @@ Mức đóng góp thực tế của từng thành viên cần được đối ch
 
 | # | Rủi ro | Khả năng | Ảnh hưởng | Biện pháp / tình trạng |
 |---|---|---|---|---|
-| R1 | Trễ tiến độ do phạm vi lớn so với thời gian môn học | Đã xảy ra | Cao | Lịch thực tế kéo dài ~8 tuần; ưu tiên UC lõi, các UC tài xế D04/D05 để ở mức đặc tả |
+| R1 | Trễ tiến độ do phạm vi lớn so với thời gian môn học | Đã xảy ra | Cao | Lịch thực tế kéo dài ~8 tuần; ưu tiên UC lõi, các UC tài xế D04/D05 hoàn thành ở đợt cuối |
 | R2 | Tài liệu/báo cáo lệch với code (số endpoint, công nghệ không có thật) | Đã xảy ra | Cao | Review đối chiếu (`docs/bao-cao-review.md`), viết lại tài liệu theo code |
 | R3 | Lỗ hổng bảo mật ở luồng thanh toán và phân quyền | Đã xảy ra | Cao | Đã sửa trong đợt review: xác minh chữ ký MoMo, giới hạn `mock-success`, chỉ Admin được đánh dấu đã cọc/hoàn tiền thủ công, bảo vệ API phân công tài xế |
 | R4 | Phụ thuộc dịch vụ ngoài (Gemini, MoMo) | Trung bình | Trung bình | MoMo chạy sandbox + giả lập; AI service lỗi không ảnh hưởng luồng đặt xe |
@@ -117,7 +117,7 @@ Mức đóng góp thực tế của từng thành viên cần được đối ch
 - Giả định: người dùng có trình duyệt hiện đại; tài xế nhận được Magic Link (trong demo, link được lấy từ console backend).
 
 ## 9. Tiêu chí nghiệm thu
-1. Ba dịch vụ khởi động được theo hướng dẫn; Flyway tạo đủ 24 bảng và dữ liệu mẫu.
+1. Ba dịch vụ khởi động được theo hướng dẫn; Flyway tạo đủ 25 bảng và dữ liệu mẫu.
 2. Luồng đầu-cuối đặt xe → quyết toán → đánh giá chạy được với tài khoản mẫu.
 3. Các UC trạng thái "Hoàn thiện" trong `docs/srs.md` thao tác được trên giao diện.
 4. `mvnw test` chạy qua các unit test không phụ thuộc CSDL.

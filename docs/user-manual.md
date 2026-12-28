@@ -44,7 +44,7 @@ Chạy:
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 - API: `http://localhost:8080/api/v1`; Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`; kiểm tra sống: `GET /api/v1/health`.
-- Flyway tự chạy migration V1…V38, tạo 24 bảng và dữ liệu mẫu.
+- Flyway tự chạy migration V1…V39, tạo 25 bảng và dữ liệu mẫu.
 - **Cửa sổ console backend** là nơi xem nội dung SMS giả lập (OTP quên mật khẩu, Magic Link tài xế). Hãy để cửa sổ này mở khi demo.
 
 Chạy unit test: `./mvnw test` (test `contextLoads` cần PostgreSQL đang chạy).
@@ -120,7 +120,7 @@ Thanh điều hướng (menu bánh xe) hiển thị chức năng theo vai trò �
 Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ngày chủ xe đã chặn.
 
 **5. Thanh toán cọc** — `/payment/:bookingId`
-- Chọn phương thức và bấm thanh toán. Ở môi trường demo, giao dịch được **giả lập thành công** (không trừ tiền thật).
+- Chọn cổng và bấm thanh toán. Với MoMo đã cấu hình khóa, trình duyệt chuyển sang trang MoMo rồi quay về trang kết quả. Với credential DEMO hoặc các cổng khác, giao dịch được **giả lập thành công** (không trừ tiền thật).
 - Đơn chuyển **Đã cọc**, chủ xe nhận thông báo. Chủ xe có **4 giờ** để duyệt; quá hạn, đơn tự hủy và bạn được hoàn **100%** cọc.
 
 **6. Theo dõi đơn** — `/my-bookings`, chi tiết `/bookings/:id`
@@ -157,7 +157,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 
 **13. Trợ lý AI**
 - Hỏi về chính sách (hoàn cọc, phí vượt km, trả trễ, giấy tờ, quy trình đặt xe…), nhờ gợi ý xe, hoặc khi đã đăng nhập hỏi "kiểm tra đơn của tôi" để AI liệt kê đơn thật của bạn.
-- Khi gặp sự cố khẩn cấp, AI đưa ra hướng dẫn theo tài liệu; hệ thống chưa có chức năng chuyển tổng đài.
+- Khi gặp sự cố khẩn cấp, AI đưa ngay các bước cần làm, số 113/114/115, hotline và liên kết **Báo sự cố** ở trang chi tiết chuyến. Bạn cũng có thể vào thẳng trang chi tiết chuyến đang thuê, bấm **Báo sự cố**, chọn loại và mô tả; chủ xe và Admin nhận thông báo.
 
 ### B.2 Chủ xe
 
@@ -167,7 +167,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 - Sửa xe: `/cars/edit/:id`; đổi trạng thái (ví dụ tạm ngưng) hoặc xóa xe từ danh sách.
 - **Chặn lịch**: cuối trang sửa xe, chọn ngày bắt đầu – kết thúc, lý do (Bảo dưỡng / Dùng riêng), ghi chú → **+ Thêm lịch chặn**; bấm **Gỡ chặn** để xóa. Khách không đặt được xe trong các ngày này và thấy chúng ở mục “Lịch đã kín” trên trang chi tiết xe.
 - **Nhập từ Excel**: tải file `.xlsx` với 11 cột theo thứ tự: Biển số | Hãng | Model | Năm | Số chỗ | Loại xe (SEDAN, SUV, MPV, HATCHBACK, PICKUP, VAN, LUXURY) | Hộp số (AUTOMATIC, MANUAL) | Nhiên liệu (GASOLINE, DIESEL, ELECTRIC, HYBRID) | Giá/ngày | Địa chỉ | Mô tả. Hệ thống báo số dòng thành công và lỗi từng dòng.
-- Giấy tờ xe: hiện chỉ có API (`POST /cars/{id}/documents`, thao tác qua Swagger UI); chưa có màn hình.
+- Giấy tờ xe: ở trang sửa xe, tải lên đăng ký, đăng kiểm, bảo hiểm (ảnh hoặc PDF). Trạng thái là "Chờ Admin xác nhận" cho tới khi Admin xác nhận.
 
 **2. Duyệt đơn** — `/owner/bookings`
 - Đơn **Đã cọc** cần được duyệt trong **4 giờ** kể từ lúc khách cọc, nếu không sẽ tự hủy.
@@ -195,7 +195,7 @@ Lưu ý: không đặt được nếu trùng lịch đơn khác hoặc trùng ng
 1. Khi được phân công, tài xế nhận tin nhắn chứa **Magic Link** dạng `http://localhost:5173/driver/assignment/<mã>?token=<token>`. Trong môi trường demo, tin nhắn được in trong console backend (khung "MOCK SMS - TIN NHAN GUI TAI XE"), người demo sao chép link mở trên trình duyệt.
 2. Trang hiển thị thông tin chuyến: mã đơn, xe, thời gian, địa điểm, hạn phản hồi.
 3. Bấm **Nhận chuyến** hoặc **Từ chối** (nhập lý do). Link chỉ có hiệu lực trong **3 giờ**.
-4. Chưa hỗ trợ: xem danh sách lịch chạy, báo sự cố, xem thu nhập.
+4. Cùng trang này có **Lịch chạy** (các chuyến đang chờ và sắp tới), **Thu nhập** (từng chuyến đã hoàn tất) và nút **Báo sự cố** cho chuyến đã nhận.
 
 ### B.4 Quản trị viên
 
@@ -217,8 +217,8 @@ Trợ lý AI với vai trò Admin có thể trả lời các câu hỏi thống 
 ---
 
 ## Phần C — Giới hạn của phiên bản hiện tại
-- Thanh toán MoMo chạy sandbox/giả lập; không có hoàn tiền tự động qua cổng.
+- MoMo mới chạy với sandbox hoặc giả lập, các cổng khác là giả lập; không có hoàn tiền tự động qua cổng.
 - SMS là giả lập (console); không có email, không có thông báo đẩy thời gian thực (thông báo cập nhật 30 giây/lần).
 - File lưu trên ổ đĩa máy chủ.
-- Giấy tờ xe và giá có tài xế chưa có ô nhập trên giao diện (chỉ qua API); giá ngày lễ chưa được áp dụng khi tính tiền.
-- Tài xế chỉ thao tác qua Magic Link cho từng chuyến.
+- Giá có tài xế riêng cho từng xe chưa có ô nhập trên giao diện (chỉ qua API); giá ngày lễ chưa được áp dụng khi tính tiền.
+- Tài xế thao tác qua Magic Link, không có tài khoản web.

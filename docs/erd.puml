@@ -277,6 +277,20 @@ package "Giao nhận & tương tác" #F8F3FF {
     created_at, updated_at
   }
 
+  entity incidents {
+    * id : BIGSERIAL <<PK>>
+    --
+    * booking_id : BIGINT <<FK>>
+    * reporter_role : VARCHAR(20)
+    * reporter_id : BIGINT  // tham chiếu logic (users / drivers)
+    * incident_type : VARCHAR(30)  // ACCIDENT|BREAKDOWN|DELAY|OTHER
+    * description : TEXT
+    location : VARCHAR(255)
+    * status : VARCHAR(20)  // OPEN|RESOLVED
+    resolution_note, resolved_by, resolved_at
+    created_at
+  }
+
   entity disputes {
     * id : BIGSERIAL <<PK>>
     --
@@ -389,6 +403,7 @@ users ||--o{ reviews : "customer_id / owner_id"
 cars ||--o{ reviews : "car_id"
 reviews ||--o{ review_replies : "luồng phản hồi"
 users ||..o{ review_replies : "author_id (logic)"
+bookings ||--o{ incidents : "báo sự cố"
 bookings ||--o{ disputes : ""
 users ||--o{ disputes : "raised_by / against_user"
 users |o--o{ disputes : "resolved_by"
