@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -99,6 +100,7 @@ public class BookingController {
      * Lọc đơn theo trạng thái
      * GET /api/v1/bookings/status/{status}
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/status/{status}")
     public ApiResponse<List<BookingResponse>> getBookingsByStatus(@PathVariable BookingStatus status) {
         log.info("REST request to get bookings by status: {}", status);
@@ -219,6 +221,7 @@ public class BookingController {
      * Đánh dấu đã thanh toán cọc
      * PUT /api/v1/bookings/{id}/paid
      */
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/paid")
     public ApiResponse<BookingResponse> markAsPaid(@PathVariable Long id) {
         log.info("REST request to mark as paid: {}", id);

@@ -52,4 +52,12 @@ public interface BookingService {
     // ===== SYSTEM / CRONJOB =====
 
     void autoCancelUnapprovedBooking(Long bookingId);
+
+    // ===== DÙNG CHUNG (thanh toán / scheduler) =====
+
+    /** Trả xe RENTED về AVAILABLE nếu không còn đơn nào đang giữ xe. */
+    void releaseCarIfNoActiveBookings(Long carId);
+
+    /** Đơn hoàn tất: +1 chuyến cho tài xế và mở lại trạng thái ACTIVE nếu không bận đơn khác. */
+    void finishDriverTrip(com.carrental.booking.entity.Booking booking);
 }

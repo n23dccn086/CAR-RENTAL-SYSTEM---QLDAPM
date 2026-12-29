@@ -14,11 +14,11 @@ public interface PaymentService {
 
     // ===== READ =====
 
-    PaymentResponse getPaymentById(Long id);
+    PaymentResponse getPaymentById(Long id, Long requesterId);
 
     Payment getPaymentEntityById(Long id);
 
-    List<PaymentResponse> getPaymentsByBooking(Long bookingId);
+    List<PaymentResponse> getPaymentsByBooking(Long bookingId, Long requesterId);
 
     List<PaymentResponse> getMyPayments(Long customerId);
 
@@ -30,7 +30,7 @@ public interface PaymentService {
     PaymentResponse handleMomoCallback(String callbackData);
 
     /** MOCK callback để chuyển trạng thái khi demo (thay Momo callback thật) */
-    PaymentResponse handleMockCallback(Long paymentId, String method);
+    PaymentResponse handleMockCallback(Long paymentId, String method, Long requesterId);
 
     // ===== REFUND =====
 

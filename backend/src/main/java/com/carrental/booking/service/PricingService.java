@@ -114,13 +114,8 @@ public class PricingService {
      */
     private int calculateRentalDays(LocalDateTime start, LocalDateTime end) {
         Duration duration = Duration.between(start, end);
-        long hours = duration.toHours();
-
-        if (hours <= 24) {
-            return MIN_RENTAL_DAYS;
-        }
-
-        int days = (int) Math.ceil(hours / 24.0);
+        // Tính theo phút: toHours() bỏ phần lẻ nên 48h30p từng bị tính 2 ngày trong khi form đặt xe báo 3 ngày
+        int days = (int) Math.ceil(duration.toMinutes() / (24 * 60.0));
         return Math.max(days, MIN_RENTAL_DAYS);
     }
 

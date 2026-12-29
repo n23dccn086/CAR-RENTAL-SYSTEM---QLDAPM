@@ -52,6 +52,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment assignDriverToBooking(Long bookingId) {
         log.info("Auto-assign driver for booking: {}", bookingId);
 
+        bookingRepository.findByIdForUpdate(bookingId);
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -156,6 +157,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment assignNextDriver(Long bookingId) {
         log.info("Assign next driver for booking: {}", bookingId);
 
+        bookingRepository.findByIdForUpdate(bookingId);
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -261,6 +263,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment manualAssignDriver(Long ownerId, Long driverId, Long bookingId, Long carId) {
         log.info("Owner {} manually assigning driver {} to booking {}", ownerId, driverId, bookingId);
 
+        bookingRepository.findByIdForUpdate(bookingId);
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -273,6 +276,14 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
 
         if (!driver.getOwnerId().equals(ownerId)) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Tài xế này không thuộc quyền quản lý của bạn");
+        }
+
+        // Khóa tài xế rồi kiểm lịch: không gán một tài xế cho hai đơn trùng giờ
+        driverRepository.findByIdForUpdate(driverId);
+        if (bookingRepository.existsByDriverIdAndTimeOverlapExcludingBooking(
+                driverId, booking.getStartDate(), booking.getEndDate(), bookingId)) {
+            throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
+                    "Tài xế đã có lịch làm việc trong khoảng thời gian này.");
         }
 
         if (carId != null && !booking.getCarId().equals(carId)) {
@@ -303,13 +314,13 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment acceptAssignmentByDriver(Long assignmentId, Long driverUserId, String token) {
         log.info("Accept assignment by driver: id={}, driverUserId={}, token={}", assignmentId, driverUserId, token);
 
+        bookingRepository.findByAssignmentIdForUpdate(assignmentId);
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
 
-        if (token != null && !token.isBlank()) {
-            if (!token.equals(assignment.getToken())) {
-                throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
-            }
+        // Thiếu token trước đây được bỏ qua → tài khoản bất kỳ nhận / từ chối được chuyến của tài xế khác
+        if (token == null || !token.equals(assignment.getToken())) {
+            throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
         }
 
         if (assignment.getStatus() != AssignmentStatus.PENDING) {
@@ -354,13 +365,13 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public DriverAssignment rejectAssignmentByDriver(Long assignmentId, Long driverUserId, String token, String reason) {
         log.info("Reject assignment by driver: id={}, reason={}", assignmentId, reason);
 
+        bookingRepository.findByAssignmentIdForUpdate(assignmentId);
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
 
-        if (token != null && !token.isBlank()) {
-            if (!token.equals(assignment.getToken())) {
-                throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
-            }
+        // Thiếu token trước đây được bỏ qua → tài khoản bất kỳ nhận / từ chối được chuyến của tài xế khác
+        if (token == null || !token.equals(assignment.getToken())) {
+            throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED, "Token không hợp lệ");
         }
 
         if (assignment.getStatus() != AssignmentStatus.PENDING) {
@@ -527,6 +538,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public void expireAssignment(Long assignmentId) {
         log.info("Expire assignment: id={}", assignmentId);
 
+        bookingRepository.findByAssignmentIdForUpdate(assignmentId);
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
 
@@ -546,6 +558,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     public void cancelAssignment(Long assignmentId, Long ownerId) {
         log.info("Cancel assignment: id={}, ownerId={}", assignmentId, ownerId);
 
+        bookingRepository.findByAssignmentIdForUpdate(assignmentId);
         DriverAssignment assignment = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
 
@@ -566,6 +579,7 @@ public class DriverAssignmentServiceImpl implements DriverAssignmentService {
     @Override
     @Transactional
     public DriverAssignment getAssignmentByIdAndToken(Long id, String token) {
+        bookingRepository.findByAssignmentIdForUpdate(id);
         DriverAssignment assignment = assignmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.VALIDATION_ERROR));
 

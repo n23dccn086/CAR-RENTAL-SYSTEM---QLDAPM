@@ -63,15 +63,16 @@ public class PaymentController {
      * Contract 5.3: GET /payments/:id
      */
     @GetMapping("/{id}")
-    public ApiResponse<PaymentResponse> getPaymentById(@PathVariable Long id) {
+    public ApiResponse<PaymentResponse> getPaymentById(@PathVariable Long id, HttpServletRequest httpRequest) {
         log.info("REST request to get payment: {}", id);
-        return ApiResponse.success(paymentService.getPaymentById(id));
+        return ApiResponse.success(paymentService.getPaymentById(id, extractUserId(httpRequest)));
     }
 
     @GetMapping("/booking/{bookingId}")
-    public ApiResponse<List<PaymentResponse>> getPaymentsByBooking(@PathVariable Long bookingId) {
+    public ApiResponse<List<PaymentResponse>> getPaymentsByBooking(
+            @PathVariable Long bookingId, HttpServletRequest httpRequest) {
         log.info("REST request to get payments by booking: {}", bookingId);
-        return ApiResponse.success(paymentService.getPaymentsByBooking(bookingId));
+        return ApiResponse.success(paymentService.getPaymentsByBooking(bookingId, extractUserId(httpRequest)));
     }
 
     /**
@@ -143,14 +144,16 @@ public class PaymentController {
     @PostMapping("/{id}/mock-success")
     public ApiResponse<PaymentResponse> mockSuccess(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "MOMO") String method) {
+            @RequestParam(defaultValue = "MOMO") String method,
+            HttpServletRequest httpRequest) {
         log.info("MOCK: Simulating payment success for payment: {}, method: {}", id, method);
         return ApiResponse.success("Thanh toán thành công (demo)",
-                paymentService.handleMockCallback(id, method));
+                paymentService.handleMockCallback(id, method, extractUserId(httpRequest)));
     }
 
     // ===== REFUND =====
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/refund")
     public ApiResponse<PaymentResponse> refundPayment(
             @PathVariable Long id,

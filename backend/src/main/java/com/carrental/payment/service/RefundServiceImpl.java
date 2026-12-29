@@ -75,6 +75,7 @@ public class RefundServiceImpl implements RefundService {
     public RefundResponse approveRefund(Long refundId, Long adminId) {
         log.info("Admin {} approving refund {}", adminId, refundId);
 
+        refundRepository.findByIdForUpdate(refundId);
         Refund refund = refundRepository.findById(refundId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND));
 
@@ -97,7 +98,7 @@ public class RefundServiceImpl implements RefundService {
                         "Hoàn tiền thành công",
                         String.format("Yêu cầu hoàn tiền %sđ cho đơn #%d đã được duyệt.",
                                 formatMoney(refund.getAmount()), refund.getBookingId()),
-                        refund.getId()
+                        booking.getId()
                 );
             }
         } catch (Exception e) {
@@ -112,6 +113,7 @@ public class RefundServiceImpl implements RefundService {
     public RefundResponse rejectRefund(Long refundId, Long adminId, String reason) {
         log.info("Admin {} rejecting refund {}", adminId, refundId);
 
+        refundRepository.findByIdForUpdate(refundId);
         Refund refund = refundRepository.findById(refundId)
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.PAYMENT_NOT_FOUND));
 

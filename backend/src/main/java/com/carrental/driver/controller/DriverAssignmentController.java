@@ -97,7 +97,9 @@ public class DriverAssignmentController {
             return ApiResponse.error(9002,
                     "Không có tài xế rảnh. Vui lòng gán thủ công.");
         }
-        return ApiResponse.success("Đã gán tài xế", buildResponse(assignment));
+        DriverAssignmentResponse response = buildResponse(assignment);
+        response.setToken(null); // endpoint không cần đăng nhập: token chỉ gửi qua link cho tài xế
+        return ApiResponse.success("Đã gán tài xế", response);
     }
 
     /**
@@ -111,6 +113,8 @@ public class DriverAssignmentController {
         List<DriverAssignment> list = assignmentService.getAssignmentsByBooking(bookingId);
         List<DriverAssignmentResponse> responses = list.stream()
                 .map(this::buildResponse)
+                // Danh sách này không cần đăng nhập: không trả token, nếu không ai cũng nhận / từ chối chuyến thay tài xế được
+                .peek(r -> r.setToken(null))
                 .toList();
         return ApiResponse.success(responses);
     }

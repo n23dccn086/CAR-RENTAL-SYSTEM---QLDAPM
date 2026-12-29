@@ -16,6 +16,11 @@ import java.util.Optional;
 @Repository
 public interface CarRepository extends JpaRepository<Car, Long> {
 
+    /** Khóa dòng tới hết transaction: chặn 2 request đồng thời cùng vượt qua bước kiểm tra. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT x FROM Car x WHERE x.id = :id")
+    Optional<Car> findByIdForUpdate(@Param("id") Long id);
+
     Optional<Car> findByPlate(String plate);
 
     boolean existsByPlate(String plate);
@@ -70,7 +75,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 ") " +
                 "AND (CAST(:startDate AS timestamp) IS NULL OR CAST(:endDate AS timestamp) IS NULL OR NOT EXISTS (" +
                 "    SELECT 1 FROM car_blocked_dates cbd WHERE cbd.car_id = c.id " +
-                "    AND cbd.start_date < CAST(:endDate AS date) AND cbd.end_date > CAST(:startDate AS date)" +
+                "    AND cbd.start_date <= CAST(:endDate AS date) AND cbd.end_date >= CAST(:startDate AS date)" +
                 "))",
         countQuery = "SELECT COUNT(*) FROM cars c " +
                 "WHERE c.status = 'AVAILABLE' " +
@@ -99,7 +104,7 @@ public interface CarRepository extends JpaRepository<Car, Long> {
                 ") " +
                 "AND (CAST(:startDate AS timestamp) IS NULL OR CAST(:endDate AS timestamp) IS NULL OR NOT EXISTS (" +
                 "    SELECT 1 FROM car_blocked_dates cbd WHERE cbd.car_id = c.id " +
-                "    AND cbd.start_date < CAST(:endDate AS date) AND cbd.end_date > CAST(:startDate AS date)" +
+                "    AND cbd.start_date <= CAST(:endDate AS date) AND cbd.end_date >= CAST(:startDate AS date)" +
                 "))",
         nativeQuery = true
     )

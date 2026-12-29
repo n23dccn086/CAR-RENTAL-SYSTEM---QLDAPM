@@ -39,6 +39,11 @@ public class PublicConfigController {
         // ★ MỚI: Thêm % cọc mặc định
         result.put("default_deposit_percent",
                 configHelper.getDefaultDepositPercent().toPlainString());
+        // % hoàn cọc theo mốc hủy — để hộp thoại hủy đơn hiển thị đúng số backend sẽ áp dụng
+        result.put("refund_before_24h_percent", configHelper.getRefundBefore24hPercent().toPlainString());
+        result.put("refund_4_to_24h_percent", configHelper.getRefund4To24hPercent().toPlainString());
+        result.put("refund_before_4h_percent", configHelper.getRefundBefore4hPercent().toPlainString());
+        result.put("refund_after_pickup_percent", configHelper.getRefundAfterPickupPercent().toPlainString());
         return ApiResponse.success(result);
     }
 

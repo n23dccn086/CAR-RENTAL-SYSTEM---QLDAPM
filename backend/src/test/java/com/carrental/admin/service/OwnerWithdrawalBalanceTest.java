@@ -40,6 +40,7 @@ class OwnerWithdrawalBalanceTest {
     @Mock WithdrawalRepository withdrawalRepository;
     @Mock BookingRepository bookingRepository;
     @Mock ConfigHelper configHelper;
+    @Mock com.carrental.user.repository.UserRepository userRepository;
 
     @InjectMocks OwnerWithdrawalServiceImpl service;
 

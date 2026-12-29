@@ -12,6 +12,8 @@ public interface CarBlockedDateRepository extends JpaRepository<CarBlockedDate, 
 
     List<CarBlockedDate> findByCarId(Long carId);
 
+    boolean existsByCarIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(Long carId, LocalDate end, LocalDate start);
+
     List<CarBlockedDate> findByCarIdAndEndDateGreaterThanEqual(Long carId, LocalDate date);
 
     // ★ MỚI THÊM: Dùng để xóa cứng blocked dates khi hard delete car

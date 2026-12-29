@@ -60,6 +60,7 @@ public class HandoverServiceImpl implements HandoverService {
     ConfigHelper configHelper;
     com.carrental.common.service.FileStorageService fileStorageService;
     DriverAssignmentRepository driverAssignmentRepository;
+    com.carrental.driver.repository.DriverRepository driverRepository;
 
     private static final long FREE_MINUTES = 15L;
     private static final long HOURLY_THRESHOLD = 60L;
@@ -99,6 +100,7 @@ public class HandoverServiceImpl implements HandoverService {
         log.info("User {} creating handover for booking {}, type {}",
                 userId, request.getBookingId(), request.getHandoverType());
 
+        bookingRepository.findByIdForUpdate(request.getBookingId());
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -289,6 +291,7 @@ public class HandoverServiceImpl implements HandoverService {
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Chữ ký không hợp lệ");
         }
 
+        bookingRepository.findByHandoverIdForUpdate(id);
         HandoverRecord record = getEntityById(id);
         Booking booking = bookingRepository.findById(record.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
@@ -559,9 +562,9 @@ public class HandoverServiceImpl implements HandoverService {
     }
 
     private int calculateRentalDays(Booking booking) {
-        long hours = Duration.between(
-                booking.getStartDate(), booking.getEndDate()).toHours();
-        return Math.max(1, (int) Math.ceil(hours / 24.0));
+        long minutes = Duration.between(
+                booking.getStartDate(), booking.getEndDate()).toMinutes();
+        return Math.max(1, (int) Math.ceil(minutes / (24 * 60.0)));
     }
 
     private long getPricePerDay(Booking booking) {
@@ -586,7 +589,12 @@ public class HandoverServiceImpl implements HandoverService {
         boolean isAdmin = user != null && user.getRole() == Role.ADMIN;
         boolean isOwner = booking.getOwnerId().equals(userId);
         boolean isCustomer = booking.getCustomerId().equals(userId);
-        boolean isDriver = booking.getDriverId() != null && booking.getDriverId().equals(userId);
+        // booking.driverId là id bảng drivers, KHÔNG phải users → đối chiếu qua số điện thoại
+        // (bắt buộc role DRIVER: ai cũng tự đăng ký được tài khoản khách với SĐT bất kỳ)
+        boolean isDriver = booking.getDriverId() != null && user != null && user.getRole() == Role.DRIVER && user.getPhone() != null
+                && driverRepository.findById(booking.getDriverId())
+                        .map(d -> user.getPhone().equals(d.getPhone()))
+                        .orElse(false);
 
         if (!isAdmin && !isOwner && !isCustomer && !isDriver) {
             throw new UnauthorizedException(ErrorCode.PERMISSION_DENIED,
@@ -792,6 +800,7 @@ public class HandoverServiceImpl implements HandoverService {
 
         log.info("createPickupHandover: user={}, booking={}", userId, request.getBookingId());
 
+        bookingRepository.findByIdForUpdate(request.getBookingId());
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -915,6 +924,7 @@ public class HandoverServiceImpl implements HandoverService {
 
         log.info("createReturnHandover: user={}, booking={}", userId, request.getBookingId());
 
+        bookingRepository.findByIdForUpdate(request.getBookingId());
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));
 
@@ -1072,6 +1082,7 @@ public class HandoverServiceImpl implements HandoverService {
     public void confirmHandover(Long id, Long userId, String signature) {
         log.info("confirmHandover: id={}, user={}", id, userId);
 
+        bookingRepository.findByHandoverIdForUpdate(id);
         HandoverRecord record = getEntityById(id);
         Booking booking = bookingRepository.findById(record.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.BOOKING_NOT_FOUND));

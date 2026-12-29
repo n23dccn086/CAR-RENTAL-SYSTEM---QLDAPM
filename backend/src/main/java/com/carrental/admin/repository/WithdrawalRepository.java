@@ -12,6 +12,11 @@ import java.util.List;
 @Repository
 public interface WithdrawalRepository extends JpaRepository<Withdrawal, Long> {
 
+    /** Khóa dòng tới hết transaction: chặn 2 request đồng thời cùng vượt qua bước kiểm tra. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT x FROM Withdrawal x WHERE x.id = :id")
+    java.util.Optional<Withdrawal> findByIdForUpdate(@Param("id") Long id);
+
     List<Withdrawal> findByOwnerIdOrderByCreatedAtDesc(Long ownerId);
 
     List<Withdrawal> findByStatusOrderByCreatedAtDesc(String status);

@@ -63,12 +63,18 @@ public class BookingScheduler {
 
     public void recoverAndProcessQueue() {
         // 1. Quét ngay các job đã quá hạn trong Redis
-        Set<Long> expiredFromRedis = delayedQueueService.getExpiredBookingIds();
+        Set<Long> expiredFromRedis;
+        try {
+            expiredFromRedis = delayedQueueService.getExpiredBookingIds();
+        } catch (Exception e) {
+            log.warn("[Scheduler] Redis unavailable on startup, using database only: {}", e.getMessage());
+            expiredFromRedis = Set.of();
+        }
         log.info("[Scheduler] Found {} overdue unapproved bookings in Redis on startup", expiredFromRedis.size());
         for (Long bookingId : expiredFromRedis) {
             try {
-                delayedQueueService.removeScheduledCancellation(bookingId);
                 bookingService.autoCancelUnapprovedBooking(bookingId);
+                delayedQueueService.removeScheduledCancellation(bookingId);
             } catch (Exception e) {
                 log.error("[Scheduler] Startup error cancelling unapproved booking #{}", bookingId, e);
             }
@@ -83,8 +89,8 @@ public class BookingScheduler {
 
                 if (deadline.isBefore(LocalDateTime.now())) {
                     log.info("[Scheduler] Startup found booking #{} overdue in DB. Auto-cancelling...", booking.getId());
-                    delayedQueueService.removeScheduledCancellation(booking.getId());
                     bookingService.autoCancelUnapprovedBooking(booking.getId());
+                    delayedQueueService.removeScheduledCancellation(booking.getId());
                 } else if (!delayedQueueService.isInQueue(booking.getId())) {
                     log.info("[Scheduler] Syncing active PAID booking #{} into Redis queue with deadline {}",
                             booking.getId(), deadline);
@@ -104,28 +110,28 @@ public class BookingScheduler {
     public void processDelayedCancellationQueue() {
         try {
             Set<Long> expiredBookingIds = delayedQueueService.getExpiredBookingIds();
-            if (expiredBookingIds == null || expiredBookingIds.isEmpty()) {
-                return;
+            if (expiredBookingIds == null) {
+                expiredBookingIds = Set.of();
             }
-
-            log.info("[Scheduler] Found {} expired unapproved bookings in Redis queue", expiredBookingIds.size());
+            if (!expiredBookingIds.isEmpty()) log.info("[Scheduler] Found {} expired unapproved bookings in Redis queue", expiredBookingIds.size());
 
             for (Long bookingId : expiredBookingIds) {
                 try {
-                    delayedQueueService.removeScheduledCancellation(bookingId);
                     bookingService.autoCancelUnapprovedBooking(bookingId);
+                    delayedQueueService.removeScheduledCancellation(bookingId);
                 } catch (Exception e) {
                     log.error("[Scheduler] Error auto-cancelling unapproved booking #{}", bookingId, e);
                 }
             }
         } catch (Exception e) {
             log.warn("[Scheduler] Redis check failed, falling back to database: {}", e.getMessage());
-            fallbackDatabaseScan();
         }
+        // Luôn đối chiếu Database: job có thể không vào được hàng đợi nếu Redis lỗi đúng lúc khách trả cọc
+        fallbackDatabaseScan();
     }
 
     /**
-     * Fallback quét Database nếu Redis tạm thời mất kết nối
+     * Quét Database: bù cho các đơn không có trong hàng đợi Redis
      */
     private void fallbackDatabaseScan() {
         LocalDateTime cutoff = LocalDateTime.now().minusHours(OWNER_APPROVAL_TIMEOUT_HOURS);
@@ -166,8 +172,8 @@ public class BookingScheduler {
     public void autoCancelExpiredBookings() {
         LocalDateTime cutoff = LocalDateTime.now().minusHours(PENDING_TIMEOUT_HOURS);
 
-        List<Booking> expiredBookings = bookingRepository
-                .findByStatusAndCreatedAtBefore(BookingStatus.PENDING, cutoff);
+        List<Long> expiredBookings = bookingRepository
+                .findIdsByStatusAndCreatedAtBefore(BookingStatus.PENDING, cutoff);
 
         if (expiredBookings.isEmpty()) {
             return;
@@ -175,8 +181,13 @@ public class BookingScheduler {
 
         log.info("[Scheduler] Found {} expired PENDING bookings", expiredBookings.size());
 
-        for (Booking booking : expiredBookings) {
+        for (Long expiredId : expiredBookings) {
             try {
+                // Khóa + đọc trạng thái mới nhất: khách có thể vừa trả cọc xong ngay trước khi bị hủy
+                Booking booking = bookingRepository.findByIdForUpdate(expiredId).orElse(null);
+                if (booking == null || booking.getStatus() != BookingStatus.PENDING) {
+                    continue;
+                }
                 booking.setStatus(BookingStatus.CANCELLED);
                 booking.setCancelReason(
                         "Tự động hủy: Khách không thanh toán cọc trong " +
@@ -184,6 +195,9 @@ public class BookingScheduler {
                 );
                 booking.setCancelledAt(LocalDateTime.now());
                 bookingRepository.save(booking);
+
+                // Trả xe về AVAILABLE (createBooking đã khóa xe sang RENTED)
+                bookingService.releaseCarIfNoActiveBookings(booking.getCarId());
 
                 // Gửi thông báo cho KHÁCH
                 try {
@@ -224,7 +238,7 @@ public class BookingScheduler {
 
             } catch (Exception e) {
                 log.error("[Scheduler] Failed to auto-cancel PENDING booking #{}",
-                        booking.getId(), e);
+                        expiredId, e);
             }
         }
     }

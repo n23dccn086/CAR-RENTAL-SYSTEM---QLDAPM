@@ -3,7 +3,7 @@ package com.carrental.payment.dto;
 import com.carrental.payment.entity.PaymentMethod;
 import com.carrental.payment.entity.PaymentType;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -19,7 +19,7 @@ public class PaymentRequest {
     Long bookingId;
 
     @NotNull(message = "Số tiền không được để trống")
-    @Positive(message = "Số tiền phải lớn hơn 0")
+    @PositiveOrZero(message = "Số tiền không được âm")
     Long amount;
 
     @NotNull(message = "Phương thức thanh toán không được để trống")

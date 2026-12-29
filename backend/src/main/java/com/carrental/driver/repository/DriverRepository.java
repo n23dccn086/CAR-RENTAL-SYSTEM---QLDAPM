@@ -15,6 +15,11 @@ import java.util.Optional;
 @Repository
 public interface DriverRepository extends JpaRepository<Driver, Long> {
 
+    /** Khóa dòng tới hết transaction: chặn 2 request đồng thời cùng vượt qua bước kiểm tra. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT x FROM Driver x WHERE x.id = :id")
+    java.util.Optional<Driver> findByIdForUpdate(@Param("id") Long id);
+
     Optional<Driver> findByPhone(String phone);
 
     boolean existsByPhone(String phone);

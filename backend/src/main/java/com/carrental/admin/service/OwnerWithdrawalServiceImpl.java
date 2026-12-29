@@ -80,7 +80,8 @@ public class OwnerWithdrawalServiceImpl implements OwnerWithdrawalService {
                         .setScale(0, RoundingMode.DOWN))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // 4. Tính số dư khả dụng
+        // 4. Tính số dư khả dụng — khóa theo chủ xe để 2 yêu cầu đồng thời không cùng dùng một số dư
+        userRepository.findByIdForUpdate(ownerId);
         BigDecimal reserved = withdrawalRepository.sumReservedAmountByOwner(ownerId);
         BigDecimal availableBalance = totalIncome.subtract(reserved);
         if (availableBalance.compareTo(BigDecimal.ZERO) < 0) {

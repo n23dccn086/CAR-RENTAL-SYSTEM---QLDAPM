@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 public class CreateWithdrawalRequest {
 
     @NotNull(message = "Số tiền không được để trống")
-    @DecimalMin(value = "100000", message = "Số tiền rút tối thiểu 100.000đ")
+    @Positive(message = "Số tiền rút phải lớn hơn 0") // mức tối thiểu do service kiểm theo config min_withdrawal
     @DecimalMax(value = "999999999999", message = "Số tiền quá lớn")
     BigDecimal amount;
 
