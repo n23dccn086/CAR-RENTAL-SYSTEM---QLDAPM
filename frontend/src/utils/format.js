@@ -3,6 +3,18 @@ export const formatPrice = (price) => {
   return new Intl.NumberFormat('vi-VN').format(price)
 }
 
+/**
+ * Đọc mốc thời gian do SERVER sinh ra (createdAt, cancelledAt, processedAt...): backend lưu UTC và trả về không kèm 'Z',
+ * nên new Date() trực tiếp sẽ hiển thị sớm 7 tiếng.
+ * KHÔNG dùng cho startDate / endDate / actualReturnDate — các giá trị đó là giờ VN do người dùng nhập.
+ */
+export const parseServerTime = (d) => {
+  if (typeof d === 'string' && !d.endsWith('Z') && !/[+-]\d{2}:\d{2}$/.test(d)) {
+    return new Date(d + 'Z')
+  }
+  return new Date(d)
+}
+
 export const formatDate = (dateStr) => {
   if (!dateStr) return ''
   return new Date(dateStr).toLocaleDateString('vi-VN', {

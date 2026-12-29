@@ -5,6 +5,7 @@ import {
   rejectWithdrawal,
 } from '../services/withdrawalService'
 import { useDialog } from '../context/DialogContext'
+import { parseServerTime } from '../utils/format'
 
 export default function AdminWithdrawalsPage() {
   const { prompt, alert: dialogAlert } = useDialog()
@@ -104,7 +105,7 @@ export default function AdminWithdrawalsPage() {
   const formatPrice = (p) => new Intl.NumberFormat('vi-VN').format(p || 0)
   const formatDate = (d) =>
     d
-      ? new Date(d).toLocaleString('vi-VN', {
+      ? parseServerTime(d).toLocaleString('vi-VN', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',
@@ -547,7 +548,7 @@ export default function AdminWithdrawalsPage() {
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 rows={4}
-                maxLength={500}
+                maxLength={255}
                 placeholder="VD: Số tài khoản không chính chủ..."
                 style={{
                   width: '100%',
@@ -570,7 +571,7 @@ export default function AdminWithdrawalsPage() {
                   marginTop: '4px',
                 }}
               >
-                {rejectReason.length}/500
+                {rejectReason.length}/255
               </div>
 
               <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>

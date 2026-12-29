@@ -9,6 +9,7 @@ import {
 import { getBookingById } from '../services/bookingService'
 import { useAuth } from '../hooks/useAuth'
 import api from '../services/api'
+import { parseServerTime } from '../utils/format'
 
 export default function HandoverPage() {
   const { id } = useParams()
@@ -207,7 +208,7 @@ export default function HandoverPage() {
   const isPaidRemaining =
     booking?.status === 'COMPLETED' ||
     handover.bookingStatus === 'COMPLETED' ||
-    (booking?.status !== 'PENDING' && booking?.status !== 'APPROVED' && booking?.status !== 'RENTED' && booking?.remainingAmount === 0 && Number(booking?.totalPrice || 0) > 0) ||
+    (booking?.status !== 'PENDING' && booking?.status !== 'APPROVED' && booking?.status !== 'RENTED' && booking?.status !== 'RETURNED' && booking?.remainingAmount === 0 && Number(booking?.totalPrice || 0) > 0) ||
     payments.some(
       (p) =>
         (p.paymentType === 'REMAINING' || p.payment_type === 'REMAINING') &&
@@ -808,7 +809,7 @@ export default function HandoverPage() {
               <span>✓ Khách đã thanh toán hoàn tất quyết toán chuyến đi</span>
             </div>
           ) : (
-            handover.status === 'SIGNED' && finalAmountToPay > 0 && isCustomer && (
+            handover.status === 'SIGNED' && finalAmountToPay >= 0 && isCustomer && (
               <div style={{ marginTop: '20px', textAlign: 'right' }}>
                 <Link
                   to={`/payment-final/${handover.bookingId}`}
@@ -926,7 +927,7 @@ export default function HandoverPage() {
                     color: 'var(--xanh-reu)',
                   }}
                 >
-                  ✓ Đã ký {formatDate(handover.ownerSignedAt)}
+                  ✓ Đã ký {formatDate(parseServerTime(handover.ownerSignedAt))}
                 </div>
               </>
             ) : (
@@ -968,7 +969,7 @@ export default function HandoverPage() {
                     color: 'var(--xanh-reu)',
                   }}
                 >
-                  ✓ Đã ký {formatDate(handover.customerSignedAt)}
+                  ✓ Đã ký {formatDate(parseServerTime(handover.customerSignedAt))}
                 </div>
               </>
             ) : (

@@ -5,6 +5,7 @@ import api from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useDialog } from "../context/DialogContext";
 import { canCancelBooking, isNoDriverBooking } from "../utils/constants";
+import { parseServerTime } from "../utils/format";
 
 export default function BookingDetailPage() {
   const { id } = useParams();
@@ -214,8 +215,7 @@ export default function BookingDetailPage() {
 
   const canPayFinal =
     isCustomer &&
-    booking.status === "RETURNED" &&
-    (booking.remainingAmount > 0 || booking.totalExtraFees > 0);
+    booking.status === "RETURNED";
 
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto", padding: "60px 48px" }}>
@@ -334,7 +334,7 @@ export default function BookingDetailPage() {
               lineHeight: 1.6,
             }}
           >
-            Đơn hàng đã kết thúc vào lúc {formatDate(booking.cancelledAt)}.
+            Đơn hàng đã kết thúc vào lúc {booking.cancelledAt ? formatDate(parseServerTime(booking.cancelledAt)) : "—"}.
             {booking.cancelReason && (
               <span> Lý do hủy: <strong>{booking.cancelReason}</strong>.</span>
             )}
@@ -774,7 +774,11 @@ export default function BookingDetailPage() {
         >
           <span>Tổng tiền thuê</span>
           <span style={{ fontFamily: "var(--mono)" }}>
-            {formatPrice(booking.totalPrice)}đ
+            {/* Khi biên bản trả xe đã đủ chữ ký, totalPrice đã gồm phí phát sinh (hiện ở dòng riêng bên dưới) → trừ ra */}
+            {formatPrice(
+              (booking.totalPrice || 0) -
+                (returnHandover?.status === "SIGNED" ? booking.totalExtraFees || 0 : 0),
+            )}đ
           </span>
         </div>
         <div

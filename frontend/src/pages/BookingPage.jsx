@@ -37,7 +37,7 @@ export default function BookingPage() {
     api.get('/public/config/default_deposit_percent')
       .then(res => {
         const pct = parseInt(res.data.data)
-        if (!isNaN(pct) && pct > 0) setDepositPercent(pct)
+        if (!isNaN(pct) && pct >= 0) setDepositPercent(pct)
       })
       .catch(() => setDepositPercent(30))
   }, [])
@@ -94,10 +94,18 @@ export default function BookingPage() {
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
+  // Khớp PricingService.getPricePerDay: ngày nhận xe rơi vào T7/CN thì tính theo giá cuối tuần (nếu xe có cấu hình)
+  const getDailyRate = () => {
+    if (!car) return 0
+    const dow = form.startDate ? new Date(form.startDate).getDay() : null
+    const isWeekend = dow === 0 || dow === 6
+    return isWeekend && car.priceWeekend > 0 ? car.priceWeekend : (car.pricePerDay || 0)
+  }
+
   const calcTotal = () => {
     if (!form.startDate || !form.endDate || !car) return 0
     const days = Math.max(1, Math.ceil((new Date(form.endDate) - new Date(form.startDate)) / (1000 * 60 * 60 * 24)))
-    return days * (car.pricePerDay || 0)
+    return days * getDailyRate()
   }
 
   const formatPrice = (p) => new Intl.NumberFormat('vi-VN').format(p)
@@ -591,7 +599,7 @@ export default function BookingPage() {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontFamily: 'var(--serif-2)', fontSize: '16px' }}>
                 <span>Giá thuê</span>
-                <span style={{ fontFamily: 'var(--mono)' }}>{formatPrice(car.pricePerDay)}đ/ngày</span>
+                <span style={{ fontFamily: 'var(--mono)' }}>{formatPrice(getDailyRate())}đ/ngày</span>
               </div>
 
               {/* ★ MỚI: Tiền cọc */}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getMyBookings } from "../services/bookingService";
+import { getPublicConfigs } from "../services/publicConfigService";
 import api from "../services/api";
 import { useDialog } from "../context/DialogContext";
 import { canCancelBooking, isNoDriverBooking } from "../utils/constants";
@@ -75,6 +76,13 @@ export default function MyBookingsPage() {
     const startDate = new Date(booking.startDate);
     const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
 
+    // % hoàn cọc admin cấu hình được → đọc từ server, chỉ dùng số mặc định khi không tải được
+    const cfg = await getPublicConfigs();
+    const pct = (key, fallback) => {
+      const v = parseFloat(cfg[key]);
+      return Number.isNaN(v) ? fallback : v;
+    };
+
     const deposit = booking.depositAmount || 0;
     let refundPercent = 0;
     let refundAmount = 0;
@@ -102,30 +110,27 @@ export default function MyBookingsPage() {
       timeInfo = `Còn ${formatDuration(hoursUntilStart)} đến giờ nhận xe`;
     } else if (isNoDriver) {
       refundPercent = 100;
-      refundAmount = deposit;
       ruleReason = "Vì tất cả tài xế của chủ xe đều bận hoặc không nhận chuyến";
       timeInfo = "Áp dụng hoàn 100% tiền cọc";
     } else if (hoursUntilStart >= 24) {
-      refundPercent = 100;
-      refundAmount = deposit;
+      refundPercent = pct("refund_before_24h_percent", 100);
       ruleReason = "Vì bạn hủy TRƯỚC 24 giờ so với giờ nhận xe";
       timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "Trước 24h"`;
     } else if (hoursUntilStart >= 4) {
-      refundPercent = 70;
-      refundAmount = Math.floor(deposit * 0.7);
+      refundPercent = pct("refund_4_to_24h_percent", 70);
       ruleReason = "Vì bạn hủy trong khoảng 4-24 giờ trước giờ nhận xe";
       timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "4h - 24h"`;
     } else if (hoursUntilStart > 0) {
-      refundPercent = 50;
-      refundAmount = Math.floor(deposit * 0.5);
+      refundPercent = pct("refund_before_4h_percent", 50);
       ruleReason = "Vì bạn hủy DƯỚI 4 giờ trước giờ nhận xe";
       timeInfo = `Còn ${formatDuration(hoursUntilStart)} → thuộc mốc "Dưới 4h"`;
     } else {
-      refundPercent = 0;
-      refundAmount = 0;
+      refundPercent = pct("refund_after_pickup_percent", 0);
       ruleReason = "Vì đã qua giờ nhận xe";
       timeInfo = `Đã qua giờ nhận ${formatDuration(Math.abs(hoursUntilStart))}`;
     }
+
+    refundAmount = Math.floor((deposit * refundPercent) / 100);
 
     const lostAmount = deposit - refundAmount;
     const fmt = (n) => new Intl.NumberFormat("vi-VN").format(n);
@@ -164,13 +169,17 @@ export default function MyBookingsPage() {
     if (reason === null) return;
 
     try {
-      await api.put(
+      const cancelRes = await api.put(
         `/bookings/${booking.id}/cancel?reason=${encodeURIComponent(reason || "Khách hủy")}`,
       );
+      // Hiển thị đúng số tiền server đã ghi nhận, không dùng số ước tính lúc mở hộp thoại
+      const actual = cancelRes.data?.data?.refund_amount ?? refundAmount;
       setMessage(
         isPending
           ? `Đã hủy đơn #${booking.id}.`
-          : `Đã hủy đơn #${booking.id}. Yêu cầu hoàn cọc ${fmt(refundAmount)}đ (${isNoDriver ? "100%" : refundPercent + "%"}) đã gửi tới Admin.`,
+          : actual > 0
+            ? `Đã hủy đơn #${booking.id}. Yêu cầu hoàn cọc ${fmt(actual)}đ đã gửi tới Admin.`
+            : `Đã hủy đơn #${booking.id}. Theo chính sách hủy, đơn này không được hoàn cọc.`,
       );
       fetchBookings();
       setTimeout(() => setMessage(""), 5000);
@@ -402,8 +411,7 @@ export default function MyBookingsPage() {
                   ["APPROVED", "RENTED", "RETURNED"].includes(b.status));
 
               const canPayFinal =
-                b.status === "RETURNED" &&
-                (b.remainingAmount > 0 || b.totalExtraFees > 0);
+                b.status === "RETURNED";
 
               return (
                 <div

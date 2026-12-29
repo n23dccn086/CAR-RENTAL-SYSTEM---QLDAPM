@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../services/api'
 import { useDialog } from '../context/DialogContext'
+import { parseServerTime } from '../utils/format'
 
 export default function AdminRefundsPage() {
   const { confirm, prompt, alert: dialogAlert } = useDialog()
@@ -170,7 +171,7 @@ export default function AdminRefundsPage() {
     const reason = booking?.cancelReason || refund?.reason || ''
     const rLower = reason.toLowerCase()
 
-    if (rLower.includes('chủ xe hủy') || rLower.startsWith('chủ xe')) {
+    if (rLower.startsWith('chủ xe hủy')) {
       return {
         party: 'CHỦ XE HỦY ĐƠN',
         badgeColor: 'var(--do)',
@@ -179,7 +180,7 @@ export default function AdminRefundsPage() {
       }
     }
 
-    if (rLower.includes('hệ thống tự động') || rLower.includes('quá hạn')) {
+    if (rLower.startsWith('tự động hủy') || rLower.startsWith('hệ thống tự động hủy')) {
       return {
         party: 'HỆ THỐNG TỰ ĐỘNG HỦY',
         badgeColor: 'var(--muc-mo)',
@@ -285,7 +286,19 @@ export default function AdminRefundsPage() {
                     <span style={{ fontFamily: 'var(--serif)', fontSize: '18px', fontWeight: 700 }}>
                       Booking #{r.bookingId}
                     </span>
-                    {r.reason && (r.reason.toLowerCase().includes('chủ xe') ? (
+                    {r.reason && (/^(hệ thống tự động hủy|tự động hủy)/i.test(r.reason) ? (
+                      <span style={{
+                        fontFamily: 'var(--mono)',
+                        fontSize: '9px',
+                        padding: '2px 6px',
+                        background: 'rgba(15,14,12,0.08)',
+                        color: 'var(--muc-mo)',
+                        fontWeight: 700,
+                        letterSpacing: '0.5px'
+                      }}>
+                        Hệ thống hủy
+                      </span>
+                    ) : /^chủ xe hủy/i.test(r.reason) ? (
                       <span style={{
                         fontFamily: 'var(--mono)',
                         fontSize: '9px',
@@ -480,7 +493,7 @@ export default function AdminRefundsPage() {
                         </span>
                         {detailBooking.cancelledAt && (
                           <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--muc-mo)' }}>
-                            Thời điểm hủy: {formatDateTime(detailBooking.cancelledAt)}
+                            Thời điểm hủy: {formatDateTime(parseServerTime(detailBooking.cancelledAt))}
                           </span>
                         )}
                       </div>
@@ -563,7 +576,7 @@ export default function AdminRefundsPage() {
                     <div>Tổng giá trị đơn: <strong>{formatPrice(detailBooking.totalPrice)}đ</strong></div>
                     <div>Tiền cọc đã thanh toán: <strong>{formatPrice(detailBooking.depositAmount)}đ</strong></div>
                     <div>Tỷ lệ cọc ban đầu: <strong>{detailBooking.depositPercent || 30}%</strong></div>
-                    <div>Tỷ lệ hoàn tính toán: <strong>{detailBooking.refundPercent ?? 100}%</strong></div>
+                    <div>Tỷ lệ hoàn tính toán: <strong>{detailBooking.depositAmount > 0 ? Math.round(selectedRefund.amount * 100 / detailBooking.depositAmount) : 0}%</strong></div>
                   </div>
 
                   <div style={{

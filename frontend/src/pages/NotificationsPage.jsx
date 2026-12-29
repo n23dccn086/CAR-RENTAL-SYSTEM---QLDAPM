@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
+import { parseServerTime } from "../utils/format";
 import { useNotificationStore } from "../stores/notificationStore";
 import { useAuthStore } from "../stores/authStore";
 
@@ -339,7 +340,7 @@ export default function NotificationsPage() {
   // ===== UTILS =====
   const formatDateTime = (dt) => {
     if (!dt) return "";
-    return new Date(dt).toLocaleString("vi-VN", {
+    return parseServerTime(dt).toLocaleString("vi-VN", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

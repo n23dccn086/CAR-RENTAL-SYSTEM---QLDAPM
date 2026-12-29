@@ -5,6 +5,7 @@ import {
   getMyWithdrawals,
   getBalanceInfo,
 } from '../services/withdrawalService'
+import { parseServerTime } from '../utils/format'
 
 export default function OwnerWithdrawalsPage() {
   const [balanceInfo, setBalanceInfo] = useState(null)
@@ -106,7 +107,7 @@ export default function OwnerWithdrawalsPage() {
   const formatPrice = (p) => new Intl.NumberFormat('vi-VN').format(p || 0)
   const formatDate = (d) =>
     d
-      ? new Date(d).toLocaleString('vi-VN', {
+      ? parseServerTime(d).toLocaleString('vi-VN', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',
