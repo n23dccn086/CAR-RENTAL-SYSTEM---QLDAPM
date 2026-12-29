@@ -8,7 +8,7 @@
 ## Bước 2: Thêm xe mới vào hệ thống
 Chủ xe có 2 cách thêm xe:
 - **Cách 1: Thêm thủ công từng xe**
-  1. Bấm nút "Thêm xe mới"
+  1. Bấm nút "+ Thêm xe"
   2. Điền đầy đủ thông tin: Biển số, Hãng xe, Model, Năm sản xuất, Số chỗ ngồi, Hộp số, Nhiên liệu, Giá thuê theo ngày, Địa chỉ nhận xe
   3. Tải lên hình ảnh ngoại thất và nội thất xe
   4. Bấm "Lưu thông tin xe"
@@ -20,21 +20,22 @@ Chủ xe có 2 cách thêm xe:
      - Cột C: Model xe
      - Cột D: Năm sản xuất
      - Cột E: Số chỗ ngồi
-     - Cột F: Loại xe (Sedan, SUV, MPV...)
-     - Cột G: Hộp số (Tự động / Số sàn)
-     - Cột H: Nhiên liệu (Xăng / Dầu / Điện)
+     - Cột F: Loại xe, ghi đúng mã: SEDAN, SUV, MPV, HATCHBACK, PICKUP, VAN, LUXURY
+     - Cột G: Hộp số, ghi đúng mã: AUTOMATIC (tự động) hoặc MANUAL (số sàn)
+     - Cột H: Nhiên liệu, ghi đúng mã: GASOLINE (xăng), DIESEL (dầu), ELECTRIC (điện), HYBRID
      - Cột I: Giá thuê 1 ngày (VNĐ)
      - Cột J: Địa chỉ nhận xe
      - Cột K: Mô tả chi tiết xe
-  3. Bấm "Nhập file Excel", chọn file và xác nhận tải lên
+  3. Bấm "Import Excel", chọn file và xác nhận tải lên
 
 ## Bước 3: Chờ Admin kiểm duyệt xe
 1. Xe sau khi thêm sẽ ở trạng thái "Chờ duyệt"
 2. Quản trị viên (Admin) sẽ kiểm tra thông tin và hình ảnh xe
-3. Nếu được duyệt: Xe chuyển sang trạng thái "Đã duyệt", xuất hiện trong Bộ sưu tập cho khách đặt thuê
-4. Nếu bị từ chối: Chủ xe nhận thông báo lý do từ chối, chỉnh sửa lại thông tin và gửi duyệt lại
+3. Nếu được duyệt: Xe chuyển sang trạng thái "Sẵn sàng", xuất hiện trong Bộ sưu tập cho khách đặt thuê
+4. Nếu bị từ chối: Chủ xe nhận thông báo lý do từ chối, chỉnh sửa lại thông tin, xe tự quay về "Chờ duyệt"
+5. Lưu ý: chủ xe sửa thông tin hoặc thêm, xóa ảnh của xe đã duyệt thì xe cũng quay về "Chờ duyệt"
 
 ## Bước 4: Quản lý trạng thái và bảo trì xe
-1. **Khóa xe**: Chủ xe có thể tạm khóa xe khi cần bảo dưỡng, sửa chữa (xe bị khóa sẽ ẩn khỏi Bộ sưu tập)
+1. **Tạm ngưng cho thuê**: Chủ xe chuyển xe sang "Bảo dưỡng", "Bị hỏng" hoặc "Đã khóa" (xe sẽ ẩn khỏi Bộ sưu tập)
 2. **Mở khóa xe**: Chuyển trạng thái xe về "Sẵn sàng" khi xe hoàn tất bảo dưỡng
-3. **Xe đang được thuê**: Khi khách bắt đầu chuyến đi, xe tự động mang nhãn "Đang được thuê" và tạm ẩn khỏi danh sách tìm kiếm cho đến khi hoàn thành trả xe
+3. **Xe đang được thuê**: Từ khi có khách đặt, xe tự động mang nhãn "Đang được thuê", ẩn khỏi danh sách tìm kiếm và chủ xe không sửa hoặc đổi trạng thái được, cho đến khi trả xe hoặc đơn bị hủy

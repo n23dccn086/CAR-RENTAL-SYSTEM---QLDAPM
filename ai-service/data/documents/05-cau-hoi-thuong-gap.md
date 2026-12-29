@@ -1,9 +1,9 @@
 # Câu hỏi thường gặp
 
 ## Tôi cần giấy tờ gì để thuê xe?
-- **Tự lái:** CMND/CCCD + GPLX hạng B1 trở lên + Hộ khẩu/KT3
-- **Có tài xế:** CMND/CCCD (không cần GPLX)
-- **Xe cao cấp:** Thêm thẻ tín dụng hoặc đặt cọc cao hơn
+- **Tự lái:** CCCD và GPLX (hạng B1 trở lên). Phải xác thực tài khoản trước khi đặt: tải lên 5 ảnh gồm CCCD 2 mặt, GPLX 2 mặt và ảnh chân dung, rồi chờ Admin duyệt
+- **Có tài xế:** Không cần GPLX và không cần xác thực tài khoản
+- **Xe cao cấp:** Giấy tờ và tỉ lệ cọc giống các xe khác
 
 ## Tôi có thể thuê xe khi chưa có GPLX?
 - Không, nếu thuê xe tự lái
@@ -11,14 +11,12 @@
 - GPLX phải còn hiệu lực, hạng B1 trở lên
 
 ## Có thể trả xe ở địa điểm khác không?
-- Có, với phí giao xe bổ sung (từ 100,000đ)
-- Liên hệ trước 24 giờ để sắp xếp
-- Áp dụng trong bán kính 50km
+- Hệ thống chưa hỗ trợ chọn địa điểm trả xe khác khi đặt
+- Nếu cần, khách thỏa thuận trực tiếp với chủ xe trước khi nhận xe
 
 ## Xe có bảo hiểm không?
-- Tất cả xe đều có bảo hiểm bắt buộc (TNDS)
-- Bảo hiểm vật chất tùy xe (kiểm tra chi tiết)
-- Khách có thể mua bảo hiểm bổ sung
+- Thông tin bảo hiểm tùy từng xe, khách hỏi chủ xe trước khi nhận xe
+- Trang đặt xe hiện chưa có lựa chọn mua thêm bảo hiểm
 
 ## Tôi quên đồ trên xe thì sao?
 - Liên hệ hotline 1900-xxxx ngay
@@ -26,27 +24,27 @@
 - Trong vòng 7 ngày, nếu không nhận → tài sản được xử lý theo quy định
 
 ## Tôi có thể đổi xe sau khi đặt không?
-- Có, trước 24 giờ nhận xe (miễn phí)
-- Trong 24 giờ: phí đổi xe 10% giá thuê
-- Liên hệ chủ xe để thỏa thuận
+- Hệ thống không có chức năng đổi xe trên đơn đã đặt
+- Khách hủy đơn cũ rồi đặt xe khác. Tiền cọc đơn cũ hoàn theo chính sách hoàn cọc
 
 ## Tôi muốn thuê dài hạn (trên 1 tháng)?
-- Có, giảm giá 10-20% tùy thời gian
-- Liên hệ trực tiếp chủ xe qua hotline
-- Có thể ký hợp đồng riêng
+- Khách chọn ngày nhận và ngày trả như đơn bình thường
+- Tiền thuê = giá thuê 1 ngày × số ngày, hệ thống không tự giảm giá cho đơn dài ngày
 
 ## Thanh toán bằng cách nào?
 - Momo, ZaloPay, VNPAY
-- Thẻ ngân hàng (Visa/Mastercard)
-- Chuyển khoản (đối với đơn lớn)
+- Thẻ ngân hàng
+- Trả cọc 30% khi đặt, phần còn lại trả sau khi trả xe
 - Không nhận tiền mặt
 
 ## Có thể hủy đơn sau khi đã cọc?
 - Có, theo chính sách hoàn cọc
-- Hủy trước 24h: hoàn 100%
-- Hủy trong 24h: hoàn 70%
-- Hủy trong 4h: hoàn 50%
-- Sau khi nhận xe: không hoàn
+- Còn từ 24 giờ trở lên đến giờ nhận xe: hoàn 100%
+- Còn từ 4 giờ đến dưới 24 giờ: hoàn 70%
+- Còn dưới 4 giờ: hoàn 50%
+- Đã qua giờ nhận xe: không hoàn
+- Chủ xe từ chối, hoặc không duyệt trong 4 giờ kể từ lúc cọc: hoàn 100%
+- Tiền hoàn được chuyển sau khi Admin duyệt yêu cầu
 
 ## Làm sao để liên hệ hỗ trợ?
 - Hotline: 1900-xxxx (24/7)

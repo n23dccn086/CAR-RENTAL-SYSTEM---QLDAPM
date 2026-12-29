@@ -1,31 +1,31 @@
 # Chính sách hoàn cọc
 
-## Hủy trước 24 giờ nhận xe
-- Hoàn 100% tiền cọc
-- Thời gian xử lý hoàn tiền: 3-5 ngày làm việc
-- Áp dụng cho tất cả phương thức thanh toán
+## Khách hủy đơn: mức hoàn tính theo thời gian còn lại đến giờ nhận xe
+- Còn từ 24 giờ trở lên: hoàn 100% tiền cọc
+- Còn từ 4 giờ đến dưới 24 giờ: hoàn 70% tiền cọc (mất 30%)
+- Còn dưới 4 giờ: hoàn 50% tiền cọc (mất 50%)
+- Đã qua giờ nhận xe: không hoàn cọc (0%)
+- Ví dụ: cọc 3,000,000đ, hủy khi còn 10 giờ đến giờ nhận xe → hoàn 2,100,000đ
 
-## Hủy trong vòng 24 giờ nhận xe
-- Hoàn 70% tiền cọc
-- Phí giữ chỗ: 30% (không hoàn)
-- Thời gian xử lý: 3-5 ngày làm việc
+## Các trường hợp luôn được hoàn 100% tiền cọc
+- Chủ xe từ chối hoặc hủy đơn đã cọc
+- Chủ xe không duyệt trong vòng 4 giờ kể từ lúc khách cọc: hệ thống tự hủy đơn
+- Đơn thuê có tài xế nhưng không còn tài xế nào nhận chuyến: khách hủy đơn được hoàn 100%, không phụ thuộc thời gian còn lại
 
-## Hủy trong vòng 4 giờ nhận xe
-- Hoàn 50% tiền cọc
-- Phí giữ chỗ: 50% (không hoàn)
+## Đơn chưa trả cọc
+- Khách có 12 giờ để trả cọc kể từ lúc đặt. Quá 12 giờ, hệ thống tự hủy đơn
+- Hủy đơn chưa trả cọc không mất phí và không phát sinh khoản hoàn
 
-## Hủy sau khi đã nhận xe
-- Không hoàn cọc
-- Có thể thương lượng trực tiếp với chủ xe
-- Trường hợp đặc biệt: liên hệ hotline 1900-xxxx
+## Đơn đang thuê
+- Khi hai bên đã ký biên bản giao xe (đơn "Đang thuê"), khách không hủy đơn được và không được hoàn cọc
+- Nếu có sự cố trong chuyến đi, khách liên hệ chủ xe hoặc hotline; sau khi đơn "Hoàn tất" có thể tạo tranh chấp
 
-## Trường hợp bất khả kháng
-- Thiên tai, dịch bệnh có xác nhận của cơ quan chức năng: hoàn 100%
-- Cần cung cấp bằng chứng trong vòng 7 ngày kể từ ngày hủy
-- Gửi hồ sơ qua email: support@carrental.com
+## Quy trình nhận tiền hoàn
+1. Khi đơn đã cọc bị hủy và có số tiền được hoàn, hệ thống tự tạo yêu cầu hoàn cọc gửi tới Admin
+2. Admin duyệt thì khoản hoàn được ghi nhận thành công và khách nhận được thông báo
+3. Admin từ chối thì khách nhận thông báo kèm lý do, và có thể gửi lại yêu cầu hoàn cọc từ đơn đã hủy trong mục "Chuyến đi"
 
 ## Lưu ý
-- Tiền hoàn sẽ về tài khoản đã thanh toán
-- Nếu thanh toán bằng Momo/ZaloPay: hoàn về ví điện tử
-- Nếu thanh toán bằng thẻ ngân hàng: hoàn về thẻ
-- Không hoàn tiền mặt
+- Tiền chỉ được hoàn sau khi Admin duyệt, không hoàn tự động ngay lúc hủy
+- Hệ thống không nhận và không hoàn bằng tiền mặt
+- Các mức trên là mặc định, Admin có thể thay đổi trong mục "Cấu hình"

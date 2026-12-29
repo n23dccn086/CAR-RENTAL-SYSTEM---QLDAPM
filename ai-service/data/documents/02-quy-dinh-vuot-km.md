@@ -1,40 +1,29 @@
 # Quy định vượt km
 
-## Giới hạn km theo loại xe
+## Giới hạn km
+- Giới hạn chung: 300 km/ngày cho MỌI loại xe (Sedan, SUV, MPV, xe cao cấp...)
+- Áp dụng cho cả thuê tự lái và thuê có tài xế
+- Số km cho phép của chuyến = 300 km × số ngày thuê
 
-### Sedan
-- Giới hạn: 300 km/ngày
-- Phí vượt: 5,000đ/km
-- Ví dụ: Toyota Camry, Honda Accord, Mazda 6
-
-### SUV
-- Giới hạn: 350 km/ngày
-- Phí vượt: 7,000đ/km
-- Ví dụ: Ford Everest, Toyota Fortuner, Mazda CX-5
-
-### MPV
-- Giới hạn: 400 km/ngày
-- Phí vượt: 8,000đ/km
-- Ví dụ: Toyota Innova, Kia Carnival, Mitsubishi Xpander
-
-### Xe cao cấp (Luxury)
-- Giới hạn: 250 km/ngày
-- Phí vượt: 10,000đ/km
-- Ví dụ: Mercedes, BMW, Audi
+## Phí vượt km tính lũy tiến theo 3 bậc
+- Bậc 1, từ km vượt thứ 1 đến 50: 5,000đ/km
+- Bậc 2, từ km vượt thứ 51 đến 100: 8,000đ/km
+- Bậc 3, từ km vượt thứ 101 trở đi: 12,000đ/km
+- Đơn giá giống nhau cho mọi loại xe. Mỗi bậc chỉ áp dụng cho số km nằm trong bậc đó
 
 ## Cách tính phí vượt km
+Số km vượt = Số km thực tế đã đi - Số km cho phép
 
-Công thức: Phí vượt km = (Số km thực tế - Số km cho phép) × Phí vượt/km
-
-
-Ví dụ:
-- Thuê xe SUV 3 ngày
-- Giới hạn: 350 km/ngày × 3 ngày = 1,050 km
-- Thực tế chạy: 1,300 km
-- Vượt: 250 km
-- Phí: 250 × 7,000 = 1,750,000đ
+Ví dụ: thuê xe 3 ngày, thực tế đi 1,050 km
+- Số km cho phép: 300 × 3 = 900 km
+- Số km vượt: 1,050 - 900 = 150 km
+- 50 km đầu: 50 × 5,000 = 250,000đ
+- 50 km tiếp theo: 50 × 8,000 = 400,000đ
+- 50 km còn lại: 50 × 12,000 = 600,000đ
+- Tổng phí vượt km: 1,250,000đ
 
 ## Lưu ý
-- Số km ghi nhận tại thời điểm giao xe và nhận xe
-- Khách hàng có trách nhiệm kiểm tra số km khi nhận xe
-- Phí vượt km thanh toán khi trả xe
+- Số km đã đi = số ODO ở biên bản nhận xe trừ số ODO ở biên bản giao xe
+- Khách nên kiểm tra số ODO trước khi ký biên bản
+- Phí vượt km được cộng vào số tiền còn lại, khách thanh toán sau khi trả xe
+- Các mức trên là mặc định, Admin có thể thay đổi trong mục "Cấu hình"

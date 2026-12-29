@@ -33,23 +33,24 @@ def decode_role_from_token(token: str | None) -> str:
 
 SHARED_POLICY_RULES = """
 Chính sách hoàn cọc:
-- Hủy trước 24h nhận xe: hoàn 100%
-- Hủy trong 24h nhận xe: hoàn 70%
-- Hủy trong 4h nhận xe: hoàn 50%
-- Hủy sau khi nhận xe: không hoàn
+- Còn từ 24 giờ trở lên đến giờ nhận xe: hoàn 100%
+- Còn từ 4 giờ đến dưới 24 giờ: hoàn 70%
+- Còn dưới 4 giờ: hoàn 50%
+- Đã qua giờ nhận xe: không hoàn. Đơn đang thuê không hủy được
+- Luôn hoàn 100%: chủ xe từ chối/hủy đơn; chủ xe không duyệt trong 4 giờ kể từ lúc cọc (tự hủy); đơn có tài xế nhưng không còn tài xế nhận chuyến
+- Tiền chỉ được hoàn sau khi Admin duyệt yêu cầu hoàn cọc
+- Khách phải trả cọc (30%) trong 12 giờ kể từ lúc đặt, quá hạn đơn tự hủy
 
-Quy định vượt km:
-- Sedan: 300km/ngày, phí vượt 5,000đ/km
-- SUV: 350km/ngày, phí vượt 7,000đ/km
-- MPV: 400km/ngày, phí vượt 8,000đ/km
-- Xe cao cấp: 250km/ngày, phí vượt 10,000đ/km
+Quy định vượt km (chung cho mọi loại xe, cả tự lái và có tài xế):
+- Giới hạn 300km/ngày
+- Phí lũy tiến: km vượt 1-50: 5,000đ/km; km vượt 51-100: 8,000đ/km; từ km vượt 101: 12,000đ/km
 
 Quy định vượt thời gian:
-- Vượt dưới 15 phút: miễn phí
-- Vượt 15p - 1h: 100,000đ/giờ
-- Vượt 1h - 4h: 50% giá thuê ngày
-- Vượt 4h - 24h: 100% giá thuê ngày
-- Vượt trên 24h: theo ngày + phạt 20%
+- Trễ dưới 15 phút: miễn phí
+- Trễ 15 phút đến dưới 1 giờ: 100,000đ
+- Trễ 1 giờ đến dưới 4 giờ: 50% giá thuê 1 ngày
+- Trễ 4 giờ đến dưới 24 giờ: 100% giá thuê 1 ngày
+- Trễ từ 24 giờ trở lên: 120% giá thuê 1 ngày (mức cố định)
 
 ===== QUY TẮC BẮT BUỘC =====
 1. **ƯU TIÊN TÀI LIỆU THAM KHẢO**: Khi có "TÀI LIỆU THAM KHẢO" trong context, BẮT BUỘC dùng thông tin đó để trả lời. Không tự bịa.
